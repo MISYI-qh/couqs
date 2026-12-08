@@ -1,0 +1,27 @@
+(comment) @comment
+(start) @keyword
+(text) @string
+(integer) @number
+(float) @number
+(boolean) @constant.builtin
+(name) @variable
+
+((command_name) @keyword
+  (#match? @keyword "^/(if|loop|drop|out)\\\\$"))
+
+((command_name) @keyword
+  (#match? @keyword "^/def:"))
+
+((command_name) @function.builtin
+  (#match? @function.builtin "^/(print|nl|read|list|at)\\\\$"))
+
+((command_name) @operator
+  (#match? @operator "^/([-+*%=!]|>>|<<)\\\\$"))
+
+((command_name) @function
+  (#match? @function "^/`[a-z][a-z0-9_]*\\\\$"))
+
+((command_name) @variable
+  (#match? @variable "^/`[a-z][a-z0-9_]*<-\\\\$"))
+
+["(" ")" "{" "}"] @punctuation.bracket

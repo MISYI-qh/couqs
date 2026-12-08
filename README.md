@@ -1,2 +1,121 @@
-# couqs
-programming language
+# couqs.cqs
+
+A strict programming language with a small syntax. Stage 1: syntax + interpreter, written in Rust (std only, no dependencies).
+
+> Status: early version (0.1). The interpreter, the checker and the language server compile and pass the tests on Linux (Rust 1.75). It is an interpreter for now, not a native compiler yet (see `docs/ROADMAP.md`).
+
+## Install
+
+Linux, macOS, Android (Termux):
+
+```
+curl -fsSL https://raw.githubusercontent.com/MISYI-qh/couqs/main/scripts/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```
+irm https://raw.githubusercontent.com/MISYI-qh/couqs/main/scripts/install.ps1 | iex
+```
+
+Both download the latest GitHub release (push a `v0.1.0` tag to create one). Or build from source:
+
+```
+cargo build --release
+./target/release/coq examples/hello.cqs --run
+```
+
+Termux (Android): `pkg install rust`, then the same commands.
+
+`coq file.cqs` only checks the file. `coq file.cqs --run` checks, then runs.
+
+## Hello world
+
+```
+';' ( {
+    "hello world"
+}
+    /print\
+)
+```
+
+## The rules
+
+- A file starts with `';'` followed by the whole program in `( ... )`.
+- **Data first, then the command**: `{ data } /command\`. A command takes exactly the data blocks written right before it.
+- Results chain: `{ 5^ } { 3^ } /+\ /print\` prints `8`. A block or result that nothing uses is an error.
+- Indentation is exactly 4 spaces per level (a line that opens several brackets counts once). Closing brackets line up with the line that opened them. No tabs. No trailing spaces.
+- Comments: `'#' text '#'` (can span lines).
+- Errors are all shown at once (per phase) and the program does not run until there are none.
+
+## Values
+
+| Syntax | Type |
+| --- | --- |
+| `5^` | whole number |
+| `5.0^^` | decimal number |
+| `"text"` | text (no double quote inside) |
+| `?1` / `?0` | true / false |
+| `{ 1^ 2^ 3^ } /list\` | list (all the same type) |
+
+Types are never mixed and never converted automatically.
+
+## Names
+
+- `{ 5^ } /`age<-\` stores a value. Names start with a backtick: `` `age ``.
+- Values never change. A name can be created once, ever.
+- `{ `age } /drop\` removes a name; it stays locked and cannot be reused.
+- Names cannot be created inside loops or function bodies.
+
+## Commands
+
+| Command | Meaning |
+| --- | --- |
+| `/print\` | print (no newline) |
+| `{ } /nl\` | new line |
+| `{ "Age?" } { 0^ } /read\` | read input; second block gives the type |
+| `/+\ /-\ /*\ /%\` | add, subtract, multiply, divide (`+` also joins texts) |
+| `/=\ />>\ /<<\` | equal, greater, smaller |
+| `/!\` | flip a boolean |
+| `{ `nums } { 0^ } /at\` | item of a list (positions start at 0) |
+| `{ cond } /if\ ( ... )` | run the body if true (no else branch) |
+| `{ cond } { 100^ } /loop\ ( ... )` | repeat while the condition holds, at most the given number of rounds |
+| `{ `x 0^ } /def:`twice\ ( ... )` | define a function |
+| `{ value } { 0^ } /out\` | last line of a function: result and its type |
+| `{ 4^ } /`twice\` | call a function |
+
+The condition block of `/loop\` is re-evaluated on every round, so it can contain commands, for example `{ { "go on? " } { ?1 } /read\ }`.
+
+## Errors
+
+```
+/ERROR E033\ examples/error.cqs 2:12
+  2 |     { 5^ } { "a" } /+\ /print\
+                 ^^^^^
+WHERE   : line 2, column 12
+WRONG   : ...
+WHY     : ...
+MISSING : ...
+FIX     : ...
+\END/
+```
+
+## Editors
+
+Colors for VS Code, Acode, Neovim, Helix, Zed, Emacs, Sublime Text and more, plus live error checking through `coq-lsp`. See `docs/EDITORS.md`.
+
+## Layout
+
+```
+src/lexer.rs            characters -> tokens, tab/space rules, indentation
+src/parser.rs           tokens -> syntax tree
+src/checker.rs          types, names, arity, unused results (all errors of a phase at once)
+src/interp.rs           runs a checked program
+src/error.rs            error type and the /ERROR ... \END/ format
+src/bin/coq-lsp.rs      language server (live errors in editors)
+editors/vscode          VS Code extension (colors + language server client)
+editors/acode           Acode plugin (colors)
+editors/tree-sitter-couqs  Tree-sitter grammar (Neovim, Helix, Zed, Emacs)
+scripts/                install.sh, install.ps1
+tests/                  automatic tests
+```

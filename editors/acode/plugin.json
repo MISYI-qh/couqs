@@ -1,0 +1,16 @@
+{
+  "id": "com.misyi.couqs",
+  "name": "couqs",
+  "main": "main.js",
+  "version": "0.1.0",
+  "readme": "readme.md",
+  "icon": "icon.png",
+  "files": [],
+  "minVersionCode": 290,
+  "price": 0,
+  "author": {
+    "name": "Misyi",
+    "email": "",
+    "github": "MISYI-qh"
+  }
+}

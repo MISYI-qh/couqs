@@ -1,0 +1,52 @@
+{
+  "name": "couqs",
+  "displayName": "couqs",
+  "description": "Syntax colors, live error checking and editor settings for the couqs (.cqs) language",
+  "version": "0.1.0",
+  "publisher": "misyi",
+  "repository": { "type": "git", "url": "https://github.com/MISYI-qh/couqs" },
+  "engines": { "vscode": "^1.82.0" },
+  "categories": ["Programming Languages"],
+  "icon": "icons/couqs-128.png",
+  "main": "./src/extension.js",
+  "activationEvents": ["onLanguage:couqs"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "couqs",
+        "aliases": ["couqs", "cqs"],
+        "extensions": [".cqs"],
+        "configuration": "./language-configuration.json",
+        "icon": { "light": "./icons/couqs-light.png", "dark": "./icons/couqs-dark.png" }
+      }
+    ],
+    "grammars": [
+      { "language": "couqs", "scopeName": "source.couqs", "path": "./syntaxes/couqs.tmLanguage.json" }
+    ],
+    "configuration": {
+      "title": "couqs",
+      "properties": {
+        "couqs.serverPath": {
+          "type": "string",
+          "default": "coq-lsp",
+          "description": "Path to the coq-lsp program (the couqs language server). Leave as coq-lsp if it is on your PATH."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "[couqs]": {
+        "editor.tabSize": 4,
+        "editor.insertSpaces": true,
+        "editor.detectIndentation": false,
+        "files.trimTrailingWhitespace": true,
+        "editor.renderWhitespace": "boundary"
+      }
+    }
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.0.0"
+  }
+}

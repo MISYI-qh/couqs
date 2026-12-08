@@ -1,0 +1,16 @@
+{
+  "name": "tree-sitter-couqs",
+  "version": "0.1.0",
+  "description": "tree-sitter grammar for the couqs (.cqs) language",
+  "keywords": ["parser", "tree-sitter", "couqs"],
+  "scripts": {
+    "generate": "tree-sitter generate",
+    "test": "tree-sitter generate && tree-sitter parse ../../examples/hello.cqs"
+  },
+  "tree-sitter": [
+    { "scope": "source.couqs", "file-types": ["cqs"], "highlights": "queries/highlights.scm" }
+  ],
+  "devDependencies": {
+    "tree-sitter-cli": "^0.22.6"
+  }
+}

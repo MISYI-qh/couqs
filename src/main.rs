@@ -1,0 +1,86 @@
+// couqs (.cqs) command line tool.
+//
+//   coq <file.cqs> --run     check the file, then run it
+//   coq <file.cqs>           check only
+//
+// Every error found in a phase is shown at once, and the program does not
+// run at all until the file has no errors.
+
+use couqs::{analyze, error, interp};
+use std::env;
+use std::fs;
+use std::io::Write;
+use std::process;
+
+fn help() {
+    println!("couqs {} - the couqs (.cqs) language", env!("CARGO_PKG_VERSION"));
+    println!();
+    println!("usage:");
+    println!("  coq <file.cqs> --run    check the file, then run it");
+    println!("  coq <file.cqs>          check only");
+    println!("  coq --version           show the version");
+}
+
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    let mut file: Option<String> = None;
+    let mut run = false;
+
+    for a in args.iter().skip(1) {
+        let flag = a.trim_start_matches('.').trim_end_matches('.');
+        if flag == "--run" {
+            run = true;
+        } else if a == "--help" || a == "-h" {
+            help();
+            return;
+        } else if a == "--version" || a == "-V" {
+            println!("couqs {}", env!("CARGO_PKG_VERSION"));
+            return;
+        } else if a.starts_with("--") {
+            eprintln!("unknown option: {}", a);
+            process::exit(2);
+        } else {
+            file = Some(a.clone());
+        }
+    }
+
+    let path = match file {
+        Some(p) => p,
+        None => {
+            help();
+            process::exit(2);
+        }
+    };
+
+    let src = match fs::read_to_string(&path) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("cannot read {}: {}", path, e);
+            process::exit(2);
+        }
+    };
+    let lines: Vec<String> = src.lines().map(|l| l.to_string()).collect();
+
+    let (errs, program) = analyze(&src);
+    if !errs.is_empty() {
+        for e in &errs {
+            eprint!("{}", error::render(&path, &lines, e));
+        }
+        eprintln!("{} error(s) found. The program did not run.", errs.len());
+        process::exit(1);
+    }
+
+    let items = program.unwrap_or_default();
+
+    if run {
+        let result = interp::run(&items);
+        let _ = std::io::stdout().flush();
+        if let Err(e) = result {
+            eprintln!();
+            eprint!("{}", error::render(&path, &lines, &e));
+            process::exit(1);
+        }
+    } else {
+        println!("OK: {} has no errors.", path);
+    }
+}

@@ -1,0 +1,69 @@
+use couqs::analyze;
+
+fn codes(src: &str) -> Vec<String> {
+    analyze(src).0.iter().map(|e| e.code.clone()).collect()
+}
+
+fn clean(src: &str) {
+    let c = codes(src);
+    assert!(c.is_empty(), "expected no errors, got {:?}", c);
+}
+
+fn has(src: &str, code: &str) {
+    let c = codes(src);
+    assert!(c.iter().any(|x| x == code), "expected {} in {:?}", code, c);
+}
+
+#[test]
+fn examples_are_clean() {
+    clean(include_str!("../examples/hello.cqs"));
+    clean(include_str!("../examples/vars.cqs"));
+    clean(include_str!("../examples/func.cqs"));
+    clean(include_str!("../examples/loop.cqs"));
+}
+
+#[test]
+fn mixing_types_is_an_error() {
+    has(include_str!("../examples/error.cqs"), "E033");
+    has("';' (\n    { ?1 } { 1^ } /=\\ /print\\\n)\n", "E033");
+}
+
+#[test]
+fn tabs_are_forbidden() {
+    has("';' (\n\t{ \"a\" } /print\\\n)\n", "E001");
+}
+
+#[test]
+fn trailing_spaces_are_forbidden() {
+    has("';' (  \n    { \"a\" } /print\\\n)\n", "E002");
+}
+
+#[test]
+fn file_must_start_with_marker() {
+    has("( )\n", "E003");
+}
+
+#[test]
+fn indentation_must_be_exact() {
+    has("';' (\n  { \"a\" } /print\\\n)\n", "E004");
+}
+
+#[test]
+fn unused_data_is_an_error() {
+    has("';' (\n    { 5^ }\n)\n", "E060");
+}
+
+#[test]
+fn names_are_locked_forever() {
+    has("';' (\n    { 1^ } /`a<-\\\n    { 2^ } /`a<-\\\n)\n", "E040");
+}
+
+#[test]
+fn lists_work() {
+    clean("';' (\n    { 1^ 2^ 3^ } /list\\ /`nums<-\\\n    { `nums } { 0^ } /at\\ /print\\\n)\n");
+}
+
+#[test]
+fn commands_need_their_data() {
+    has("';' (\n    /print\\\n)\n", "E030");
+}

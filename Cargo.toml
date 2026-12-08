@@ -1,0 +1,19 @@
+[package]
+name = "couqs"
+version = "0.1.0"
+edition = "2021"
+description = "couqs.cqs - a strict, small-syntax programming language"
+
+[lib]
+name = "couqs"
+path = "src/lib.rs"
+
+[[bin]]
+name = "coq"
+path = "src/main.rs"
+
+[[bin]]
+name = "coq-lsp"
+path = "src/bin/coq-lsp.rs"
+
+[dependencies]

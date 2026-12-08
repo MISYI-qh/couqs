@@ -1,0 +1,195 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "couqs",
+  "scopeName": "source.couqs",
+  "patterns": [
+    {
+      "include": "#comment"
+    },
+    {
+      "include": "#start"
+    },
+    {
+      "include": "#string"
+    },
+    {
+      "include": "#command"
+    },
+    {
+      "include": "#number"
+    },
+    {
+      "include": "#boolean"
+    },
+    {
+      "include": "#name"
+    },
+    {
+      "include": "#bracket"
+    },
+    {
+      "include": "#illegal"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "name": "comment.block.couqs",
+      "begin": "'#'",
+      "end": "'#'"
+    },
+    "start": {
+      "name": "keyword.control.start.couqs",
+      "match": "';'"
+    },
+    "string": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.couqs",
+          "match": "\"[^\"\\n]*\""
+        },
+        {
+          "name": "invalid.illegal.unclosed-string.couqs",
+          "match": "\"[^\"\\n]*$"
+        }
+      ]
+    },
+    "command": {
+      "patterns": [
+        {
+          "match": "(/)(def:)(`[a-z][a-z0-9_]*)(\\\\)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.command.begin.couqs"
+            },
+            "2": {
+              "name": "keyword.control.def.couqs"
+            },
+            "3": {
+              "name": "entity.name.function.couqs"
+            },
+            "4": {
+              "name": "punctuation.definition.command.end.couqs"
+            }
+          }
+        },
+        {
+          "match": "(/)(`[a-z][a-z0-9_]*)(<-)(\\\\)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.command.begin.couqs"
+            },
+            "2": {
+              "name": "variable.other.definition.couqs"
+            },
+            "3": {
+              "name": "keyword.operator.store.couqs"
+            },
+            "4": {
+              "name": "punctuation.definition.command.end.couqs"
+            }
+          }
+        },
+        {
+          "match": "(/)(`[a-z][a-z0-9_]*)(\\\\)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.command.begin.couqs"
+            },
+            "2": {
+              "name": "entity.name.function.call.couqs"
+            },
+            "3": {
+              "name": "punctuation.definition.command.end.couqs"
+            }
+          }
+        },
+        {
+          "match": "(/)(if|loop|drop|out)(\\\\)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.command.begin.couqs"
+            },
+            "2": {
+              "name": "keyword.control.couqs"
+            },
+            "3": {
+              "name": "punctuation.definition.command.end.couqs"
+            }
+          }
+        },
+        {
+          "match": "(/)(print|nl|read|list|at)(\\\\)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.command.begin.couqs"
+            },
+            "2": {
+              "name": "support.function.builtin.couqs"
+            },
+            "3": {
+              "name": "punctuation.definition.command.end.couqs"
+            }
+          }
+        },
+        {
+          "match": "(/)(\\+|-|\\*|%|=|>>|<<|!)(\\\\)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.command.begin.couqs"
+            },
+            "2": {
+              "name": "keyword.operator.couqs"
+            },
+            "3": {
+              "name": "punctuation.definition.command.end.couqs"
+            }
+          }
+        },
+        {
+          "name": "invalid.illegal.unknown-command.couqs",
+          "match": "/[^\\s\\\\]*\\\\"
+        }
+      ]
+    },
+    "number": {
+      "patterns": [
+        {
+          "name": "constant.numeric.float.couqs",
+          "match": "-?\\d+\\.\\d+\\^\\^"
+        },
+        {
+          "name": "constant.numeric.integer.couqs",
+          "match": "-?\\d+\\^(?!\\^)"
+        },
+        {
+          "name": "invalid.illegal.number-without-type.couqs",
+          "match": "-?\\d+(?:\\.\\d+)?\\^{0,2}"
+        }
+      ]
+    },
+    "boolean": {
+      "name": "constant.language.boolean.couqs",
+      "match": "\\?[01]"
+    },
+    "name": {
+      "name": "variable.other.couqs",
+      "match": "`[a-z][a-z0-9_]*"
+    },
+    "bracket": {
+      "name": "punctuation.section.bracket.couqs",
+      "match": "[(){}]"
+    },
+    "illegal": {
+      "patterns": [
+        {
+          "name": "invalid.illegal.tab.couqs",
+          "match": "\\t"
+        },
+        {
+          "name": "invalid.illegal.trailing-space.couqs",
+          "match": " +$"
+        }
+      ]
+    }
+  }
+}

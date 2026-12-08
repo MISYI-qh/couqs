@@ -1,0 +1,885 @@
+// couqs checker: finds every error before the program is allowed to run.
+//
+// Rules enforced here:
+//  * every command takes exactly the data blocks written right before it
+//  * types are never mixed (no automatic conversion)
+//  * a name can be created only once, ever (dropped names stay locked)
+//  * no names inside loops or function bodies (function parameters excepted)
+//  * data or results that nothing uses are errors
+
+use crate::error::{mk, CqsError, Span};
+use crate::parser::{Atom, Block, Command, DataBlock, Item};
+use std::collections::{HashMap, HashSet};
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Ty {
+    Int,
+    Float,
+    Text,
+    Bool,
+    List(Box<Ty>),
+}
+
+impl Ty {
+    pub fn name(&self) -> String {
+        match self {
+            Ty::Int => "a whole number (like 5^)".to_string(),
+            Ty::Float => "a decimal number (like 5.0^^)".to_string(),
+            Ty::Text => "a text (like \"hi\")".to_string(),
+            Ty::Bool => "a boolean (?1 or ?0)".to_string(),
+            Ty::List(t) => format!("a list of {}", t.name()),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct AtomInfo {
+    ty: Option<Ty>,
+    name: Option<String>,
+    missing: Option<String>,
+    span: Span,
+}
+
+#[derive(Clone, Debug)]
+enum Pend {
+    Atoms(Vec<AtomInfo>, Span),
+    Val(Option<Ty>, Span),
+}
+
+impl Pend {
+    fn span(&self) -> Span {
+        match self {
+            Pend::Atoms(_, s) => s.clone(),
+            Pend::Val(_, s) => s.clone(),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct FuncSig {
+    params: Vec<Ty>,
+    out: Ty,
+}
+
+struct Checker {
+    errs: Vec<CqsError>,
+    names: HashMap<String, Option<Ty>>,
+    ever: HashSet<String>,
+    funcs: HashMap<String, FuncSig>,
+    created: Vec<Vec<String>>,
+    nested: usize,
+    cur_fn: bool,
+    fn_out: Option<Ty>,
+}
+
+const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop def:`name out";
+
+pub fn check(items: &[Item]) -> Vec<CqsError> {
+    let mut c = Checker {
+        errs: Vec::new(),
+        names: HashMap::new(),
+        ever: HashSet::new(),
+        funcs: HashMap::new(),
+        created: vec![Vec::new()],
+        nested: 0,
+        cur_fn: false,
+        fn_out: None,
+    };
+    let left = c.run_items(items, true);
+    c.report_unused(&left);
+    c.errs
+}
+
+fn valid_name(s: &str) -> bool {
+    if !s.starts_with('`') {
+        return false;
+    }
+    let rest: Vec<char> = s.chars().skip(1).collect();
+    if rest.is_empty() || !rest[0].is_ascii_lowercase() {
+        return false;
+    }
+    rest.iter()
+        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '_')
+}
+
+fn body_of(c: &Command) -> &[Item] {
+    match &c.body {
+        Some(b) => b.as_slice(),
+        None => &[],
+    }
+}
+
+impl Checker {
+    fn report_unused(&mut self, left: &[Pend]) {
+        for p in left {
+            let sp = p.span();
+            self.errs.push(mk(
+                "E060",
+                &sp,
+                "data or a result that nothing uses",
+                "in couqs every { } block and every command result must be consumed by a command",
+                "a command that uses it (for example /print\\ or /`name<-\\)",
+                "add a command that uses it, or delete it",
+            ));
+        }
+    }
+
+    fn run_items(&mut self, items: &[Item], allow_new: bool) -> Vec<Pend> {
+        let mut pend: Vec<Pend> = Vec::new();
+        for it in items {
+            match it {
+                Item::Data(db) => {
+                    let p = self.eval_block(db);
+                    pend.push(p);
+                }
+                Item::Cmd(c) => {
+                    pend = self.exec(c, pend, allow_new);
+                }
+            }
+        }
+        pend
+    }
+
+    fn eval_block(&mut self, db: &DataBlock) -> Pend {
+        match &db.block {
+            Block::Atoms(atoms) => {
+                let mut infos: Vec<AtomInfo> = Vec::new();
+                for a in atoms {
+                    let sp = a.span.clone();
+                    let info = match &a.atom {
+                        Atom::Int(_) => AtomInfo { ty: Some(Ty::Int), name: None, missing: None, span: sp },
+                        Atom::Float(_) => AtomInfo { ty: Some(Ty::Float), name: None, missing: None, span: sp },
+                        Atom::Bool(_) => AtomInfo { ty: Some(Ty::Bool), name: None, missing: None, span: sp },
+                        Atom::Text(_) => AtomInfo { ty: Some(Ty::Text), name: None, missing: None, span: sp },
+                        Atom::Name(n) => {
+                            if let Some(t) = self.names.get(n) {
+                                AtomInfo { ty: t.clone(), name: Some(n.clone()), missing: None, span: sp }
+                            } else if self.ever.contains(n) {
+                                AtomInfo { ty: None, name: Some(n.clone()), missing: Some("dropped".to_string()), span: sp }
+                            } else {
+                                AtomInfo { ty: None, name: Some(n.clone()), missing: Some("unknown".to_string()), span: sp }
+                            }
+                        }
+                    };
+                    infos.push(info);
+                }
+                Pend::Atoms(infos, db.span.clone())
+            }
+            Block::Chain(items) => {
+                let left = self.run_items(items, false);
+                if left.len() == 1 {
+                    let ty = self.one_ty(&left[0], "a { } block");
+                    Pend::Val(ty, db.span.clone())
+                } else {
+                    self.errs.push(mk(
+                        "E023",
+                        &db.span,
+                        &format!("a block that produces {} values", left.len()),
+                        "a { } block with a command chain must end with exactly one value",
+                        "exactly one value at the end of the chain",
+                        "make the chain produce one value",
+                    ));
+                    Pend::Val(None, db.span.clone())
+                }
+            }
+        }
+    }
+
+    fn atom_ty(&mut self, a: &AtomInfo) -> Option<Ty> {
+        if let Some(reason) = &a.missing {
+            let n = a.name.clone().unwrap_or_default();
+            if reason.as_str() == "dropped" {
+                self.errs.push(mk(
+                    "E022",
+                    &a.span,
+                    &format!("the name {} was dropped", n),
+                    "a dropped name stays locked for the whole program and cannot be used again",
+                    "a name that is still alive",
+                    "create a new value under a new name",
+                ));
+            } else {
+                self.errs.push(mk(
+                    "E021",
+                    &a.span,
+                    &format!("the name {} does not exist here", n),
+                    "a name must be created with { value } /`name<-\\ before it is used",
+                    "the creation of the name before this line",
+                    "create the name first, or fix the spelling",
+                ));
+            }
+            return None;
+        }
+        a.ty.clone()
+    }
+
+    fn one_ty(&mut self, p: &Pend, ctx: &str) -> Option<Ty> {
+        match p {
+            Pend::Val(t, _) => t.clone(),
+            Pend::Atoms(atoms, span) => {
+                if atoms.len() != 1 {
+                    self.errs.push(mk(
+                        "E020",
+                        span,
+                        &format!("a block with {} values where exactly one is needed", atoms.len()),
+                        &format!("{} needs exactly one value in each block", ctx),
+                        "exactly one value",
+                        "put one value per block (use /list\\ to build a list from several values)",
+                    ));
+                    return None;
+                }
+                let a = atoms[0].clone();
+                self.atom_ty(&a)
+            }
+        }
+    }
+
+    fn same_pair(&mut self, a: &Option<Ty>, b: &Option<Ty>, at: &Span, name: &str) -> Option<Ty> {
+        match (a, b) {
+            (Some(x), Some(y)) => {
+                if x == y {
+                    Some(x.clone())
+                } else {
+                    self.errs.push(mk(
+                        "E033",
+                        at,
+                        &format!("{} and {} cannot be mixed", x.name(), y.name()),
+                        &format!("couqs never mixes types: both values of /{}\\ must have the same type", name),
+                        "two values of the same type",
+                        "make both values the same type (there is no automatic conversion)",
+                    ));
+                    None
+                }
+            }
+            _ => None,
+        }
+    }
+
+    fn fallback(&self, name: &str, span: &Span) -> Vec<Pend> {
+        let produces = matches!(
+            name,
+            "read" | "+" | "-" | "*" | "%" | "=" | ">>" | "<<" | "!" | "list" | "at"
+        ) || (name.starts_with('`') && !name.ends_with("<-"));
+        if produces {
+            vec![Pend::Val(None, span.clone())]
+        } else {
+            Vec::new()
+        }
+    }
+
+    fn exec(&mut self, c: &Command, pend: Vec<Pend>, allow_new: bool) -> Vec<Pend> {
+        let name = c.name.as_str();
+        let span = c.span.clone();
+        let is_def = name.starts_with("def:");
+        let is_store = name.starts_with('`') && name.ends_with("<-");
+        let is_call = name.starts_with('`') && !name.ends_with("<-");
+        let builtin = matches!(
+            name,
+            "print" | "nl" | "read" | "+" | "-" | "*" | "%" | "=" | ">>" | "<<" | "!" | "list" | "at"
+                | "drop" | "if" | "loop" | "out"
+        );
+
+        if !(builtin || is_def || is_store || (is_call && self.funcs.contains_key(name))) {
+            let wrong = if is_call {
+                format!("the function {} is not defined (yet)", name)
+            } else {
+                format!("an unknown command /{}\\", name)
+            };
+            self.errs.push(mk(
+                "E050",
+                &span,
+                &wrong,
+                "only built-in commands and functions defined earlier in the file can be used",
+                &format!("one of: {}", KNOWN),
+                "check the spelling, or define the function before using it",
+            ));
+            return Vec::new();
+        }
+
+        if (name == "if" || name == "loop" || is_def) && c.body.is_none() {
+            self.errs.push(mk(
+                "E051",
+                &span,
+                &format!("/{}\\ has no ( ... ) body", name),
+                "/if\\ , /loop\\ and /def:`name\\ are followed by a ( ... ) body",
+                "a ( ... ) body right after the command",
+                "write the body inside ( ) after the command",
+            ));
+            return self.fallback(name, &span);
+        }
+
+        let arity: Option<usize> = if is_def {
+            None
+        } else if is_store {
+            Some(1)
+        } else if is_call {
+            self.funcs.get(name).map(|f| f.params.len())
+        } else {
+            Some(match name {
+                "print" | "nl" | "!" | "list" | "drop" | "if" => 1,
+                _ => 2,
+            })
+        };
+
+        if let Some(n) = arity {
+            if pend.len() != n {
+                self.errs.push(mk(
+                    "E030",
+                    &span,
+                    &format!("/{}\\ has {} data block(s) before it but needs {}", name, pend.len(), n),
+                    "in couqs every command takes exactly the data blocks written right before it (data first, then the command)",
+                    &format!("exactly {} data block(s) before /{}\\", n, name),
+                    "write the data blocks right before the command, no more and no fewer",
+                ));
+                return self.fallback(name, &span);
+            }
+        }
+
+        if is_def {
+            return self.exec_def(c, pend, &span);
+        }
+        if is_store {
+            return self.exec_store(c, pend, allow_new, &span);
+        }
+        if is_call {
+            return self.exec_call(c, pend, &span);
+        }
+        self.exec_builtin(c, pend, allow_new, &span)
+    }
+
+    fn exec_store(&mut self, c: &Command, pend: Vec<Pend>, allow_new: bool, span: &Span) -> Vec<Pend> {
+        let base = c.name[..c.name.len() - 2].to_string();
+        if !valid_name(&base) {
+            self.errs.push(mk(
+                "E038",
+                span,
+                &format!("an invalid name in /{}\\", c.name),
+                "a name starts with a backtick, then a lowercase letter, then lowercase letters, digits or _",
+                "a name like `age",
+                "write the command like /`age<-\\",
+            ));
+            return Vec::new();
+        }
+        let ty = self.one_ty(&pend[0], "storing a value");
+        if !allow_new {
+            self.errs.push(mk(
+                "E041",
+                span,
+                &format!("the name {} is created here", base),
+                "names cannot be created inside loops or function bodies",
+                "a command that works without creating a name",
+                "create the name outside the loop or function",
+            ));
+            return Vec::new();
+        }
+        if self.ever.contains(&base) {
+            self.errs.push(mk(
+                "E040",
+                span,
+                &format!("the name {} was already used", base),
+                "a name that was ever created is locked for the whole program, even after /drop\\",
+                "a brand-new name",
+                "use a different name for the new value",
+            ));
+            return Vec::new();
+        }
+        self.ever.insert(base.clone());
+        self.names.insert(base.clone(), ty);
+        if let Some(l) = self.created.last_mut() {
+            l.push(base);
+        }
+        Vec::new()
+    }
+
+    fn exec_call(&mut self, c: &Command, pend: Vec<Pend>, span: &Span) -> Vec<Pend> {
+        let sig = match self.funcs.get(c.name.as_str()) {
+            Some(s) => s.clone(),
+            None => return vec![Pend::Val(None, span.clone())],
+        };
+        let ctx = format!("/{}\\", c.name);
+        for (i, p) in pend.iter().enumerate() {
+            let t = self.one_ty(p, &ctx);
+            if let Some(t) = t {
+                if t != sig.params[i] {
+                    let sp = p.span();
+                    self.errs.push(mk(
+                        "E033",
+                        &sp,
+                        &format!("{} was given but the function expects {}", t.name(), sig.params[i].name()),
+                        "a function argument must have exactly the type of its parameter",
+                        &format!("a value of {}", sig.params[i].name()),
+                        "pass a value of the right type",
+                    ));
+                }
+            }
+        }
+        vec![Pend::Val(Some(sig.out.clone()), span.clone())]
+    }
+
+    fn exec_def(&mut self, c: &Command, pend: Vec<Pend>, span: &Span) -> Vec<Pend> {
+        if self.nested > 0 || self.cur_fn {
+            self.errs.push(mk(
+                "E053",
+                span,
+                "a function defined here",
+                "functions can only be defined at the top level of the program",
+                "a top-level position",
+                "move the /def:`name\\ to the top level",
+            ));
+            return Vec::new();
+        }
+        let fname = c.name[4..].to_string();
+        let mut bad = false;
+        if !valid_name(&fname) {
+            self.errs.push(mk(
+                "E038",
+                span,
+                "an invalid function name",
+                "function names follow the name rules: a backtick, a lowercase letter, then lowercase letters, digits or _",
+                "a name like `twice",
+                "write /def:`twice\\",
+            ));
+            bad = true;
+        } else if self.ever.contains(&fname) {
+            self.errs.push(mk(
+                "E040",
+                span,
+                &format!("the name {} was already used", fname),
+                "a name that was ever created is locked for the whole program",
+                "a brand-new name",
+                "use a different function name",
+            ));
+            bad = true;
+        }
+        if pend.is_empty() {
+            self.errs.push(mk(
+                "E054",
+                span,
+                "a function with no parameter block",
+                "/def:`name\\ takes one block per parameter, like { `x 0^ }",
+                "at least one block like { `x 0^ }",
+                "add a parameter block before /def:`name\\",
+            ));
+            bad = true;
+        }
+        let mut pnames: Vec<String> = Vec::new();
+        let mut ptys: Vec<Ty> = Vec::new();
+        let mut pmap: HashMap<String, Option<Ty>> = HashMap::new();
+        for p in &pend {
+            let mut ok = false;
+            if let Pend::Atoms(atoms, _) = p {
+                if atoms.len() == 2 && atoms[0].name.is_some() && atoms[1].name.is_none() {
+                    let pn = atoms[0].name.clone().unwrap_or_default();
+                    if let Some(t) = atoms[1].ty.clone() {
+                        if self.ever.contains(&pn) || pnames.contains(&pn) {
+                            self.errs.push(mk(
+                                "E042",
+                                &atoms[0].span,
+                                &format!("the parameter name {} is already taken", pn),
+                                "a parameter cannot reuse a global name or another parameter of the same function",
+                                "a different parameter name",
+                                "rename the parameter",
+                            ));
+                            bad = true;
+                        }
+                        pnames.push(pn.clone());
+                        ptys.push(t.clone());
+                        pmap.insert(pn, Some(t));
+                        ok = true;
+                    }
+                }
+            }
+            if !ok {
+                let sp = p.span();
+                self.errs.push(mk(
+                    "E054",
+                    &sp,
+                    "a parameter block that is not { `name example }",
+                    "each parameter block holds a name and an example value that gives its type",
+                    "a block like { `x 0^ }",
+                    "write the parameter like { `x 0^ }",
+                ));
+                bad = true;
+            }
+        }
+        if bad {
+            return Vec::new();
+        }
+
+        let body = body_of(c);
+        self.ever.insert(fname.clone());
+        let saved_names = std::mem::replace(&mut self.names, pmap);
+        let saved_created = std::mem::replace(&mut self.created, vec![Vec::new()]);
+        self.cur_fn = true;
+        self.nested += 1;
+        self.fn_out = None;
+        let left = self.run_items(body, false);
+        self.nested -= 1;
+        self.cur_fn = false;
+        self.report_unused(&left);
+        self.names = saved_names;
+        self.created = saved_created;
+
+        let out_ty = self.fn_out.take();
+        let last_is_out = match body.last() {
+            Some(Item::Cmd(cc)) => cc.name == "out",
+            _ => false,
+        };
+        let out_count = body
+            .iter()
+            .filter(|i| match i {
+                Item::Cmd(cc) => cc.name == "out",
+                _ => false,
+            })
+            .count();
+        if !last_is_out || out_count != 1 {
+            self.errs.push(mk(
+                "E055",
+                span,
+                "a function body that does not end with exactly one /out\\",
+                "every function declares its result type at the end: { value } { 0^ } /out\\",
+                "{ value } { example } /out\\ as the last line of the body",
+                "end the body with the result and its type, like { 0^ } /out\\",
+            ));
+        }
+        if let Some(o) = out_ty {
+            self.funcs.insert(fname, FuncSig { params: ptys, out: o });
+        }
+        Vec::new()
+    }
+
+    fn exec_builtin(&mut self, c: &Command, pend: Vec<Pend>, allow_new: bool, span: &Span) -> Vec<Pend> {
+        let name = c.name.as_str();
+        match name {
+            "print" => {
+                let _ = self.one_ty(&pend[0], "/print\\");
+                Vec::new()
+            }
+            "nl" => {
+                match &pend[0] {
+                    Pend::Atoms(a, _) if a.is_empty() => {}
+                    other => {
+                        let sp = other.span();
+                        self.errs.push(mk(
+                            "E031",
+                            &sp,
+                            "/nl\\ was given a block with something inside",
+                            "a new line is written with an empty block: { } /nl\\",
+                            "an empty block { }",
+                            "write { } /nl\\",
+                        ));
+                    }
+                }
+                Vec::new()
+            }
+            "read" => {
+                let t1 = self.one_ty(&pend[0], "/read\\");
+                let t2 = self.one_ty(&pend[1], "/read\\");
+                if let Some(t) = &t1 {
+                    if *t != Ty::Text {
+                        let sp = pend[0].span();
+                        self.errs.push(mk(
+                            "E032",
+                            &sp,
+                            &format!("the prompt is {}", t.name()),
+                            "the first block of /read\\ is the prompt and must be a text",
+                            "a text such as \"Age?\"",
+                            "write the prompt as a text",
+                        ));
+                    }
+                }
+                if let Some(Ty::List(_)) = &t2 {
+                    let sp = pend[1].span();
+                    self.errs.push(mk(
+                        "E032",
+                        &sp,
+                        "an example value that is a list",
+                        "the second block of /read\\ is an example value of the type to read",
+                        "an example like 0^, 0.0^^, \"\" or ?1",
+                        "use a single value as the example",
+                    ));
+                    return vec![Pend::Val(None, span.clone())];
+                }
+                vec![Pend::Val(t2, span.clone())]
+            }
+            "+" | "-" | "*" | "%" => {
+                let a = self.one_ty(&pend[0], name);
+                let b = self.one_ty(&pend[1], name);
+                let at = pend[1].span();
+                let res = self.same_pair(&a, &b, &at, name);
+                if let Some(t) = &res {
+                    let ok = if name == "+" {
+                        matches!(t, Ty::Int | Ty::Float | Ty::Text)
+                    } else {
+                        matches!(t, Ty::Int | Ty::Float)
+                    };
+                    if !ok {
+                        self.errs.push(mk(
+                            "E032",
+                            span,
+                            &format!("/{}\\ used on {}", name, t.name()),
+                            "this operation only works on numbers (and + also joins texts)",
+                            "two numbers",
+                            "use numbers here",
+                        ));
+                        return vec![Pend::Val(None, span.clone())];
+                    }
+                }
+                vec![Pend::Val(res, span.clone())]
+            }
+            "=" | ">>" | "<<" => {
+                let a = self.one_ty(&pend[0], name);
+                let b = self.one_ty(&pend[1], name);
+                let at = pend[1].span();
+                let res = self.same_pair(&a, &b, &at, name);
+                if let Some(t) = &res {
+                    let ok = if name == "=" {
+                        !matches!(t, Ty::List(_))
+                    } else {
+                        matches!(t, Ty::Int | Ty::Float)
+                    };
+                    if !ok {
+                        self.errs.push(mk(
+                            "E032",
+                            span,
+                            &format!("/{}\\ used on {}", name, t.name()),
+                            "this comparison does not work on this type",
+                            "two numbers (or two texts / booleans for /=\\)",
+                            "compare values of a supported type",
+                        ));
+                    }
+                }
+                vec![Pend::Val(Some(Ty::Bool), span.clone())]
+            }
+            "!" => {
+                let a = self.one_ty(&pend[0], "/!\\");
+                if let Some(t) = a {
+                    if t != Ty::Bool {
+                        let sp = pend[0].span();
+                        self.errs.push(mk(
+                            "E034",
+                            &sp,
+                            &format!("/!\\ was given {}", t.name()),
+                            "/!\\ flips a boolean: ?1 becomes ?0 and ?0 becomes ?1",
+                            "a boolean (?1 or ?0)",
+                            "give /!\\ a boolean",
+                        ));
+                    }
+                }
+                vec![Pend::Val(Some(Ty::Bool), span.clone())]
+            }
+            "list" => {
+                let mut tys: Vec<Ty> = Vec::new();
+                let mut ok = true;
+                match &pend[0] {
+                    Pend::Atoms(atoms, sp) => {
+                        if atoms.is_empty() {
+                            self.errs.push(mk(
+                                "E020",
+                                sp,
+                                "an empty block given to /list\\",
+                                "a list needs at least one value",
+                                "one or more values",
+                                "put values inside the block, like { 1^ 2^ 3^ } /list\\",
+                            ));
+                            ok = false;
+                        }
+                        for a in atoms {
+                            match self.atom_ty(a) {
+                                Some(t) => tys.push(t),
+                                None => ok = false,
+                            }
+                        }
+                    }
+                    Pend::Val(t, _) => match t {
+                        Some(t) => tys.push(t.clone()),
+                        None => ok = false,
+                    },
+                }
+                if !ok || tys.is_empty() {
+                    return vec![Pend::Val(None, span.clone())];
+                }
+                let first = tys[0].clone();
+                for t in &tys {
+                    if *t != first {
+                        let sp = pend[0].span();
+                        self.errs.push(mk(
+                            "E033",
+                            &sp,
+                            &format!("{} and {} are in the same list", first.name(), t.name()),
+                            "every value in a list must have the same type",
+                            "values of one type",
+                            "make all values the same type",
+                        ));
+                        return vec![Pend::Val(None, span.clone())];
+                    }
+                }
+                vec![Pend::Val(Some(Ty::List(Box::new(first))), span.clone())]
+            }
+            "at" => {
+                let a = self.one_ty(&pend[0], "/at\\");
+                let b = self.one_ty(&pend[1], "/at\\");
+                if let Some(t) = &b {
+                    if *t != Ty::Int {
+                        let sp = pend[1].span();
+                        self.errs.push(mk(
+                            "E032",
+                            &sp,
+                            &format!("the position is {}", t.name()),
+                            "the position in a list is a whole number, starting from 0",
+                            "a whole number like 0^",
+                            "use a whole number for the position",
+                        ));
+                    }
+                }
+                match a {
+                    Some(Ty::List(inner)) => vec![Pend::Val(Some(*inner), span.clone())],
+                    Some(t) => {
+                        let sp = pend[0].span();
+                        self.errs.push(mk(
+                            "E035",
+                            &sp,
+                            &format!("/at\\ was given {}", t.name()),
+                            "the first block of /at\\ must be a list",
+                            "a list",
+                            "build a list first with /list\\",
+                        ));
+                        vec![Pend::Val(None, span.clone())]
+                    }
+                    None => vec![Pend::Val(None, span.clone())],
+                }
+            }
+            "drop" => {
+                if self.nested > 0 {
+                    self.errs.push(mk(
+                        "E036",
+                        span,
+                        "/drop\\ used inside a body",
+                        "names can only be dropped at the top level of the program",
+                        "a top-level position",
+                        "move /drop\\ to the top level",
+                    ));
+                    return Vec::new();
+                }
+                let mut target: Option<AtomInfo> = None;
+                if let Pend::Atoms(atoms, _) = &pend[0] {
+                    if atoms.len() == 1 && atoms[0].name.is_some() {
+                        target = Some(atoms[0].clone());
+                    }
+                }
+                match target {
+                    Some(a) => {
+                        if a.missing.is_some() {
+                            let _ = self.atom_ty(&a);
+                        } else if let Some(n) = &a.name {
+                            self.names.remove(n);
+                        }
+                    }
+                    None => {
+                        let sp = pend[0].span();
+                        self.errs.push(mk(
+                            "E037",
+                            &sp,
+                            "/drop\\ was not given a name",
+                            "/drop\\ removes a name, written like { `age } /drop\\",
+                            "a block with exactly one name",
+                            "write { `age } /drop\\",
+                        ));
+                    }
+                }
+                Vec::new()
+            }
+            "if" => {
+                let t = self.one_ty(&pend[0], "/if\\");
+                if let Some(t) = &t {
+                    if *t != Ty::Bool {
+                        let sp = pend[0].span();
+                        self.errs.push(mk(
+                            "E034",
+                            &sp,
+                            &format!("the condition is {}", t.name()),
+                            "the condition of /if\\ must be a boolean",
+                            "a boolean (?1 or ?0)",
+                            "use a comparison such as />>\\ or /=\\ to make a boolean",
+                        ));
+                    }
+                }
+                self.created.push(Vec::new());
+                self.nested += 1;
+                let left = self.run_items(body_of(c), allow_new);
+                self.nested -= 1;
+                self.report_unused(&left);
+                let made = self.created.pop().unwrap_or_default();
+                for n in made {
+                    self.names.remove(&n);
+                }
+                Vec::new()
+            }
+            "loop" => {
+                let t0 = self.one_ty(&pend[0], "/loop\\");
+                let t1 = self.one_ty(&pend[1], "/loop\\");
+                if let Some(t) = &t0 {
+                    if *t != Ty::Bool {
+                        let sp = pend[0].span();
+                        self.errs.push(mk(
+                            "E034",
+                            &sp,
+                            &format!("the loop condition is {}", t.name()),
+                            "the first block of /loop\\ is the condition and must be a boolean",
+                            "a boolean (?1 or ?0)",
+                            "use a boolean condition",
+                        ));
+                    }
+                }
+                if let Some(t) = &t1 {
+                    if *t != Ty::Int {
+                        let sp = pend[1].span();
+                        self.errs.push(mk(
+                            "E032",
+                            &sp,
+                            &format!("the maximum is {}", t.name()),
+                            "the second block of /loop\\ is the maximum number of rounds, a whole number",
+                            "a whole number like 100^",
+                            "write the maximum as a whole number",
+                        ));
+                    }
+                }
+                self.nested += 1;
+                let left = self.run_items(body_of(c), false);
+                self.nested -= 1;
+                self.report_unused(&left);
+                Vec::new()
+            }
+            "out" => {
+                if !self.cur_fn {
+                    self.errs.push(mk(
+                        "E052",
+                        span,
+                        "/out\\ used outside a function",
+                        "/out\\ ends a function body and declares its result",
+                        "a function body",
+                        "use /out\\ only as the last line of a /def:`name\\ body",
+                    ));
+                    return Vec::new();
+                }
+                let a = self.one_ty(&pend[0], "/out\\");
+                let b = self.one_ty(&pend[1], "/out\\");
+                if let (Some(x), Some(y)) = (&a, &b) {
+                    if x != y {
+                        let sp = pend[1].span();
+                        self.errs.push(mk(
+                            "E056",
+                            &sp,
+                            &format!("the result is {} but {} was declared", x.name(), y.name()),
+                            "the declared result type must match the value that is returned",
+                            "a declared type equal to the result",
+                            "change the example value so its type matches the result",
+                        ));
+                    }
+                }
+                self.fn_out = if b.is_some() { b } else { a };
+                Vec::new()
+            }
+            _ => vec![Pend::Val(None, span.clone())],
+        }
+    }
+}

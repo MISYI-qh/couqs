@@ -1,0 +1,6 @@
+';' (
+    '#' store a number, add 3 to it, print the result '#'
+    { 5^ } /`age<-\
+    { `age } { 3^ } /+\ /print\
+    { } /nl\
+)
