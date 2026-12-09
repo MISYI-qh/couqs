@@ -473,10 +473,10 @@ EN_TERMS = r"""
 <p>couqs is at version 0.1. Syntax, commands and error messages can change between versions, and things may break.</p>
 
 <h2>Source code</h2>
-<p>The source code is published on GitHub at <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. It is released under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>; the full text is in the <code>LICENSE</code> file of the repository.</p>
+<p>The source code is published on GitHub at <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. It is released under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>; the full text is in the <code>LICENSE</code> file of the repository. Copyright 2026 Faqih Musyaffa.</p>
 
 <h2>Name and logo</h2>
-<p>The name couqs and the couqs logo belong to Misyi. Please do not present a modified version as the official couqs.</p>
+<p>The name couqs and the couqs logo belong to Faqih Musyaffa (Misyi). Please do not present a modified version as the official couqs.</p>
 
 <h2>Liability</h2>
 <p>To the extent the law allows, Misyi is not liable for damage or loss that comes from using the website or the programs.</p>
@@ -497,7 +497,7 @@ EN_404 = r"""
 
 EN_LLMS = """# couqs
 
-> couqs (files end in .cqs) is a strict programming language with a small syntax, built on Rust. Born 8 December 2026. Made by Misyi (https://misyi.my.id), founded by Faqih Musyaffa.
+> couqs (files end in .cqs) is a strict programming language with a small syntax, built on Rust. Born 8 December 2026. Made by Misyi (https://misyi.my.id), founded by Faqih Musyaffa. Copyright 2026 Faqih Musyaffa, Apache License 2.0.
 
 couqs 0.1 is an interpreter. Every command takes data first, then the command: `{ 5^ } { 3^ } /+\\ /print\\`. Indentation is exactly 4 spaces. Types never mix. A name can be created once. Errors say where, what, why, what is missing and how to fix it.
 
@@ -848,10 +848,10 @@ ID_TERMS = r"""
 <p>couqs masih versi 0.1. Sintaks, perintah, dan pesan error bisa berubah antarversi, dan sesuatu bisa rusak.</p>
 
 <h2>Kode sumber</h2>
-<p>Kode sumbernya diterbitkan di GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Kode itu dirilis dengan <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>; teks lengkapnya ada di file <code>LICENSE</code> di repositori.</p>
+<p>Kode sumbernya diterbitkan di GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Kode itu dirilis dengan <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>; teks lengkapnya ada di file <code>LICENSE</code> di repositori. Hak cipta 2026 Faqih Musyaffa.</p>
 
 <h2>Nama dan logo</h2>
-<p>Nama couqs dan logo couqs milik Misyi. Mohon jangan menampilkan versi yang sudah diubah sebagai couqs yang resmi.</p>
+<p>Nama couqs dan logo couqs milik Faqih Musyaffa (Misyi). Mohon jangan menampilkan versi yang sudah diubah sebagai couqs yang resmi.</p>
 
 <h2>Tanggung jawab</h2>
 <p>Sejauh diizinkan hukum, Misyi tidak bertanggung jawab atas kerugian atau kehilangan yang timbul dari penggunaan situs atau program ini.</p>
@@ -875,6 +875,7 @@ T = {
         "foot": {
             "tagline": "A strict language with a small syntax, built on Rust.",
             "born": "Born 8 December 2026 · made by Misyi",
+            "copyright": "Copyright 2026 Faqih Musyaffa · Apache License 2.0",
             "site": "site", "legal": "legal", "elsewhere": "elsewhere",
             "privacy": "/privacy\\", "terms": "/terms\\",
         },
@@ -896,6 +897,7 @@ T = {
         "foot": {
             "tagline": "Bahasa yang ketat dengan sintaks kecil, dibangun di atas Rust.",
             "born": "Lahir 8 Desember 2026 · dibuat oleh Misyi",
+            "copyright": "Hak cipta 2026 Faqih Musyaffa · Apache License 2.0",
             "site": "situs", "legal": "legal", "elsewhere": "tempat lain",
             "privacy": "/privasi\\", "terms": "/ketentuan\\",
         },

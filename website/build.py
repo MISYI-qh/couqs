@@ -204,7 +204,7 @@ def layout(lang, page, body):
 %(body)s
 </main>
 <footer class="foot"><div class="wrap">
-<div><div class="q">%(q)s</div><p>%(tagline)s</p><p class="small">%(born)s</p></div>
+<div><div class="q">%(q)s</div><p>%(tagline)s</p><p class="small">%(born)s</p><p class="small">%(copy)s</p></div>
 <div><h4>%(h_site)s</h4><ul>
 <li><a href="%(u_install)s">/install\\</a></li><li><a href="%(u_learn)s">/learn\\</a></li><li><a href="%(u_about)s">/about\\</a></li><li><a href="%(u_misyi)s">/misyi\\</a></li></ul></div>
 <div><h4>%(h_legal)s</h4><ul>
@@ -220,7 +220,7 @@ def layout(lang, page, body):
         en=SITE + url("en", page), id=SITE + url("id", page), site=SITE,
         ld=json.dumps(ld, ensure_ascii=False), skip=ui["skip"], home=url(lang, "home"),
         q=QSVG, nav=nav, langsw=langsw, body=body,
-        tagline=foot["tagline"], born=foot["born"], h_site=foot["site"], h_legal=foot["legal"],
+        tagline=foot["tagline"], born=foot["born"], copy=foot["copyright"], h_site=foot["site"], h_legal=foot["legal"],
         h_elsewhere=foot["elsewhere"], u_install=url(lang, "install"), u_learn=url(lang, "learn"),
         u_about=url(lang, "about"), u_misyi=url(lang, "misyi"), u_privacy=url(lang, "privacy"),
         u_terms=url(lang, "terms"), l_privacy=foot["privacy"], l_terms=foot["terms"],

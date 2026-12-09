@@ -124,4 +124,4 @@ tests/                  automatic tests
 
 ## License
 
-Apache License 2.0. See the `LICENSE` file.
+Apache License 2.0. Copyright 2026 Faqih Musyaffa (Misyi), https://misyi.my.id, https://couqs.my.id. See `LICENSE` and `NOTICE`.

@@ -1,6 +1,6 @@
 # couqs
 
-> couqs (files end in .cqs) is a strict programming language with a small syntax, built on Rust. Born 8 December 2026. Made by Misyi (https://misyi.my.id), founded by Faqih Musyaffa.
+> couqs (files end in .cqs) is a strict programming language with a small syntax, built on Rust. Born 8 December 2026. Made by Misyi (https://misyi.my.id), founded by Faqih Musyaffa. Copyright 2026 Faqih Musyaffa, Apache License 2.0.
 
 couqs 0.1 is an interpreter. Every command takes data first, then the command: `{ 5^ } { 3^ } /+\ /print\`. Indentation is exactly 4 spaces. Types never mix. A name can be created once. Errors say where, what, why, what is missing and how to fix it.
 
