@@ -121,3 +121,7 @@ editors/tree-sitter-couqs  Tree-sitter grammar (Neovim, Helix, Zed, Emacs)
 scripts/                install.sh, install.ps1
 tests/                  automatic tests
 ```
+
+## License
+
+Apache License 2.0. See the `LICENSE` file.

@@ -3,8 +3,27 @@
   const pluginId = 'com.misyi.couqs';
   const NAME = '`[a-z][a-z0-9_]*';
 
+  // Module definition works differently across Acode versions:
+  //  - classic Acode exposes the Ace loader as ace.define
+  //  - newer Acode uses acode.define for the same job
+  //  - some hosts only have the global Ace loader define
+  // ace.define stays first on purpose, so hosts that still use Ace keep working.
+  function amdDefine() {
+    var args = Array.prototype.slice.call(arguments);
+    if (typeof ace !== 'undefined' && ace && typeof ace.define === 'function') {
+      return ace.define.apply(ace, args);
+    }
+    if (typeof acode !== 'undefined' && acode && typeof acode.define === 'function') {
+      return acode.define.apply(acode, args);
+    }
+    if (typeof define === 'function') {
+      return define.apply(null, args);
+    }
+    throw new Error('couqs: no module loader found (ace.define, acode.define or define)');
+  }
+
   function defineMode() {
-    ace.define(
+    amdDefine(
       'ace/mode/couqs_highlight_rules',
       ['require', 'exports', 'module', 'ace/lib/oop', 'ace/mode/text_highlight_rules'],
       function (require, exports) {
@@ -47,7 +66,7 @@
       }
     );
 
-    ace.define(
+    amdDefine(
       'ace/mode/couqs',
       ['require', 'exports', 'module', 'ace/lib/oop', 'ace/mode/text', 'ace/mode/couqs_highlight_rules'],
       function (require, exports) {

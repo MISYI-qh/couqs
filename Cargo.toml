@@ -3,6 +3,8 @@ name = "couqs"
 version = "0.1.0"
 edition = "2021"
 description = "couqs.cqs - a strict, small-syntax programming language"
+license = "Apache-2.0"
+repository = "https://github.com/MISYI-qh/couqs"
 
 [lib]
 name = "couqs"

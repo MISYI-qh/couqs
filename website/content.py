@@ -473,7 +473,7 @@ EN_TERMS = r"""
 <p>couqs is at version 0.1. Syntax, commands and error messages can change between versions, and things may break.</p>
 
 <h2>Source code</h2>
-<p>The source code is published on GitHub at <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. The terms for reusing it are in that repository.</p>
+<p>The source code is published on GitHub at <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. It is released under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>; the full text is in the <code>LICENSE</code> file of the repository.</p>
 
 <h2>Name and logo</h2>
 <p>The name couqs and the couqs logo belong to Misyi. Please do not present a modified version as the official couqs.</p>
@@ -505,7 +505,7 @@ couqs 0.1 is an interpreter. Every command takes data first, then the command: `
 - [Learn](https://couqs.my.id/learn/): how to use the language, with a command reference
 - [About](https://couqs.my.id/about/): why couqs exists
 - [Misyi](https://couqs.my.id/misyi/): who makes it
-- [Source code](https://github.com/MISYI-qh/couqs)
+- [Source code](https://github.com/MISYI-qh/couqs) (Apache License 2.0)
 - [Privacy](https://couqs.my.id/privacy/) and [Terms](https://couqs.my.id/terms/)
 """
 
@@ -848,7 +848,7 @@ ID_TERMS = r"""
 <p>couqs masih versi 0.1. Sintaks, perintah, dan pesan error bisa berubah antarversi, dan sesuatu bisa rusak.</p>
 
 <h2>Kode sumber</h2>
-<p>Kode sumbernya diterbitkan di GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Ketentuan untuk memakainya kembali ada di repositori itu.</p>
+<p>Kode sumbernya diterbitkan di GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Kode itu dirilis dengan <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>; teks lengkapnya ada di file <code>LICENSE</code> di repositori.</p>
 
 <h2>Nama dan logo</h2>
 <p>Nama couqs dan logo couqs milik Misyi. Mohon jangan menampilkan versi yang sudah diubah sebagai couqs yang resmi.</p>
