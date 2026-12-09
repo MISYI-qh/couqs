@@ -1,6 +1,8 @@
 # couqs.cqs
 
-A strict programming language with a small syntax. The syntax is strange on purpose: the goal is a language as safe, fast, light and memory-frugal as Rust, with a shorter syntax. Website: https://couqs.my.id Stage 1: syntax + interpreter, written in Rust (std only, no dependencies).
+A strict programming language with a small syntax. The syntax is strange on purpose: the goal is a language as safe, fast, light and memory-frugal as Rust, with a shorter syntax. Website: https://couqs.my.id
+
+Written in Rust, std only (no dependencies).
 
 > Status: early version (0.1). The interpreter, the checker and the language server compile and pass the tests on Linux (Rust 1.75). It is an interpreter for now, not a native compiler yet (see `docs/ROADMAP.md`).
 
