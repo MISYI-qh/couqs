@@ -2,4 +2,6 @@
 
 Syntax colors for the couqs (`.cqs`) language in Acode.
 
-Install: zip the files of this folder (`plugin.json`, `main.js`, `icon.png`, `readme.md`) and install the zip from Acode (Settings > Plugins > install from zip).
+Works with Acode 1.13 and newer (CodeMirror editor) and with older Acode versions (Ace editor).
+
+Install: install `couqs-acode.zip` from the couqs release page as a plugin zip.

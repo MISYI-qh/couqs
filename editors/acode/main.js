@@ -1,13 +1,92 @@
-// couqs syntax colors for Acode (Ace editor mode).
+// couqs syntax colors for Acode.
+//
+//  - Acode 1.13 and newer use CodeMirror 6: the language is registered with
+//    acode.require('editorLanguages') and built with StreamLanguage.
+//  - Older Acode versions use the Ace editor: the mode is defined with the Ace
+//    loader (ace.define, or acode.define / define when ace.define is missing).
+//
+// The right path is picked at run time, so one plugin works on both.
 (function () {
-  const pluginId = 'com.misyi.couqs';
-  const NAME = '`[a-z][a-z0-9_]*';
+  var pluginId = 'com.misyi.couqs';
+  var NAME = '`[a-z][a-z0-9_]*';
 
-  // Module definition works differently across Acode versions:
-  //  - classic Acode exposes the Ace loader as ace.define
-  //  - newer Acode uses acode.define for the same job
-  //  - some hosts only have the global Ace loader define
-  // ace.define stays first on purpose, so hosts that still use Ace keep working.
+  // ------------------------------------------------------------------
+  // CodeMirror 6 (Acode 1.13+)
+  // ------------------------------------------------------------------
+  var CONTROL = /^(if|loop|drop|out)$/;
+  var BUILTIN = /^(print|nl|read|list|at)$/;
+  var OPERATOR = /^(\+|-|\*|%|=|>>|<<|!)$/;
+
+  function classifyCommand(text) {
+    var n = text.slice(1, -1);
+    if (n.indexOf('def:') === 0 || CONTROL.test(n)) return 'cqsControl';
+    if (BUILTIN.test(n)) return 'cqsBuiltin';
+    if (OPERATOR.test(n)) return 'cqsOperator';
+    if (/^`[a-z][a-z0-9_]*<-$/.test(n)) return 'cqsStore';
+    if (/^`[a-z][a-z0-9_]*$/.test(n)) return 'cqsCall';
+    return 'cqsUnknown';
+  }
+
+  function createStreamSpec() {
+    return {
+      name: 'couqs',
+      startState: function () { return { comment: false }; },
+      token: function (stream, state) {
+        if (state.comment) {
+          while (!stream.eol()) {
+            if (stream.match("'#'")) { state.comment = false; return 'cqsComment'; }
+            stream.next();
+          }
+          return 'cqsComment';
+        }
+        if (stream.match(/^ +$/)) return 'cqsInvalid';
+        if (stream.eatSpace()) return null;
+        if (stream.match("'#'")) { state.comment = true; return 'cqsComment'; }
+        if (stream.match("';'")) return 'cqsStart';
+        if (stream.match(/^"[^"]*"/)) return 'cqsString';
+        if (stream.match(/^"[^"]*$/)) return 'cqsInvalid';
+        var m = stream.match(/^\/[^\s\\]+\\/);
+        if (m) return classifyCommand(m[0]);
+        if (stream.match(/^-?\d+\.\d+\^\^/)) return 'cqsNumber';
+        if (stream.match(/^-?\d+\^(?!\^)/)) return 'cqsNumber';
+        if (stream.match(/^-?\d+(?:\.\d+)?\^{0,2}/)) return 'cqsInvalid';
+        if (stream.match(/^\?[01]/)) return 'cqsBool';
+        if (stream.match(/^`[a-z][a-z0-9_]*/)) return 'cqsName';
+        if (stream.match(/^[(){}]/)) return 'cqsBracket';
+        if (stream.match(/^\t/)) return 'cqsInvalid';
+        stream.next();
+        return 'cqsInvalid';
+      },
+      languageData: { commentTokens: { block: { open: "'#'", close: "'#'" } } }
+    };
+  }
+
+  function buildLanguageSupport() {
+    var lang = acode.require('@codemirror/language');
+    var t = acode.require('@lezer/highlight').tags;
+    var spec = createStreamSpec();
+    spec.tokenTable = {
+      cqsComment: t.comment,
+      cqsStart: t.controlKeyword,
+      cqsControl: t.controlKeyword,
+      cqsBuiltin: t.function(t.variableName),
+      cqsOperator: t.operator,
+      cqsStore: t.definition(t.variableName),
+      cqsCall: t.function(t.variableName),
+      cqsUnknown: t.invalid,
+      cqsString: t.string,
+      cqsNumber: t.number,
+      cqsBool: t.bool,
+      cqsName: t.variableName,
+      cqsBracket: t.bracket,
+      cqsInvalid: t.invalid
+    };
+    return new lang.LanguageSupport(lang.StreamLanguage.define(spec));
+  }
+
+  // ------------------------------------------------------------------
+  // Ace (older Acode versions)
+  // ------------------------------------------------------------------
   function amdDefine() {
     var args = Array.prototype.slice.call(arguments);
     if (typeof ace !== 'undefined' && ace && typeof ace.define === 'function') {
@@ -19,10 +98,10 @@
     if (typeof define === 'function') {
       return define.apply(null, args);
     }
-    throw new Error('couqs: no module loader found (ace.define, acode.define or define)');
+    throw new Error('couqs: no Ace module loader found');
   }
 
-  function defineMode() {
+  function defineAceMode() {
     amdDefine(
       'ace/mode/couqs_highlight_rules',
       ['require', 'exports', 'module', 'ace/lib/oop', 'ace/mode/text_highlight_rules'],
@@ -87,23 +166,53 @@
     );
   }
 
+  // ------------------------------------------------------------------
+  // plugin
+  // ------------------------------------------------------------------
+  function notify(msg) {
+    try { acode.require('toast')(msg, 4000); } catch (e) { console.error(msg); }
+  }
+
+  function requireOrNull(name) {
+    try { return acode.require(name) || null; } catch (e) { return null; }
+  }
+
   class CouqsPlugin {
     async init() {
-      defineMode();
-      const { addMode } = acode.require('aceModes');
-      addMode('couqs', ['cqs'], 'couqs');
+      var editorLanguages = requireOrNull('editorLanguages');
+      if (editorLanguages && typeof editorLanguages.register === 'function') {
+        // Acode 1.13+ (CodeMirror 6)
+        this.mode = 'cm';
+        editorLanguages.register('couqs', ['cqs'], 'couqs', function () {
+          return buildLanguageSupport();
+        });
+        return;
+      }
+      // older Acode (Ace)
+      this.mode = 'ace';
+      defineAceMode();
+      acode.require('aceModes').addMode('couqs', ['cqs'], 'couqs');
     }
 
     async destroy() {
-      const { removeMode } = acode.require('aceModes');
-      removeMode('couqs');
+      if (this.mode === 'cm') {
+        var editorLanguages = requireOrNull('editorLanguages');
+        if (editorLanguages) editorLanguages.unregister('couqs');
+      } else {
+        var aceModes = requireOrNull('aceModes');
+        if (aceModes) aceModes.removeMode('couqs');
+      }
     }
   }
 
   if (window.acode) {
-    const plugin = new CouqsPlugin();
+    var plugin = new CouqsPlugin();
     acode.setPluginInit(pluginId, async function () {
-      await plugin.init();
+      try {
+        await plugin.init();
+      } catch (e) {
+        notify('couqs plugin: ' + (e && e.message ? e.message : e));
+      }
     });
     acode.setPluginUnmount(pluginId, function () {
       plugin.destroy();
