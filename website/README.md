@@ -20,3 +20,9 @@ python3 website/build.py        # rewrites website/public
 ```
 
 `samples.json` caches the outputs, so the site can also be rebuilt without `coq`.
+
+## Hosting
+
+Hosted on Vercel (project `couqs`, team Misyi), Root Directory `website/public`, no build command.
+Every push to `main` publishes the site. Domains: `couqs.my.id` (and `www.couqs.my.id`, which redirects to it).
+DNS is managed outside Vercel: point `couqs.my.id` and `www` at Vercel in the DNS panel.
