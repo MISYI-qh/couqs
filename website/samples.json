@@ -1,0 +1,62 @@
+{
+ "hello": {
+  "out": "hello world",
+  "code": 0
+ },
+ "data": {
+  "out": "8\n",
+  "code": 0
+ },
+ "values": {
+  "out": "42\n3.14\ntext\n?1\n",
+  "code": 0
+ },
+ "names": {
+  "out": "8\n",
+  "code": 0
+ },
+ "math": {
+  "out": "14\n3\n?1\n",
+  "code": 0
+ },
+ "if": {
+  "out": "big\n",
+  "code": 0
+ },
+ "not": {
+  "out": "done\n",
+  "code": 0
+ },
+ "loop": {
+  "out": "again? ok\nagain? ok\nagain? ",
+  "code": 0
+ },
+ "list": {
+  "out": "10\n30\n",
+  "code": 0
+ },
+ "func": {
+  "out": "42\n",
+  "code": 0
+ },
+ "func2": {
+  "out": "5\n",
+  "code": 0
+ },
+ "read": {
+  "out": "Your name? Hello, Ada\n",
+  "code": 0
+ },
+ "comment": {
+  "out": "hi\n",
+  "code": 0
+ },
+ "err_mix": {
+  "out": "/ERROR E033\\ program.cqs 3:12\n  3 |     { 5^ } { \"a\" } /+\\ /print\\\n                 ^^^^^^^\nWHERE   : line 3, column 12\nWRONG   : a whole number (like 5^) and a text (like \"hi\") cannot be mixed\nWHY     : couqs never mixes types: both values of /+\\ must have the same type\nMISSING : two values of the same type\nFIX     : make both values the same type (there is no automatic conversion)\n\\END/\n1 error(s) found. The program did not run.\n",
+  "code": 1
+ },
+ "err_indent": {
+  "out": "/ERROR E004\\ program.cqs 3:1\n  3 |   { \"hi\" } /print\\\n      ^^\nWHERE   : line 3, column 1\nWRONG   : this line is indented 2 spaces\nWHY     : couqs needs exact indentation: 4 spaces per nesting level, and closing brackets line up with the line that opened them\nMISSING : exactly 4 spaces at the start of the line\nFIX     : use exactly 4 spaces before the first character\n\\END/\n1 error(s) found. The program did not run.\n",
+  "code": 1
+ }
+}
