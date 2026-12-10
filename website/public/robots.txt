@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://couqs.my.id/sitemap.xml
+Sitemap: https://www.couqs.my.id/sitemap.xml

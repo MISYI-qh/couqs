@@ -12,7 +12,9 @@ import html, json, os, re, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(HERE, "public")
-SITE = "https://couqs.my.id"
+# The main address. Vercel sends couqs.my.id to www.couqs.my.id, so www is the canonical host.
+# If you flip that redirect in Vercel (Domains), change this line to "https://couqs.my.id".
+SITE = "https://www.couqs.my.id"
 GITHUB = "https://github.com/MISYI-qh/couqs"
 MISYI = "https://misyi.my.id"
 BORN = "2026-12-08"

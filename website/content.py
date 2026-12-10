@@ -501,12 +501,12 @@ EN_LLMS = """# couqs
 
 couqs 0.1 is an interpreter. Every command takes data first, then the command: `{ 5^ } { 3^ } /+\\ /print\\`. Indentation is exactly 4 spaces. Types never mix. A name can be created once. Errors say where, what, why, what is missing and how to fix it.
 
-- [Install](https://couqs.my.id/install/): install scripts, downloads, editor plugins
-- [Learn](https://couqs.my.id/learn/): how to use the language, with a command reference
-- [About](https://couqs.my.id/about/): why couqs exists
-- [Misyi](https://couqs.my.id/misyi/): who makes it
+- [Install](https://www.couqs.my.id/install/): install scripts, downloads, editor plugins
+- [Learn](https://www.couqs.my.id/learn/): how to use the language, with a command reference
+- [About](https://www.couqs.my.id/about/): why couqs exists
+- [Misyi](https://www.couqs.my.id/misyi/): who makes it
 - [Source code](https://github.com/MISYI-qh/couqs) (Apache License 2.0)
-- [Privacy](https://couqs.my.id/privacy/) and [Terms](https://couqs.my.id/terms/)
+- [Privacy](https://www.couqs.my.id/privacy/) and [Terms](https://www.couqs.my.id/terms/)
 """
 
 # =====================================================================
