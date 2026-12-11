@@ -1,0 +1,4 @@
+# Generated files: keep them out of the language statistics on GitHub.
+website/public/** linguist-generated=true
+editors/tree-sitter-couqs/src/** linguist-generated=true
+website/samples.json linguist-generated=true
