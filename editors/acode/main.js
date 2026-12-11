@@ -19,7 +19,7 @@
 
   function classifyCommand(text) {
     var n = text.slice(1, -1);
-    if (n.indexOf('def:') === 0 || CONTROL.test(n)) return 'cqsControl';
+    if (n.indexOf('def:') === 0 || n.indexOf('repeat:') === 0 || n.indexOf('each:') === 0 || CONTROL.test(n)) return 'cqsControl';
     if (BUILTIN.test(n)) return 'cqsBuiltin';
     if (OPERATOR.test(n)) return 'cqsOperator';
     if (/^`[a-z][a-z0-9_]*<-$/.test(n)) return 'cqsStore';
@@ -117,6 +117,7 @@
               { token: 'keyword.control', regex: "';'" },
               { token: 'string', regex: '"[^"]*"' },
               { token: [open, 'keyword.control', 'entity.name.function', open], regex: '(/)(def:)(' + NAME + ')(\\\\)' },
+              { token: [open, 'keyword.control', 'variable', open], regex: '(/)(repeat:|each:)(' + NAME + ')(\\\\)' },
               { token: [open, 'variable', 'keyword.operator', open], regex: '(/)(' + NAME + ')(<-)(\\\\)' },
               { token: [open, 'entity.name.function', open], regex: '(/)(' + NAME + ')(\\\\)' },
               { token: [open, 'keyword.control', open], regex: '(/)(if|loop|drop|out)(\\\\)' },

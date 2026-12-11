@@ -36,16 +36,16 @@
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/belajar\</p>
 <h1>Cara memakai couqs.</h1>
-<p>Semua program di bawah dijalankan dengan <code>coq</code> yang asli; keluaran yang kamu lihat adalah hasil cetaknya. Simpan salah satunya sebagai file <code>.cqs</code> lalu jalankan <code>coq file.cqs --run</code>.</p>
+<p>Semua program di bawah dijalankan dengan <code>chyls</code> yang asli; keluaran yang kamu lihat adalah hasil cetaknya. Simpan salah satunya sebagai file <code>.cqs</code> lalu jalankan <code>chyls file.cqs --run</code>.</p>
 <nav class="toc" aria-label="daftar isi"><ol>
 <li><a href="#first">Program pertama</a></li><li><a href="#data">Data, lalu perintah</a></li><li><a href="#values">Nilai</a></li>
 <li><a href="#names">Nama</a></li><li><a href="#math">Hitung dan banding</a></li><li><a href="#if">Memutuskan</a></li>
-<li><a href="#loop">Mengulang</a></li><li><a href="#lists">Daftar</a></li><li><a href="#functions">Fungsi</a></li>
+<li><a href="#loop">Mengulang</a></li><li><a href="#repeat">Menghitung</a></li><li><a href="#lists">Daftar</a></li><li><a href="#functions">Fungsi</a></li>
 <li><a href="#io">Masukan dan keluaran</a></li><li><a href="#format">Komentar dan tata letak</a></li><li><a href="#errors">Error</a></li><li><a href="#reference">Referensi</a></li></ol></nav>
 
 <h2 id="first">Program pertama</h2>
 <div class="code"><div class="cap"><span>hello.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span> <span class="p">{</span></span><span class="l">    <span class="s">&quot;hello world&quot;</span></span><span class="l"><span class="p">}</span></span><span class="l">    <span class="c">/print\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>keluaran</span></div><pre><code>hello world</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>hello world</code></pre></div>
 <ul>
 <li><code>';'</code> membuka setiap file. Tanda kutipnya ikut ditulis.</li>
 <li><code>( ... )</code> berisi seluruh program.</li>
@@ -57,12 +57,12 @@
 <h2 id="data">Data, lalu perintah</h2>
 <p>Data ditulis di dalam <code>{ }</code>. Perintah datang sesudahnya dan mengambil tepat blok yang ditulis tepat sebelum dirinya. Hasil sebuah perintah menjadi data untuk perintah berikutnya.</p>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="p">{</span> <span class="n">3^</span> <span class="p">}</span> <span class="o">/+\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>keluaran</span></div><pre><code>8</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>8</code></pre></div>
 <p>Blok, atau hasil, yang tidak dipakai siapa pun adalah error. <code>{ } /nl\</code> mencetak baris baru: perintah itu pun butuh blok (kosong).</p>
 
 <h2 id="values">Nilai</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">42^</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">3.14^^</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;text&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="b">?1</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>keluaran</span></div><pre><code>42
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>42
 3.14
 text
 ?1</code></pre></div>
@@ -77,7 +77,7 @@ text
 
 <h2 id="names">Nama</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="f">/`age&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`age</span> <span class="p">}</span> <span class="p">{</span> <span class="n">3^</span> <span class="p">}</span> <span class="o">/+\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="v">`age</span> <span class="p">}</span> <span class="k">/drop\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>keluaran</span></div><pre><code>8</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>8</code></pre></div>
 <ul>
 <li><code>{ 5^ } /`age&lt;-\</code> menyimpan nilai dengan sebuah nama. <code>{ `age }</code> membacanya.</li>
 <li>Nama diawali backtick, lalu huruf kecil, lalu huruf kecil, angka, atau <code>_</code>.</li>
@@ -88,53 +88,63 @@ text
 
 <h2 id="math">Hitung dan banding</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">7^</span> <span class="p">}</span> <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="o">/*\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">7^</span> <span class="p">}</span> <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="o">/%\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">7^</span> <span class="p">}</span> <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="o">/&gt;&gt;\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>keluaran</span></div><pre><code>14
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>14
 3
 ?1</code></pre></div>
 <p><code>/%\</code> adalah pembagian. Bilangan bulat dibagi menghasilkan bilangan bulat: 7 dibagi 2 adalah 3. <code>/+\</code> juga menyambung dua teks. <code>/=\</code> membandingkan kesamaan. <code>/!\</code> membalik benar dan salah. Kedua sisi sebuah operasi harus bertipe sama.</p>
 
 <h2 id="if">Memutuskan</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">10^</span> <span class="p">}</span> <span class="f">/`n&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`n</span> <span class="p">}</span> <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="o">/&gt;&gt;\</span> <span class="k">/if\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="s">&quot;big&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">        <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">)</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>keluaran</span></div><pre><code>big</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>big</code></pre></div>
 <p>Tidak ada "else". Kalau butuh kebalikannya, balik kondisinya dengan <code>/!\</code>:</p>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">10^</span> <span class="p">}</span> <span class="f">/`n&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`n</span> <span class="p">}</span> <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="o">/&gt;&gt;\</span> <span class="o">/!\</span> <span class="k">/if\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="s">&quot;small&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">    <span class="p">)</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;done&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>keluaran</span></div><pre><code>done</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>done</code></pre></div>
 
 <h2 id="loop">Mengulang</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="p">{</span> <span class="s">&quot;again? &quot;</span> <span class="p">}</span> <span class="p">{</span> <span class="b">?1</span> <span class="p">}</span> <span class="c">/read\</span> <span class="p">}</span> <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="k">/loop\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="s">&quot;ok&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">        <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">)</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>keluaran</span></div><pre><code>again? ok
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>again? ok
 again? ok
 again? </code></pre></div>
 <p><code>{ kondisi } { maksimum } /loop\ ( ... )</code>. Blok kondisi dihitung ulang di setiap putaran, jadi boleh berisi perintah, seperti <code>/read\</code> di atas. Maksimum wajib ada: loop yang bisa berjalan selamanya tidak ada di couqs. Di sini jawaban ketiga adalah <code>?0</code>, jadi berhenti. Isi loop hanya menjalankan perintah; tidak boleh membuat nama.</p>
 
+<h2 id="repeat">Menghitung dan menelusuri daftar</h2>
+<div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">3^</span> <span class="p">}</span> <span class="k">/repeat:`i\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="v">`i</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">        <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">)</span></span><span class="l">    <span class="p">{</span> <span class="n">10^</span> <span class="n">20^</span> <span class="n">30^</span> <span class="p">}</span> <span class="c">/list\</span> <span class="f">/`nums&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`nums</span> <span class="p">}</span> <span class="k">/each:`x\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="v">`x</span> <span class="p">}</span> <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="o">/*\</span> <span class="c">/print\</span></span><span class="l">        <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">)</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>0
+1
+2
+20
+40
+60</code></pre></div>
+<p><code>{ 3^ } /repeat:`i\ ( ... )</code> menjalankan isinya sebanyak itu, dan <code>`i</code> berisi nomor putaran, mulai dari 0. <code>{ `nums } /each:`x\ ( ... )</code> menjalankan isinya sekali untuk tiap isi daftar, dan <code>`x</code> berisi isi itu. Nama loop hanya ada di dalam isi loop, hanya bisa dibaca, dan tidak mengunci nama. Nama itu tidak boleh menutupi nama yang sudah ada, jadi loop bersarang harus memakai nama berbeda.</p>
+
 <h2 id="lists">Daftar</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">10^</span> <span class="n">20^</span> <span class="n">30^</span> <span class="p">}</span> <span class="c">/list\</span> <span class="f">/`nums&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`nums</span> <span class="p">}</span> <span class="p">{</span> <span class="n">0^</span> <span class="p">}</span> <span class="c">/at\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="v">`nums</span> <span class="p">}</span> <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="c">/at\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>keluaran</span></div><pre><code>10
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>10
 30</code></pre></div>
 <p>Semua nilai dalam daftar bertipe sama. Urutan mulai dari 0. Posisi di luar daftar menjadi error saat program berjalan.</p>
 
 <h2 id="functions">Fungsi</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="v">`x</span> <span class="n">0^</span> <span class="p">}</span> <span class="k">/def:`double\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="v">`x</span> <span class="p">}</span> <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="o">/*\</span></span><span class="l">        <span class="p">{</span> <span class="n">0^</span> <span class="p">}</span> <span class="k">/out\</span></span><span class="l">    <span class="p">)</span></span><span class="l">    <span class="p">{</span> <span class="n">21^</span> <span class="p">}</span> <span class="f">/`double\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>keluaran</span></div><pre><code>42</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>42</code></pre></div>
 <p>Tiap parameter adalah blok berisi nama dan nilai contoh yang menentukan tipenya: <code>{ `x 0^ }</code>. Baris terakhir fungsi adalah <code>{ nilai } { contoh } /out\</code>: hasil dan tipenya. Panggil fungsi seperti perintah lain, dengan datanya lebih dulu.</p>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="v">`a</span> <span class="n">0^</span> <span class="p">}</span> <span class="p">{</span> <span class="v">`b</span> <span class="n">0^</span> <span class="p">}</span> <span class="k">/def:`sum\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="v">`a</span> <span class="p">}</span> <span class="p">{</span> <span class="v">`b</span> <span class="p">}</span> <span class="o">/+\</span></span><span class="l">        <span class="p">{</span> <span class="n">0^</span> <span class="p">}</span> <span class="k">/out\</span></span><span class="l">    <span class="p">)</span></span><span class="l">    <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="p">{</span> <span class="n">3^</span> <span class="p">}</span> <span class="f">/`sum\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>keluaran</span></div><pre><code>5</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>5</code></pre></div>
 <p>Fungsi didefinisikan di tingkat paling atas, boleh memakai fungsi di atasnya, dan tidak boleh memanggil dirinya sendiri. Di dalam fungsi hanya parameter yang punya nama.</p>
 
 <h2 id="io">Masukan dan keluaran</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;Your name? &quot;</span> <span class="p">}</span> <span class="p">{</span> <span class="s">&quot;&quot;</span> <span class="p">}</span> <span class="c">/read\</span> <span class="f">/`name&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;Hello, &quot;</span> <span class="p">}</span> <span class="p">{</span> <span class="v">`name</span> <span class="p">}</span> <span class="o">/+\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>keluaran</span></div><pre><code>Your name? Hello, Ada</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>Your name? Hello, Ada</code></pre></div>
 <p><code>/read\</code> menerima teks pertanyaan, lalu nilai contoh yang menentukan tipe jawabannya. Kalau yang diketik orang bertipe lain, program berhenti dengan error.</p>
 
 <h2 id="format">Komentar dan tata letak</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="m">&#x27;#&#x27; print a greeting &#x27;#&#x27;</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;hi&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>keluaran</span></div><pre><code>hi</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>hi</code></pre></div>
 <p>Komentar dimulai dengan <code>'#'</code> dan berakhir di <code>'#'</code> berikutnya. Boleh lebih dari satu baris. Aturan tata letak: empat spasi per tingkat, tanpa tab, tanpa spasi di akhir baris, dan kurung penutup sejajar dengan baris yang membukanya.</p>
 
 <h2 id="errors">Error</h2>
 <p>couqs menampilkan semua error yang ditemukan dalam satu tahap sekaligus, dan tidak menjalankan apa pun sampai filenya bersih. Tahapnya: karakter dan indentasi, lalu struktur, lalu tipe dan nama.</p>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">  <span class="p">{</span> <span class="s">&quot;hi&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs</span><span>keluaran</span></div><pre><code><span class="e">/ERROR E004\</span> program.cqs 3:1
+<div class="term"><div class="cap"><span>$ chyls program.cqs</span><span>keluaran</span></div><pre><code><span class="e">/ERROR E004\</span> program.cqs 3:1
   3 |   { &quot;hi&quot; } /print\
       ^^
 <span class="d">WHERE   :</span> line 3, column 1
@@ -161,6 +171,8 @@ again? </code></pre></div>
 <tr><td>/drop\</td><td>sebuah nama</td><td>menghapus nama (hanya di tingkat atas)</td></tr>
 <tr><td>/if\ ( ... )</td><td>1 blok, ?1 atau ?0</td><td>menjalankan isinya kalau benar</td></tr>
 <tr><td>/loop\ ( ... )</td><td>kondisi, maksimum</td><td>mengulang selama benar, paling banyak maksimum putaran</td></tr>
+<tr><td>/repeat:`i\ ( ... )</td><td>bilangan bulat</td><td>menjalankan isinya sebanyak itu; `i adalah nomor putaran, mulai dari 0</td></tr>
+<tr><td>/each:`x\ ( ... )</td><td>sebuah daftar</td><td>menjalankan isinya sekali per isi daftar; `x adalah isinya</td></tr>
 <tr><td>/def:`name\ ( ... )</td><td>blok parameter</td><td>mendefinisikan fungsi</td></tr>
 <tr><td>/out\</td><td>nilai, contoh</td><td>mengakhiri fungsi dengan hasilnya</td></tr>
 <tr><td>/`name\</td><td>argumennya</td><td>memanggil fungsi</td></tr>

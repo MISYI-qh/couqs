@@ -222,6 +222,9 @@ impl<'a> Interp<'a> {
         if name.starts_with("def:") {
             return self.exec_def(c, pend);
         }
+        if name.starts_with("repeat:") || name.starts_with("each:") {
+            return self.exec_counted(c, pend);
+        }
         if name == "drop" {
             if let Some(RPend::Blk(db)) = pend.get(0) {
                 if let Block::Atoms(atoms) = &db.block {
@@ -425,6 +428,33 @@ impl<'a> Interp<'a> {
             }
         }
         self.funcs.insert(fname, FuncDef { params, body: body_of(c) });
+        Ok(Vec::new())
+    }
+
+
+    fn exec_counted(&mut self, c: &'a Command, pend: Vec<RPend<'a>>) -> Result<Vec<RPend<'a>>, CqsError> {
+        let repeat = c.name.starts_with("repeat:");
+        let var = if repeat { c.name[7..].to_string() } else { c.name[5..].to_string() };
+        let vals = self.eval(&pend[0])?;
+        let body = body_of(c);
+        match one(&vals) {
+            Val::Int(n) if repeat => {
+                let mut i: i64 = 0;
+                while i < n {
+                    self.env.insert(var.clone(), Val::Int(i));
+                    self.run_items(body)?;
+                    i += 1;
+                }
+            }
+            Val::List(items) if !repeat => {
+                for item in items {
+                    self.env.insert(var.clone(), item);
+                    self.run_items(body)?;
+                }
+            }
+            _ => {}
+        }
+        self.env.remove(&var);
         Ok(Vec::new())
     }
 

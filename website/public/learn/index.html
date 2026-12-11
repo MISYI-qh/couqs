@@ -36,16 +36,16 @@
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/learn\</p>
 <h1>How to use couqs.</h1>
-<p>Every program below was run with the real <code>coq</code>; the output you see is what it printed. Save any of them as a <code>.cqs</code> file and run <code>coq file.cqs --run</code>.</p>
+<p>Every program below was run with the real <code>chyls</code>; the output you see is what it printed. Save any of them as a <code>.cqs</code> file and run <code>chyls file.cqs --run</code>.</p>
 <nav class="toc" aria-label="contents"><ol>
 <li><a href="#first">Your first program</a></li><li><a href="#data">Data, then command</a></li><li><a href="#values">Values</a></li>
 <li><a href="#names">Names</a></li><li><a href="#math">Math and comparing</a></li><li><a href="#if">Deciding</a></li>
-<li><a href="#loop">Repeating</a></li><li><a href="#lists">Lists</a></li><li><a href="#functions">Functions</a></li>
+<li><a href="#loop">Repeating</a></li><li><a href="#repeat">Counting</a></li><li><a href="#lists">Lists</a></li><li><a href="#functions">Functions</a></li>
 <li><a href="#io">Input and output</a></li><li><a href="#format">Comments and layout</a></li><li><a href="#errors">Errors</a></li><li><a href="#reference">Reference</a></li></ol></nav>
 
 <h2 id="first">Your first program</h2>
 <div class="code"><div class="cap"><span>hello.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span> <span class="p">{</span></span><span class="l">    <span class="s">&quot;hello world&quot;</span></span><span class="l"><span class="p">}</span></span><span class="l">    <span class="c">/print\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>output</span></div><pre><code>hello world</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>hello world</code></pre></div>
 <ul>
 <li><code>';'</code> starts every file. Quotes included.</li>
 <li><code>( ... )</code> holds the whole program.</li>
@@ -57,12 +57,12 @@
 <h2 id="data">Data, then command</h2>
 <p>Data goes in <code>{ }</code>. A command comes after it and takes exactly the blocks written right before it. The result of a command becomes data for the next one.</p>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="p">{</span> <span class="n">3^</span> <span class="p">}</span> <span class="o">/+\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>output</span></div><pre><code>8</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>8</code></pre></div>
 <p>A block, or a result, that nothing uses is an error. <code>{ } /nl\</code> prints a new line: even that command needs its (empty) block.</p>
 
 <h2 id="values">Values</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">42^</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">3.14^^</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;text&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="b">?1</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>output</span></div><pre><code>42
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>42
 3.14
 text
 ?1</code></pre></div>
@@ -77,7 +77,7 @@ text
 
 <h2 id="names">Names</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="f">/`age&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`age</span> <span class="p">}</span> <span class="p">{</span> <span class="n">3^</span> <span class="p">}</span> <span class="o">/+\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="v">`age</span> <span class="p">}</span> <span class="k">/drop\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>output</span></div><pre><code>8</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>8</code></pre></div>
 <ul>
 <li><code>{ 5^ } /`age&lt;-\</code> stores a value under a name. <code>{ `age }</code> reads it.</li>
 <li>A name starts with a backtick, then a lowercase letter, then lowercase letters, digits or <code>_</code>.</li>
@@ -88,53 +88,63 @@ text
 
 <h2 id="math">Math and comparing</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">7^</span> <span class="p">}</span> <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="o">/*\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">7^</span> <span class="p">}</span> <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="o">/%\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">7^</span> <span class="p">}</span> <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="o">/&gt;&gt;\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>output</span></div><pre><code>14
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>14
 3
 ?1</code></pre></div>
 <p><code>/%\</code> is division. Whole numbers divide to whole numbers: 7 divided by 2 is 3. <code>/+\</code> also joins two texts. <code>/=\</code> compares for equality. <code>/!\</code> flips a boolean. Both sides of an operation must have the same type.</p>
 
 <h2 id="if">Deciding</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">10^</span> <span class="p">}</span> <span class="f">/`n&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`n</span> <span class="p">}</span> <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="o">/&gt;&gt;\</span> <span class="k">/if\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="s">&quot;big&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">        <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">)</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>output</span></div><pre><code>big</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>big</code></pre></div>
 <p>There is no "else". When you need the opposite, flip the condition with <code>/!\</code>:</p>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">10^</span> <span class="p">}</span> <span class="f">/`n&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`n</span> <span class="p">}</span> <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="o">/&gt;&gt;\</span> <span class="o">/!\</span> <span class="k">/if\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="s">&quot;small&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">    <span class="p">)</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;done&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>output</span></div><pre><code>done</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>done</code></pre></div>
 
 <h2 id="loop">Repeating</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="p">{</span> <span class="s">&quot;again? &quot;</span> <span class="p">}</span> <span class="p">{</span> <span class="b">?1</span> <span class="p">}</span> <span class="c">/read\</span> <span class="p">}</span> <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="k">/loop\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="s">&quot;ok&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">        <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">)</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>output</span></div><pre><code>again? ok
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>again? ok
 again? ok
 again? </code></pre></div>
 <p><code>{ condition } { maximum } /loop\ ( ... )</code>. The condition block is evaluated again on every round, so it can contain commands, like the <code>/read\</code> above. The maximum is required: a loop that could run forever does not exist in couqs. Here the third answer was <code>?0</code>, so it stopped. The body of a loop only runs commands; it cannot create names.</p>
 
+<h2 id="repeat">Counting and walking a list</h2>
+<div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">3^</span> <span class="p">}</span> <span class="k">/repeat:`i\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="v">`i</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">        <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">)</span></span><span class="l">    <span class="p">{</span> <span class="n">10^</span> <span class="n">20^</span> <span class="n">30^</span> <span class="p">}</span> <span class="c">/list\</span> <span class="f">/`nums&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`nums</span> <span class="p">}</span> <span class="k">/each:`x\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="v">`x</span> <span class="p">}</span> <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="o">/*\</span> <span class="c">/print\</span></span><span class="l">        <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">)</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>0
+1
+2
+20
+40
+60</code></pre></div>
+<p><code>{ 3^ } /repeat:`i\ ( ... )</code> runs the body that many times, and <code>`i</code> holds the round number, starting at 0. <code>{ `nums } /each:`x\ ( ... )</code> runs the body once per item, and <code>`x</code> holds the item. A loop name exists only inside its body, can only be read, and does not lock the name. It cannot hide a name that already exists, so nested loops need different names.</p>
+
 <h2 id="lists">Lists</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">10^</span> <span class="n">20^</span> <span class="n">30^</span> <span class="p">}</span> <span class="c">/list\</span> <span class="f">/`nums&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`nums</span> <span class="p">}</span> <span class="p">{</span> <span class="n">0^</span> <span class="p">}</span> <span class="c">/at\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="v">`nums</span> <span class="p">}</span> <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="c">/at\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>output</span></div><pre><code>10
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>10
 30</code></pre></div>
 <p>All values in a list have the same type. Positions start at 0. A position outside the list is an error when the program runs.</p>
 
 <h2 id="functions">Functions</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="v">`x</span> <span class="n">0^</span> <span class="p">}</span> <span class="k">/def:`double\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="v">`x</span> <span class="p">}</span> <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="o">/*\</span></span><span class="l">        <span class="p">{</span> <span class="n">0^</span> <span class="p">}</span> <span class="k">/out\</span></span><span class="l">    <span class="p">)</span></span><span class="l">    <span class="p">{</span> <span class="n">21^</span> <span class="p">}</span> <span class="f">/`double\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>output</span></div><pre><code>42</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>42</code></pre></div>
 <p>Each parameter is a block with a name and an example value that gives its type: <code>{ `x 0^ }</code>. The last line of a function is <code>{ value } { example } /out\</code>: the result and its type. Call a function like any command, with its data first.</p>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="v">`a</span> <span class="n">0^</span> <span class="p">}</span> <span class="p">{</span> <span class="v">`b</span> <span class="n">0^</span> <span class="p">}</span> <span class="k">/def:`sum\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="v">`a</span> <span class="p">}</span> <span class="p">{</span> <span class="v">`b</span> <span class="p">}</span> <span class="o">/+\</span></span><span class="l">        <span class="p">{</span> <span class="n">0^</span> <span class="p">}</span> <span class="k">/out\</span></span><span class="l">    <span class="p">)</span></span><span class="l">    <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="p">{</span> <span class="n">3^</span> <span class="p">}</span> <span class="f">/`sum\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>output</span></div><pre><code>5</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>5</code></pre></div>
 <p>Functions are defined at the top level, can use functions defined above them, and cannot call themselves. Inside a function only the parameters have names.</p>
 
 <h2 id="io">Input and output</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;Your name? &quot;</span> <span class="p">}</span> <span class="p">{</span> <span class="s">&quot;&quot;</span> <span class="p">}</span> <span class="c">/read\</span> <span class="f">/`name&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;Hello, &quot;</span> <span class="p">}</span> <span class="p">{</span> <span class="v">`name</span> <span class="p">}</span> <span class="o">/+\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>output</span></div><pre><code>Your name? Hello, Ada</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>Your name? Hello, Ada</code></pre></div>
 <p><code>/read\</code> takes the prompt, then an example value that decides the type of the answer. If the person types something of another type, the program stops with an error.</p>
 
 <h2 id="format">Comments and layout</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="m">&#x27;#&#x27; print a greeting &#x27;#&#x27;</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;hi&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>output</span></div><pre><code>hi</code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>hi</code></pre></div>
 <p>A comment starts with <code>'#'</code> and ends with the next <code>'#'</code>. It can span lines. Layout rules: four spaces per level, no tabs, no spaces at the end of a line, and a closing bracket lines up with the line that opened it.</p>
 
 <h2 id="errors">Errors</h2>
 <p>couqs shows every error it finds in a phase at once, and runs nothing until the file is clean. The phases are: characters and indentation, then structure, then types and names.</p>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">  <span class="p">{</span> <span class="s">&quot;hi&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-<div class="term"><div class="cap"><span>$ coq program.cqs</span><span>output</span></div><pre><code><span class="e">/ERROR E004\</span> program.cqs 3:1
+<div class="term"><div class="cap"><span>$ chyls program.cqs</span><span>output</span></div><pre><code><span class="e">/ERROR E004\</span> program.cqs 3:1
   3 |   { &quot;hi&quot; } /print\
       ^^
 <span class="d">WHERE   :</span> line 3, column 1
@@ -161,6 +171,8 @@ again? </code></pre></div>
 <tr><td>/drop\</td><td>a name</td><td>removes a name (top level only)</td></tr>
 <tr><td>/if\ ( ... )</td><td>1 block, ?1 or ?0</td><td>runs the body when true</td></tr>
 <tr><td>/loop\ ( ... )</td><td>condition, maximum</td><td>repeats while true, at most maximum rounds</td></tr>
+<tr><td>/repeat:`i\ ( ... )</td><td>a whole number</td><td>runs the body that many times; `i is the round, from 0</td></tr>
+<tr><td>/each:`x\ ( ... )</td><td>a list</td><td>runs the body once per item; `x is the item</td></tr>
 <tr><td>/def:`name\ ( ... )</td><td>parameter blocks</td><td>defines a function</td></tr>
 <tr><td>/out\</td><td>value, example</td><td>ends a function with its result</td></tr>
 <tr><td>/`name\</td><td>its arguments</td><td>calls a function</td></tr>

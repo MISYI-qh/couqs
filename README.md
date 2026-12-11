@@ -4,7 +4,7 @@ A strict programming language with a small syntax. The syntax is strange on purp
 
 Written in Rust, std only (no dependencies).
 
-> Status: early version (0.1). The interpreter, the checker and the language server compile and pass the tests on Linux (Rust 1.75). It is an interpreter for now, not a native compiler yet (see `docs/ROADMAP.md`).
+> Status: early version (0.2). The interpreter, the checker and the language server compile and pass the tests on Linux (Rust 1.75). It is an interpreter for now, not a native compiler yet (see `docs/ROADMAP.md`).
 
 ## Install
 
@@ -24,12 +24,12 @@ Both download the latest GitHub release (push a `v0.1.0` tag to create one). Or 
 
 ```
 cargo build --release
-./target/release/coq examples/hello.cqs --run
+./target/release/chyls examples/hello.cqs --run
 ```
 
 Termux (Android): `pkg install rust`, then the same commands.
 
-`coq file.cqs` only checks the file. `coq file.cqs --run` checks, then runs.
+`chyls file.cqs` only checks the file. `chyls file.cqs --run` checks, then runs.
 
 ## Hello world
 
@@ -82,6 +82,8 @@ Types are never mixed and never converted automatically.
 | `{ `nums } { 0^ } /at\` | item of a list (positions start at 0) |
 | `{ cond } /if\ ( ... )` | run the body if true (no else branch) |
 | `{ cond } { 100^ } /loop\ ( ... )` | repeat while the condition holds, at most the given number of rounds |
+| `{ 3^ } /repeat:`i\ ( ... )` | repeat 3 times; `i is the round (from 0), only inside the body |
+| `{ `nums } /each:`x\ ( ... )` | run the body for each item of a list; `x is the item |
 | `{ `x 0^ } /def:`twice\ ( ... )` | define a function |
 | `{ value } { 0^ } /out\` | last line of a function: result and its type |
 | `{ 4^ } /`twice\` | call a function |
@@ -104,7 +106,7 @@ FIX     : ...
 
 ## Editors
 
-Colors for VS Code, Acode, Neovim, Helix, Zed, Emacs, Sublime Text and more, plus live error checking through `coq-lsp`. See `docs/EDITORS.md`.
+Colors for VS Code, Acode, Neovim, Helix, Zed, Emacs, Sublime Text and more, plus live error checking through `chyls-lsp`. See `docs/EDITORS.md`.
 
 ## Layout
 
@@ -114,7 +116,7 @@ src/parser.rs           tokens -> syntax tree
 src/checker.rs          types, names, arity, unused results (all errors of a phase at once)
 src/interp.rs           runs a checked program
 src/error.rs            error type and the /ERROR ... \END/ format
-src/bin/coq-lsp.rs      language server (live errors in editors)
+src/bin/chyls-lsp.rs      language server (live errors in editors)
 editors/vscode          VS Code extension (colors + language server client)
 editors/acode           Acode plugin (colors)
 editors/tree-sitter-couqs  Tree-sitter grammar (Neovim, Helix, Zed, Emacs)

@@ -1,12 +1,12 @@
 // couqs VS Code extension: colors come from the TextMate grammar, live errors
-// come from the coq-lsp language server (if it is installed).
+// come from the chyls-lsp language server (if it is installed).
 const vscode = require('vscode');
 const { LanguageClient } = require('vscode-languageclient/node');
 
 let client;
 
 function activate(context) {
-  const command = vscode.workspace.getConfiguration('couqs').get('serverPath') || 'coq-lsp';
+  const command = vscode.workspace.getConfiguration('couqs').get('serverPath') || 'chyls-lsp';
   client = new LanguageClient(
     'couqs',
     'couqs',

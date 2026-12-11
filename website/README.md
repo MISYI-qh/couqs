@@ -12,14 +12,14 @@ Domain: `couqs.my.id`.
 ## Change the text
 
 Pages live in `content.py` (English and Indonesian). Code samples are run with the real
-`coq` binary, so the outputs on the site are always real.
+`chyls` binary, so the outputs on the site are always real.
 
 ```
 cargo build --release
 python3 website/build.py        # rewrites website/public
 ```
 
-`samples.json` caches the outputs, so the site can also be rebuilt without `coq`.
+`samples.json` caches the outputs, so the site can also be rebuilt without `chyls`.
 
 ## Hosting
 

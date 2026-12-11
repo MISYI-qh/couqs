@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # Content of couqs.my.id: code samples, then English and Indonesian pages.
 # Placeholders in page bodies (replaced by build.py):
-#   @@code:key@@  a highlighted sample      @@out:key@@  what coq really prints for it
+#   @@code:key@@  a highlighted sample      @@out:key@@  what chyls really prints for it
 #   @@cmd:key@@   a copyable command         @@u:page@@   the url of a page (language aware)
 
 PAGES = ["home", "install", "learn", "about", "misyi", "privacy", "terms"]
@@ -79,6 +79,7 @@ SAMPLES = {
     )
 )
 """},
+    "repeat": {"kind": "run", "code": open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "examples", "repeat.cqs")).read()},
     "list": {"kind": "run", "code": r"""
 ';' (
     { 10^ 20^ 30^ } /list\ /`nums<-\
@@ -140,7 +141,7 @@ SAMPLES = {
 EN_HOME = r"""
 <section class="hero"><div class="wrap cols">
   <div>
-    <p class="tag">couqs.cqs · v0.1</p>
+    <p class="tag">couqs.cqs · v0.2</p>
     <h1>Small syntax.<br><span class="red">No guessing.</span></h1>
     <p class="lead">couqs is a programming language built on Rust. The syntax is short and the rules are strict: if something does not fit, it does not run, and the error tells you why.</p>
     @@cmd:install_unix@@
@@ -162,7 +163,7 @@ EN_HOME = r"""
     <li><b>Light, frugal</b><span>Values never change and names never repeat, so a compiler can know how long every value lives. No garbage collector is needed.</span></li>
     <li><b>Short</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. One shape, no ceremony.</span></li>
   </ul>
-  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.1 is an interpreter, and the native compiler that gets there is not built yet.</p>
+  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.2 is an interpreter, and the native compiler that gets there is not built yet.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -188,7 +189,7 @@ EN_HOME = r"""
   <div>
     <p class="tag">/errors\</p>
     <h2>An error is a small manual.</h2>
-    <p>This is a real error from <code>coq</code>, not a mock-up. Five labels, always the same, always in this order. The caret points at the exact block.</p>
+    <p>This is a real error from <code>chyls</code>, not a mock-up. Five labels, always the same, always in this order. The caret points at the exact block.</p>
     <p><a href="@@u:learn@@#errors">How to read errors</a></p>
   </div>
   <div>
@@ -202,13 +203,13 @@ EN_HOME = r"""
     <p class="tag">/where\</p>
     <h2>Runs where you work.</h2>
     <p>Linux, macOS, Windows and Android (Termux). Not iPhone.</p>
-    <p>Colors for VS Code, Acode, Neovim, Helix, Zed, Emacs and Sublime Text. Errors as you type in any editor that speaks LSP, through <code>coq-lsp</code>.</p>
+    <p>Colors for VS Code, Acode, Neovim, Helix, Zed, Emacs and Sublime Text. Errors as you type in any editor that speaks LSP, through <code>chyls-lsp</code>.</p>
     <p><a href="@@u:install@@">Install couqs</a></p>
   </div>
   <div>
     <p class="tag">/status\</p>
     <h2>Honest about 0.1.</h2>
-    <p>couqs 0.1 is an interpreter written in Rust. It is small on purpose, and complete enough to learn the language, write real programs and break the rules to see the errors.</p>
+    <p>couqs 0.2 is an interpreter written in Rust. It is small on purpose, and complete enough to learn the language, write real programs and break the rules to see the errors.</p>
     <p>A native compiler is planned, not built yet. We would rather say so than promise speed we do not have.</p>
     <p><a href="@@u:about@@">About couqs</a> · <a href="@@u:learn@@">Learn the language</a></p>
   </div>
@@ -219,7 +220,7 @@ EN_INSTALL = r"""
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/install\</p>
 <h1>Install couqs.</h1>
-<p>You get two programs: <code>coq</code> (checks and runs your files) and <code>coq-lsp</code> (live errors in editors). Pick your system.</p>
+<p>You get two programs: <code>chyls</code> (checks and runs your files) and <code>chyls-lsp</code> (live errors in editors). Pick your system.</p>
 
 <div class="os" data-os="unix">
 <h3>Linux, macOS, Android (Termux)</h3>
@@ -237,7 +238,7 @@ EN_INSTALL = r"""
 <h3>From source</h3>
 @@cmd:src_clone@@
 @@cmd:src_build@@
-<p class="small">Needs Rust. The program is <code>target/release/coq</code>. There are no other dependencies.</p>
+<p class="small">Needs Rust. The program is <code>target/release/chyls</code>. There are no other dependencies.</p>
 </div>
 
 <h2>Check that it works</h2>
@@ -263,11 +264,11 @@ EN_INSTALL = r"""
 <tr><td>VS Code</td><td>Colors, logo icon, 4-space settings, live errors</td><td>Install <code>couqs-vscode.vsix</code> from the release (Extensions, Install from VSIX)</td></tr>
 <tr><td>Acode</td><td>Colors</td><td>Install <code>couqs-acode.zip</code> as a plugin zip</td></tr>
 <tr><td>Sublime Text, TextMate</td><td>Colors</td><td>Use <code>couqs.tmLanguage.json</code> from the release</td></tr>
-<tr><td>Neovim, Helix, Emacs, Zed, Kate</td><td>Colors and live errors</td><td>Point the editor at the command <code>coq-lsp</code>. Settings for each editor are in <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/EDITORS.md">docs/EDITORS.md</a></td></tr>
+<tr><td>Neovim, Helix, Emacs, Zed, Kate</td><td>Colors and live errors</td><td>Point the editor at the command <code>chyls-lsp</code>. Settings for each editor are in <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/EDITORS.md">docs/EDITORS.md</a></td></tr>
 </table></div>
 
 <h2>Remove it</h2>
-<p>Delete <code>coq</code> and <code>coq-lsp</code> from the folder they were installed to. Nothing else was changed on your computer, except the PATH entry on Windows.</p>
+<p>Delete <code>chyls</code> and <code>chyls-lsp</code> from the folder they were installed to. Nothing else was changed on your computer, except the PATH entry on Windows.</p>
 </div></div></div>
 """
 
@@ -275,11 +276,11 @@ EN_LEARN = r"""
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/learn\</p>
 <h1>How to use couqs.</h1>
-<p>Every program below was run with the real <code>coq</code>; the output you see is what it printed. Save any of them as a <code>.cqs</code> file and run <code>coq file.cqs --run</code>.</p>
+<p>Every program below was run with the real <code>chyls</code>; the output you see is what it printed. Save any of them as a <code>.cqs</code> file and run <code>chyls file.cqs --run</code>.</p>
 <nav class="toc" aria-label="contents"><ol>
 <li><a href="#first">Your first program</a></li><li><a href="#data">Data, then command</a></li><li><a href="#values">Values</a></li>
 <li><a href="#names">Names</a></li><li><a href="#math">Math and comparing</a></li><li><a href="#if">Deciding</a></li>
-<li><a href="#loop">Repeating</a></li><li><a href="#lists">Lists</a></li><li><a href="#functions">Functions</a></li>
+<li><a href="#loop">Repeating</a></li><li><a href="#repeat">Counting</a></li><li><a href="#lists">Lists</a></li><li><a href="#functions">Functions</a></li>
 <li><a href="#io">Input and output</a></li><li><a href="#format">Comments and layout</a></li><li><a href="#errors">Errors</a></li><li><a href="#reference">Reference</a></li></ol></nav>
 
 <h2 id="first">Your first program</h2>
@@ -339,6 +340,11 @@ EN_LEARN = r"""
 @@out:loop@@
 <p><code>{ condition } { maximum } /loop\ ( ... )</code>. The condition block is evaluated again on every round, so it can contain commands, like the <code>/read\</code> above. The maximum is required: a loop that could run forever does not exist in couqs. Here the third answer was <code>?0</code>, so it stopped. The body of a loop only runs commands; it cannot create names.</p>
 
+<h2 id="repeat">Counting and walking a list</h2>
+@@code:repeat@@
+@@out:repeat@@
+<p><code>{ 3^ } /repeat:`i\ ( ... )</code> runs the body that many times, and <code>`i</code> holds the round number, starting at 0. <code>{ `nums } /each:`x\ ( ... )</code> runs the body once per item, and <code>`x</code> holds the item. A loop name exists only inside its body, can only be read, and does not lock the name. It cannot hide a name that already exists, so nested loops need different names.</p>
+
 <h2 id="lists">Lists</h2>
 @@code:list@@
 @@out:list@@
@@ -383,6 +389,8 @@ EN_LEARN = r"""
 <tr><td>/drop\</td><td>a name</td><td>removes a name (top level only)</td></tr>
 <tr><td>/if\ ( ... )</td><td>1 block, ?1 or ?0</td><td>runs the body when true</td></tr>
 <tr><td>/loop\ ( ... )</td><td>condition, maximum</td><td>repeats while true, at most maximum rounds</td></tr>
+<tr><td>/repeat:`i\ ( ... )</td><td>a whole number</td><td>runs the body that many times; `i is the round, from 0</td></tr>
+<tr><td>/each:`x\ ( ... )</td><td>a list</td><td>runs the body once per item; `x is the item</td></tr>
 <tr><td>/def:`name\ ( ... )</td><td>parameter blocks</td><td>defines a function</td></tr>
 <tr><td>/out\</td><td>value, example</td><td>ends a function with its result</td></tr>
 <tr><td>/`name\</td><td>its arguments</td><td>calls a function</td></tr>
@@ -394,7 +402,7 @@ EN_ABOUT = r"""
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/about\</p>
 <h1>About couqs.</h1>
-<p><span class="stamp">born 8 December 2026</span><span class="stamp">v0.1</span><span class="stamp">built on Rust</span></p>
+<p><span class="stamp">born 8 December 2026</span><span class="stamp">v0.2</span><span class="stamp">built on Rust</span></p>
 <p class="lead">couqs was born on 8 December 2026, from one idea: a language whose syntax is short, but which insists.</p>
 
 <h2>Why</h2>
@@ -410,7 +418,7 @@ EN_ABOUT = r"""
 </ul>
 
 <h2>What it is not, yet</h2>
-<p>couqs is not as fast as Rust, C or C++ today. Version 0.1 is an interpreter. The strict rules make a native compiler possible, and that is the direction, but it is not built. The plan is on the <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
+<p>couqs is not as fast as Rust, C or C++ today. Version 0.2 is an interpreter. The strict rules make a native compiler possible, and that is the direction, but it is not built. The plan is on the <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
 
 <h2>Open source</h2>
 <p>The code is on GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Bugs, questions and ideas go in <a href="https://github.com/MISYI-qh/couqs/issues">Issues</a>.</p>
@@ -446,7 +454,7 @@ EN_PRIVACY = r"""
 <p>The company that hosts the site may keep ordinary server logs (such as IP address, time and page requested) to run and protect the service. Those logs are theirs, and their own policy applies.</p>
 
 <h2>The programs</h2>
-<p><code>coq</code>, <code>coq-lsp</code> and the editor plugins run locally. They do not connect to the internet and have no telemetry. Your <code>.cqs</code> files stay on your computer.</p>
+<p><code>chyls</code>, <code>chyls-lsp</code> and the editor plugins run locally. They do not connect to the internet and have no telemetry. Your <code>.cqs</code> files stay on your computer.</p>
 <p>The install scripts download files from GitHub Releases. When you use them, GitHub sees the download, under GitHub's own policies.</p>
 
 <h2>Links to other sites</h2>
@@ -499,7 +507,7 @@ EN_LLMS = """# couqs
 
 > couqs (files end in .cqs) is a strict programming language with a small syntax, built on Rust. Born 8 December 2026. Made by Misyi (https://misyi.my.id), founded by Faqih Musyaffa. Copyright 2026 Faqih Musyaffa, Apache License 2.0.
 
-couqs 0.1 is an interpreter. Every command takes data first, then the command: `{ 5^ } { 3^ } /+\\ /print\\`. Indentation is exactly 4 spaces. Types never mix. A name can be created once. Errors say where, what, why, what is missing and how to fix it.
+couqs 0.2 is an interpreter. Every command takes data first, then the command: `{ 5^ } { 3^ } /+\\ /print\\`. Indentation is exactly 4 spaces. Types never mix. A name can be created once. Errors say where, what, why, what is missing and how to fix it.
 
 - [Install](https://www.couqs.my.id/install/): install scripts, downloads, editor plugins
 - [Learn](https://www.couqs.my.id/learn/): how to use the language, with a command reference
@@ -515,7 +523,7 @@ couqs 0.1 is an interpreter. Every command takes data first, then the command: `
 ID_HOME = r"""
 <section class="hero"><div class="wrap cols">
   <div>
-    <p class="tag">couqs.cqs · v0.1</p>
+    <p class="tag">couqs.cqs · v0.2</p>
     <h1>Sintaks kecil.<br><span class="red">Tanpa menebak.</span></h1>
     <p class="lead">couqs adalah bahasa pemrograman yang dibangun di atas Rust. Sintaksnya pendek dan aturannya ketat: kalau tidak cocok, tidak jalan, dan error-nya memberi tahu kenapa.</p>
     @@cmd:install_unix@@
@@ -537,7 +545,7 @@ ID_HOME = r"""
     <li><b>Ringan, hemat</b><span>Nilai tidak berubah dan nama tidak berulang, jadi kompiler bisa tahu berapa lama setiap nilai hidup. Tidak perlu garbage collector.</span></li>
     <li><b>Singkat</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. Satu bentuk, tanpa basa-basi.</span></li>
   </ul>
-  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.1 adalah penerjemah (interpreter), dan kompiler native yang membawanya ke sana belum dibuat.</p>
+  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.2 adalah penerjemah (interpreter), dan kompiler native yang membawanya ke sana belum dibuat.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -563,7 +571,7 @@ ID_HOME = r"""
   <div>
     <p class="tag">/error\</p>
     <h2>Error itu buku panduan kecil.</h2>
-    <p>Ini error asli dari <code>coq</code>, bukan contoh karangan. Lima label, selalu sama, selalu berurutan. Tanda panah menunjuk blok yang tepat. Pesan error couqs memakai bahasa Inggris.</p>
+    <p>Ini error asli dari <code>chyls</code>, bukan contoh karangan. Lima label, selalu sama, selalu berurutan. Tanda panah menunjuk blok yang tepat. Pesan error couqs memakai bahasa Inggris.</p>
     <p><a href="@@u:learn@@#errors">Cara membaca error</a></p>
   </div>
   <div>
@@ -577,13 +585,13 @@ ID_HOME = r"""
     <p class="tag">/dimana\</p>
     <h2>Jalan di tempat kamu bekerja.</h2>
     <p>Linux, macOS, Windows, dan Android (Termux). iPhone belum.</p>
-    <p>Warna untuk VS Code, Acode, Neovim, Helix, Zed, Emacs, dan Sublime Text. Error saat mengetik di editor mana pun yang mendukung LSP, lewat <code>coq-lsp</code>.</p>
+    <p>Warna untuk VS Code, Acode, Neovim, Helix, Zed, Emacs, dan Sublime Text. Error saat mengetik di editor mana pun yang mendukung LSP, lewat <code>chyls-lsp</code>.</p>
     <p><a href="@@u:install@@">Pasang couqs</a></p>
   </div>
   <div>
     <p class="tag">/status\</p>
     <h2>Jujur soal 0.1.</h2>
-    <p>couqs 0.1 adalah penerjemah (interpreter) yang ditulis dengan Rust. Sengaja kecil, dan cukup lengkap untuk belajar bahasanya, menulis program sungguhan, dan melanggar aturan untuk melihat error-nya.</p>
+    <p>couqs 0.2 adalah penerjemah (interpreter) yang ditulis dengan Rust. Sengaja kecil, dan cukup lengkap untuk belajar bahasanya, menulis program sungguhan, dan melanggar aturan untuk melihat error-nya.</p>
     <p>Kompiler native direncanakan, belum dibuat. Lebih baik kami bilang begitu daripada menjanjikan kecepatan yang belum ada.</p>
     <p><a href="@@u:about@@">Tentang couqs</a> · <a href="@@u:learn@@">Belajar bahasanya</a></p>
   </div>
@@ -594,7 +602,7 @@ ID_INSTALL = r"""
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/install\</p>
 <h1>Pasang couqs.</h1>
-<p>Kamu mendapat dua program: <code>coq</code> (memeriksa dan menjalankan filemu) dan <code>coq-lsp</code> (error langsung di editor). Pilih sistemmu.</p>
+<p>Kamu mendapat dua program: <code>chyls</code> (memeriksa dan menjalankan filemu) dan <code>chyls-lsp</code> (error langsung di editor). Pilih sistemmu.</p>
 
 <div class="os" data-os="unix">
 <h3>Linux, macOS, Android (Termux)</h3>
@@ -612,7 +620,7 @@ ID_INSTALL = r"""
 <h3>Dari kode sumber</h3>
 @@cmd:src_clone@@
 @@cmd:src_build@@
-<p class="small">Perlu Rust. Programnya ada di <code>target/release/coq</code>. Tidak ada dependensi lain.</p>
+<p class="small">Perlu Rust. Programnya ada di <code>target/release/chyls</code>. Tidak ada dependensi lain.</p>
 </div>
 
 <h2>Cek apakah berhasil</h2>
@@ -638,11 +646,11 @@ ID_INSTALL = r"""
 <tr><td>VS Code</td><td>Warna, ikon logo, pengaturan 4 spasi, error langsung</td><td>Pasang <code>couqs-vscode.vsix</code> dari rilis (Extensions, Install from VSIX)</td></tr>
 <tr><td>Acode</td><td>Warna</td><td>Pasang <code>couqs-acode.zip</code> sebagai plugin zip</td></tr>
 <tr><td>Sublime Text, TextMate</td><td>Warna</td><td>Pakai <code>couqs.tmLanguage.json</code> dari rilis</td></tr>
-<tr><td>Neovim, Helix, Emacs, Zed, Kate</td><td>Warna dan error langsung</td><td>Arahkan editor ke perintah <code>coq-lsp</code>. Pengaturan tiap editor ada di <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/EDITORS.md">docs/EDITORS.md</a></td></tr>
+<tr><td>Neovim, Helix, Emacs, Zed, Kate</td><td>Warna dan error langsung</td><td>Arahkan editor ke perintah <code>chyls-lsp</code>. Pengaturan tiap editor ada di <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/EDITORS.md">docs/EDITORS.md</a></td></tr>
 </table></div>
 
 <h2>Menghapus</h2>
-<p>Hapus <code>coq</code> dan <code>coq-lsp</code> dari folder tempat keduanya dipasang. Tidak ada hal lain yang diubah di komputermu, selain entri PATH di Windows.</p>
+<p>Hapus <code>chyls</code> dan <code>chyls-lsp</code> dari folder tempat keduanya dipasang. Tidak ada hal lain yang diubah di komputermu, selain entri PATH di Windows.</p>
 </div></div></div>
 """
 
@@ -650,11 +658,11 @@ ID_LEARN = r"""
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/belajar\</p>
 <h1>Cara memakai couqs.</h1>
-<p>Semua program di bawah dijalankan dengan <code>coq</code> yang asli; keluaran yang kamu lihat adalah hasil cetaknya. Simpan salah satunya sebagai file <code>.cqs</code> lalu jalankan <code>coq file.cqs --run</code>.</p>
+<p>Semua program di bawah dijalankan dengan <code>chyls</code> yang asli; keluaran yang kamu lihat adalah hasil cetaknya. Simpan salah satunya sebagai file <code>.cqs</code> lalu jalankan <code>chyls file.cqs --run</code>.</p>
 <nav class="toc" aria-label="daftar isi"><ol>
 <li><a href="#first">Program pertama</a></li><li><a href="#data">Data, lalu perintah</a></li><li><a href="#values">Nilai</a></li>
 <li><a href="#names">Nama</a></li><li><a href="#math">Hitung dan banding</a></li><li><a href="#if">Memutuskan</a></li>
-<li><a href="#loop">Mengulang</a></li><li><a href="#lists">Daftar</a></li><li><a href="#functions">Fungsi</a></li>
+<li><a href="#loop">Mengulang</a></li><li><a href="#repeat">Menghitung</a></li><li><a href="#lists">Daftar</a></li><li><a href="#functions">Fungsi</a></li>
 <li><a href="#io">Masukan dan keluaran</a></li><li><a href="#format">Komentar dan tata letak</a></li><li><a href="#errors">Error</a></li><li><a href="#reference">Referensi</a></li></ol></nav>
 
 <h2 id="first">Program pertama</h2>
@@ -714,6 +722,11 @@ ID_LEARN = r"""
 @@out:loop@@
 <p><code>{ kondisi } { maksimum } /loop\ ( ... )</code>. Blok kondisi dihitung ulang di setiap putaran, jadi boleh berisi perintah, seperti <code>/read\</code> di atas. Maksimum wajib ada: loop yang bisa berjalan selamanya tidak ada di couqs. Di sini jawaban ketiga adalah <code>?0</code>, jadi berhenti. Isi loop hanya menjalankan perintah; tidak boleh membuat nama.</p>
 
+<h2 id="repeat">Menghitung dan menelusuri daftar</h2>
+@@code:repeat@@
+@@out:repeat@@
+<p><code>{ 3^ } /repeat:`i\ ( ... )</code> menjalankan isinya sebanyak itu, dan <code>`i</code> berisi nomor putaran, mulai dari 0. <code>{ `nums } /each:`x\ ( ... )</code> menjalankan isinya sekali untuk tiap isi daftar, dan <code>`x</code> berisi isi itu. Nama loop hanya ada di dalam isi loop, hanya bisa dibaca, dan tidak mengunci nama. Nama itu tidak boleh menutupi nama yang sudah ada, jadi loop bersarang harus memakai nama berbeda.</p>
+
 <h2 id="lists">Daftar</h2>
 @@code:list@@
 @@out:list@@
@@ -758,6 +771,8 @@ ID_LEARN = r"""
 <tr><td>/drop\</td><td>sebuah nama</td><td>menghapus nama (hanya di tingkat atas)</td></tr>
 <tr><td>/if\ ( ... )</td><td>1 blok, ?1 atau ?0</td><td>menjalankan isinya kalau benar</td></tr>
 <tr><td>/loop\ ( ... )</td><td>kondisi, maksimum</td><td>mengulang selama benar, paling banyak maksimum putaran</td></tr>
+<tr><td>/repeat:`i\ ( ... )</td><td>bilangan bulat</td><td>menjalankan isinya sebanyak itu; `i adalah nomor putaran, mulai dari 0</td></tr>
+<tr><td>/each:`x\ ( ... )</td><td>sebuah daftar</td><td>menjalankan isinya sekali per isi daftar; `x adalah isinya</td></tr>
 <tr><td>/def:`name\ ( ... )</td><td>blok parameter</td><td>mendefinisikan fungsi</td></tr>
 <tr><td>/out\</td><td>nilai, contoh</td><td>mengakhiri fungsi dengan hasilnya</td></tr>
 <tr><td>/`name\</td><td>argumennya</td><td>memanggil fungsi</td></tr>
@@ -769,7 +784,7 @@ ID_ABOUT = r"""
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/tentang\</p>
 <h1>Tentang couqs.</h1>
-<p><span class="stamp">lahir 8 Desember 2026</span><span class="stamp">v0.1</span><span class="stamp">dibangun di atas Rust</span></p>
+<p><span class="stamp">lahir 8 Desember 2026</span><span class="stamp">v0.2</span><span class="stamp">dibangun di atas Rust</span></p>
 <p class="lead">couqs lahir pada 8 Desember 2026, dari satu gagasan: bahasa yang sintaksnya pendek, tapi tegas.</p>
 
 <h2>Kenapa</h2>
@@ -785,7 +800,7 @@ ID_ABOUT = r"""
 </ul>
 
 <h2>Yang belum</h2>
-<p>couqs belum secepat Rust, C, atau C++. Versi 0.1 adalah penerjemah (interpreter). Aturannya yang ketat memungkinkan kompiler native, dan itu arahnya, tapi belum dibuat. Rencananya ada di <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
+<p>couqs belum secepat Rust, C, atau C++. Versi 0.2 adalah penerjemah (interpreter). Aturannya yang ketat memungkinkan kompiler native, dan itu arahnya, tapi belum dibuat. Rencananya ada di <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
 
 <h2>Sumber terbuka</h2>
 <p>Kodenya ada di GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Bug, pertanyaan, dan gagasan ditulis di <a href="https://github.com/MISYI-qh/couqs/issues">Issues</a>.</p>
@@ -821,7 +836,7 @@ ID_PRIVACY = r"""
 <p>Perusahaan penyedia hosting situs ini mungkin menyimpan log server biasa (seperti alamat IP, waktu, dan halaman yang diminta) untuk menjalankan dan melindungi layanannya. Log itu milik mereka, dan kebijakan mereka yang berlaku.</p>
 
 <h2>Program-programnya</h2>
-<p><code>coq</code>, <code>coq-lsp</code>, dan plugin editor berjalan secara lokal. Semuanya tidak terhubung ke internet dan tidak punya telemetri. File <code>.cqs</code>-mu tetap di komputermu.</p>
+<p><code>chyls</code>, <code>chyls-lsp</code>, dan plugin editor berjalan secara lokal. Semuanya tidak terhubung ke internet dan tidak punya telemetri. File <code>.cqs</code>-mu tetap di komputermu.</p>
 <p>Skrip instalasi mengunduh file dari GitHub Releases. Saat kamu memakainya, GitHub melihat unduhan itu, sesuai kebijakan GitHub sendiri.</p>
 
 <h2>Tautan ke situs lain</h2>
@@ -869,8 +884,8 @@ T = {
             "install_win": {"text": "irm https://raw.githubusercontent.com/MISYI-qh/couqs/main/scripts/install.ps1 | iex", "ps": True},
             "src_clone": {"text": "git clone https://github.com/MISYI-qh/couqs && cd couqs"},
             "src_build": {"text": "cargo build --release"},
-            "version": {"text": "coq --version"},
-            "run": {"text": "coq hello.cqs --run"},
+            "version": {"text": "chyls --version"},
+            "run": {"text": "chyls hello.cqs --run"},
         },
         "foot": {
             "tagline": "A strict language with a small syntax, built on Rust.",

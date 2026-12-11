@@ -1,4 +1,4 @@
-// couqs library: everything the `coq` command and the language server share.
+// couqs library: everything the `chyls` command and the language server share.
 
 pub mod checker;
 pub mod error;

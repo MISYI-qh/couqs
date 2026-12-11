@@ -10,7 +10,7 @@
   (#match? @keyword "^/(if|loop|drop|out)\\\\$"))
 
 ((command_name) @keyword
-  (#match? @keyword "^/def:"))
+  (#match? @keyword "^/(def|repeat|each):"))
 
 ((command_name) @function.builtin
   (#match? @function.builtin "^/(print|nl|read|list|at)\\\\$"))

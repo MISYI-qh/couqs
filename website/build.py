@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the couqs.my.id website into website/public (plain static files).
 
-Samples are run with the real `coq` binary so the outputs on the site are
+Samples are run with the real `chyls` binary so the outputs on the site are
 always what the language really prints. If the binary is not found, the
 outputs cached in samples.json are used.
 
@@ -24,8 +24,8 @@ from content import SAMPLES, T, PAGES, SLUGS  # noqa: E402
 
 
 # ---------- running samples ----------
-def find_coq():
-    for p in (os.environ.get("COQ"), os.path.join(ROOT, "target/release/coq"), shutil.which("coq")):
+def find_chyls():
+    for p in (os.environ.get("CHYLS"), os.path.join(ROOT, "target/release/chyls"), shutil.which("chyls")):
         if p and os.path.exists(p):
             return p
     return None
@@ -34,17 +34,17 @@ def find_coq():
 def run_samples():
     cache_path = os.path.join(HERE, "samples.json")
     cache = json.load(open(cache_path)) if os.path.exists(cache_path) else {}
-    coq = find_coq()
+    chyls = find_chyls()
     out = {}
     for key, s in SAMPLES.items():
-        if coq is None:
+        if chyls is None:
             if key not in cache:
-                sys.exit("no coq binary and no cached output for sample " + key)
+                sys.exit("no chyls binary and no cached output for sample " + key)
             out[key] = cache[key]
             continue
         tmp = os.path.join(HERE, "_sample.cqs")
         open(tmp, "w").write(s["code"])
-        args = [coq, tmp] + (["--run"] if s["kind"] == "run" else [])
+        args = [chyls, tmp] + (["--run"] if s["kind"] == "run" else [])
         r = subprocess.run(args, input=s.get("stdin", ""), capture_output=True, text=True, timeout=20)
         os.remove(tmp)
         text = r.stdout if s["kind"] == "run" and r.returncode == 0 else r.stderr
@@ -74,7 +74,7 @@ TOK = re.compile(r"""
 
 def cmd_class(c):
     n = c[1:-1]
-    if n in ("if", "loop", "drop", "out") or n.startswith("def:"):
+    if n in ("if", "loop", "drop", "out") or n.startswith(("def:", "repeat:", "each:")):
         return "k"
     if n in ("print", "nl", "read", "list", "at"):
         return "c"
@@ -135,7 +135,7 @@ def render_body(lang, page, outs):
             return code_block(SAMPLES[arg]["code"], SAMPLES[arg].get("cap", "program.cqs"))
         if kind == "out":
             s = SAMPLES[arg]
-            cmd = "coq program.cqs" + (" --run" if s["kind"] == "run" else "")
+            cmd = "chyls program.cqs" + (" --run" if s["kind"] == "run" else "")
             return term_block(cmd, outs[arg]["out"], T[lang]["ui"]["output"])
         if kind == "cmd":
             c = T[lang]["cmds"][arg]

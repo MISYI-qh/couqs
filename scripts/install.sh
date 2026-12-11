@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs couqs (coq and coq-lsp) from the latest GitHub release.
+# Installs couqs (chyls and chyls-lsp) from the latest GitHub release.
 # Linux, macOS and Android (Termux).
 set -e
 
@@ -39,13 +39,13 @@ tmp="$(mktemp -d)"
 echo "Downloading $url"
 curl -fsSL "$url" -o "$tmp/couqs.tar.gz"
 tar -xzf "$tmp/couqs.tar.gz" -C "$tmp"
-cp "$tmp/coq" "$tmp/coq-lsp" "$dest/"
-chmod +x "$dest/coq" "$dest/coq-lsp"
+cp "$tmp/chyls" "$tmp/chyls-lsp" "$dest/"
+chmod +x "$dest/chyls" "$dest/chyls-lsp"
 rm -rf "$tmp"
 
-echo "Installed coq and coq-lsp to $dest"
+echo "Installed chyls and chyls-lsp to $dest"
 case ":$PATH:" in
   *":$dest:"*) ;;
   *) echo "Add $dest to your PATH to use them." ;;
 esac
-echo "Try it: coq --version"
+echo "Try it: chyls --version"

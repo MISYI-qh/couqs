@@ -1,6 +1,6 @@
 [package]
 name = "couqs"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
 description = "couqs.cqs - a strict, small-syntax programming language"
 authors = ["Faqih Musyaffa"]
@@ -13,11 +13,11 @@ name = "couqs"
 path = "src/lib.rs"
 
 [[bin]]
-name = "coq"
+name = "chyls"
 path = "src/main.rs"
 
 [[bin]]
-name = "coq-lsp"
-path = "src/bin/coq-lsp.rs"
+name = "chyls-lsp"
+path = "src/bin/chyls-lsp.rs"
 
 [dependencies]

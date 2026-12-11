@@ -72,7 +72,7 @@ struct Checker {
     fn_out: Option<Ty>,
 }
 
-const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop def:`name out";
+const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x def:`name out";
 
 pub fn check(items: &[Item]) -> Vec<CqsError> {
     let mut c = Checker {
@@ -270,6 +270,8 @@ impl Checker {
         let name = c.name.as_str();
         let span = c.span.clone();
         let is_def = name.starts_with("def:");
+        let is_repeat = name.starts_with("repeat:");
+        let is_each = name.starts_with("each:");
         let is_store = name.starts_with('`') && name.ends_with("<-");
         let is_call = name.starts_with('`') && !name.ends_with("<-");
         let builtin = matches!(
@@ -278,7 +280,7 @@ impl Checker {
                 | "drop" | "if" | "loop" | "out"
         );
 
-        if !(builtin || is_def || is_store || (is_call && self.funcs.contains_key(name))) {
+        if !(builtin || is_def || is_store || is_repeat || is_each || (is_call && self.funcs.contains_key(name))) {
             let wrong = if is_call {
                 format!("the function {} is not defined (yet)", name)
             } else {
@@ -295,12 +297,12 @@ impl Checker {
             return Vec::new();
         }
 
-        if (name == "if" || name == "loop" || is_def) && c.body.is_none() {
+        if (name == "if" || name == "loop" || is_def || is_repeat || is_each) && c.body.is_none() {
             self.errs.push(mk(
                 "E051",
                 &span,
                 &format!("/{}\\ has no ( ... ) body", name),
-                "/if\\ , /loop\\ and /def:`name\\ are followed by a ( ... ) body",
+                "/if\\ , /loop\\ , /repeat:`i\\ , /each:`x\\ and /def:`name\\ are followed by a ( ... ) body",
                 "a ( ... ) body right after the command",
                 "write the body inside ( ) after the command",
             ));
@@ -309,7 +311,7 @@ impl Checker {
 
         let arity: Option<usize> = if is_def {
             None
-        } else if is_store {
+        } else if is_store || is_repeat || is_each {
             Some(1)
         } else if is_call {
             self.funcs.get(name).map(|f| f.params.len())
@@ -337,6 +339,9 @@ impl Checker {
         if is_def {
             return self.exec_def(c, pend, &span);
         }
+        if is_repeat || is_each {
+            return self.exec_counted(c, pend, &span, is_repeat);
+        }
         if is_store {
             return self.exec_store(c, pend, allow_new, &span);
         }
@@ -344,6 +349,72 @@ impl Checker {
             return self.exec_call(c, pend, &span);
         }
         self.exec_builtin(c, pend, allow_new, &span)
+    }
+
+
+    // /repeat:`i\ ( ... )  and  /each:`x\ ( ... )
+    // The loop name exists only inside the body, is read-only, and does not lock the name.
+    fn exec_counted(&mut self, c: &Command, pend: Vec<Pend>, span: &Span, repeat: bool) -> Vec<Pend> {
+        let var = if repeat { c.name[7..].to_string() } else { c.name[5..].to_string() };
+        let me = if repeat { "/repeat\\" } else { "/each\\" };
+        let t = self.one_ty(&pend[0], me);
+        let mut item_ty: Option<Ty> = None;
+        match (&t, repeat) {
+            (Some(Ty::Int), true) => item_ty = Some(Ty::Int),
+            (Some(other), true) => {
+                let sp = pend[0].span();
+                self.errs.push(mk(
+                    "E032",
+                    &sp,
+                    &format!("the number of rounds is {}", other.name()),
+                    "/repeat:`i\\ takes the number of rounds as a whole number",
+                    "a whole number like 5^",
+                    "write the number of rounds as a whole number",
+                ));
+            }
+            (Some(Ty::List(inner)), false) => item_ty = Some((**inner).clone()),
+            (Some(other), false) => {
+                let sp = pend[0].span();
+                self.errs.push(mk(
+                    "E035",
+                    &sp,
+                    &format!("/each:`x\\ was given {}", other.name()),
+                    "/each:`x\\ goes through the items of a list",
+                    "a list",
+                    "build a list first with /list\\",
+                ));
+            }
+            (None, _) => {}
+        }
+        if !valid_name(&var) {
+            self.errs.push(mk(
+                "E038",
+                span,
+                &format!("an invalid loop name in /{}\\", c.name),
+                "a loop name follows the name rules: a backtick, a lowercase letter, then lowercase letters, digits or _",
+                "a name like `i",
+                if repeat { "write /repeat:`i\\" } else { "write /each:`x\\" },
+            ));
+            return Vec::new();
+        }
+        if self.names.contains_key(&var) {
+            self.errs.push(mk(
+                "E043",
+                span,
+                &format!("the loop name {} is already in use here", var),
+                "a loop name must not hide a name that exists at this point, including the name of an outer loop",
+                "a name that is not visible here",
+                "use a different name for this loop",
+            ));
+            return Vec::new();
+        }
+        self.names.insert(var.clone(), item_ty);
+        self.nested += 1;
+        let left = self.run_items(body_of(c), false);
+        self.nested -= 1;
+        self.report_unused(&left);
+        self.names.remove(&var);
+        Vec::new()
     }
 
     fn exec_store(&mut self, c: &Command, pend: Vec<Pend>, allow_new: bool, span: &Span) -> Vec<Pend> {

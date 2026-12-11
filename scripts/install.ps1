@@ -1,4 +1,4 @@
-# Installs couqs (coq.exe and coq-lsp.exe) from the latest GitHub release (Windows).
+# Installs couqs (chyls.exe and chyls-lsp.exe) from the latest GitHub release (Windows).
 $ErrorActionPreference = "Stop"
 $repo = "MISYI-qh/couqs"
 $target = "x86_64-pc-windows-msvc"
@@ -14,4 +14,4 @@ $path = [Environment]::GetEnvironmentVariable("Path", "User")
 if ($path -notlike "*$dir*") {
   [Environment]::SetEnvironmentVariable("Path", "$path;$dir", "User")
 }
-Write-Host "Installed to $dir. Open a new terminal and run: coq --version"
+Write-Host "Installed to $dir. Open a new terminal and run: chyls --version"

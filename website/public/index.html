@@ -35,7 +35,7 @@
 
 <section class="hero"><div class="wrap cols">
   <div>
-    <p class="tag">couqs.cqs · v0.1</p>
+    <p class="tag">couqs.cqs · v0.2</p>
     <h1>Small syntax.<br><span class="red">No guessing.</span></h1>
     <p class="lead">couqs is a programming language built on Rust. The syntax is short and the rules are strict: if something does not fit, it does not run, and the error tells you why.</p>
     <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/MISYI-qh/couqs/main/scripts/install.sh | sh</code><button type="button" data-done="copied">copy</button></div>
@@ -43,7 +43,7 @@
   </div>
   <div>
     <div class="code"><div class="cap"><span>hello.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span> <span class="p">{</span></span><span class="l">    <span class="s">&quot;hello world&quot;</span></span><span class="l"><span class="p">}</span></span><span class="l">    <span class="c">/print\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-    <div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>output</span></div><pre><code>hello world</code></pre></div>
+    <div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>hello world</code></pre></div>
   </div>
 </div></section>
 
@@ -57,7 +57,7 @@
     <li><b>Light, frugal</b><span>Values never change and names never repeat, so a compiler can know how long every value lives. No garbage collector is needed.</span></li>
     <li><b>Short</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. One shape, no ceremony.</span></li>
   </ul>
-  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.1 is an interpreter, and the native compiler that gets there is not built yet.</p>
+  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.2 is an interpreter, and the native compiler that gets there is not built yet.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -83,12 +83,12 @@
   <div>
     <p class="tag">/errors\</p>
     <h2>An error is a small manual.</h2>
-    <p>This is a real error from <code>coq</code>, not a mock-up. Five labels, always the same, always in this order. The caret points at the exact block.</p>
+    <p>This is a real error from <code>chyls</code>, not a mock-up. Five labels, always the same, always in this order. The caret points at the exact block.</p>
     <p><a href="/learn/#errors">How to read errors</a></p>
   </div>
   <div>
     <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="p">{</span> <span class="s">&quot;a&quot;</span> <span class="p">}</span> <span class="o">/+\</span> <span class="c">/print\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-    <div class="term"><div class="cap"><span>$ coq program.cqs</span><span>output</span></div><pre><code><span class="e">/ERROR E033\</span> program.cqs 3:12
+    <div class="term"><div class="cap"><span>$ chyls program.cqs</span><span>output</span></div><pre><code><span class="e">/ERROR E033\</span> program.cqs 3:12
   3 |     { 5^ } { &quot;a&quot; } /+\ /print\
                  ^^^^^^^
 <span class="d">WHERE   :</span> line 3, column 12
@@ -106,13 +106,13 @@
     <p class="tag">/where\</p>
     <h2>Runs where you work.</h2>
     <p>Linux, macOS, Windows and Android (Termux). Not iPhone.</p>
-    <p>Colors for VS Code, Acode, Neovim, Helix, Zed, Emacs and Sublime Text. Errors as you type in any editor that speaks LSP, through <code>coq-lsp</code>.</p>
+    <p>Colors for VS Code, Acode, Neovim, Helix, Zed, Emacs and Sublime Text. Errors as you type in any editor that speaks LSP, through <code>chyls-lsp</code>.</p>
     <p><a href="/install/">Install couqs</a></p>
   </div>
   <div>
     <p class="tag">/status\</p>
     <h2>Honest about 0.1.</h2>
-    <p>couqs 0.1 is an interpreter written in Rust. It is small on purpose, and complete enough to learn the language, write real programs and break the rules to see the errors.</p>
+    <p>couqs 0.2 is an interpreter written in Rust. It is small on purpose, and complete enough to learn the language, write real programs and break the rules to see the errors.</p>
     <p>A native compiler is planned, not built yet. We would rather say so than promise speed we do not have.</p>
     <p><a href="/about/">About couqs</a> · <a href="/learn/">Learn the language</a></p>
   </div>

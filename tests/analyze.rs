@@ -67,3 +67,38 @@ fn lists_work() {
 fn commands_need_their_data() {
     has("';' (\n    /print\\\n)\n", "E030");
 }
+
+#[test]
+fn repeat_and_each_work() {
+    clean(include_str!("../examples/repeat.cqs"));
+}
+
+#[test]
+fn loop_names_cannot_hide_other_names() {
+    has(
+        "';' (\n    { 2^ } /repeat:`i\\ (\n        { 2^ } /repeat:`i\\ (\n        )\n    )\n)\n",
+        "E043",
+    );
+}
+
+#[test]
+fn loop_names_exist_only_inside_the_loop() {
+    has(
+        "';' (\n    { 2^ } /repeat:`i\\ (\n    )\n    { `i } /print\\\n)\n",
+        "E021",
+    );
+}
+
+#[test]
+fn repeat_needs_a_whole_number_and_each_needs_a_list() {
+    has("';' (\n    { \"a\" } /repeat:`i\\ (\n    )\n)\n", "E032");
+    has("';' (\n    { 5^ } /each:`x\\ (\n    )\n)\n", "E035");
+}
+
+#[test]
+fn loops_still_cannot_create_names() {
+    has(
+        "';' (\n    { 2^ } /repeat:`i\\ (\n        { 1^ } /`z<-\\\n    )\n)\n",
+        "E041",
+    );
+}

@@ -49,8 +49,8 @@ jobs:
         shell: bash
         run: |
           mkdir dist
-          cp target/${{ matrix.target }}/release/coq${{ matrix.exe }} dist/
-          cp target/${{ matrix.target }}/release/coq-lsp${{ matrix.exe }} dist/
+          cp target/${{ matrix.target }}/release/chyls${{ matrix.exe }} dist/
+          cp target/${{ matrix.target }}/release/chyls-lsp${{ matrix.exe }} dist/
           cp README.md dist/
           if [ "${{ matrix.archive }}" = "zip" ]; then
             7z a couqs-${{ matrix.target }}.zip ./dist/*

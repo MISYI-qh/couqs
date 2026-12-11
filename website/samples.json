@@ -31,6 +31,10 @@
   "out": "again? ok\nagain? ok\nagain? ",
   "code": 0
  },
+ "repeat": {
+  "out": "0\n1\n2\n20\n40\n60\n",
+  "code": 0
+ },
  "list": {
   "out": "10\n30\n",
   "code": 0

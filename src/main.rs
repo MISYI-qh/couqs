@@ -1,7 +1,7 @@
 // couqs (.cqs) command line tool.
 //
-//   coq <file.cqs> --run     check the file, then run it
-//   coq <file.cqs>           check only
+//   chyls <file.cqs> --run     check the file, then run it
+//   chyls <file.cqs>           check only
 //
 // Every error found in a phase is shown at once, and the program does not
 // run at all until the file has no errors.
@@ -16,9 +16,9 @@ fn help() {
     println!("couqs {} - the couqs (.cqs) language", env!("CARGO_PKG_VERSION"));
     println!();
     println!("usage:");
-    println!("  coq <file.cqs> --run    check the file, then run it");
-    println!("  coq <file.cqs>          check only");
-    println!("  coq --version           show the version");
+    println!("  chyls <file.cqs> --run    check the file, then run it");
+    println!("  chyls <file.cqs>          check only");
+    println!("  chyls --version           show the version");
 }
 
 fn main() {

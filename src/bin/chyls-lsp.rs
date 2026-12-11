@@ -1,4 +1,4 @@
-// coq-lsp: a minimal Language Server for couqs (.cqs), std only.
+// chyls-lsp: a minimal Language Server for couqs (.cqs), std only.
 //
 // It speaks LSP over stdin/stdout and publishes the couqs errors of every
 // open file as diagnostics (full document sync). Works with any editor that
@@ -342,7 +342,7 @@ fn main() {
                 if let Some(id) = &id {
                     let caps = obj(vec![("textDocumentSync", J::Num(1.0))]);
                     let info = obj(vec![
-                        ("name", text("coq-lsp")),
+                        ("name", text("chyls-lsp")),
                         ("version", text(env!("CARGO_PKG_VERSION"))),
                     ]);
                     respond(id, obj(vec![("capabilities", caps), ("serverInfo", info)]));

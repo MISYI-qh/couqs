@@ -2,7 +2,7 @@
   "name": "couqs",
   "displayName": "couqs",
   "description": "Syntax colors, live error checking and editor settings for the couqs (.cqs) language",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "misyi",
   "repository": { "type": "git", "url": "https://github.com/MISYI-qh/couqs" },
   "engines": { "vscode": "^1.82.0" },
@@ -28,8 +28,8 @@
       "properties": {
         "couqs.serverPath": {
           "type": "string",
-          "default": "coq-lsp",
-          "description": "Path to the coq-lsp program (the couqs language server). Leave as coq-lsp if it is on your PATH."
+          "default": "chyls-lsp",
+          "description": "Path to the chyls-lsp program (the couqs language server). Leave as chyls-lsp if it is on your PATH."
         }
       }
     },

@@ -1,0 +1,11 @@
+';' (
+    { 3^ } /repeat:`i\ (
+        { `i } /print\
+        { } /nl\
+    )
+    { 10^ 20^ 30^ } /list\ /`nums<-\
+    { `nums } /each:`x\ (
+        { `x } { 2^ } /*\ /print\
+        { } /nl\
+    )
+)

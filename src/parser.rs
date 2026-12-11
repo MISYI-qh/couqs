@@ -3,7 +3,7 @@
 // program   :=  ';' ( items )
 // items     :=  (data-block | command [ ( items ) ])*
 // data-block:=  { atoms }   |   { data-block-or-command chain }
-// command   :=  /name\     (only /if\ /loop\ /def:`name\ take a ( body ))
+// command   :=  /name\     (only /if\ /loop\ /def:`name\ /repeat:`i\ /each:`x\ take a ( body ))
 
 use crate::error::{mk, CqsError, Span};
 use crate::lexer::{Tok, Token};
@@ -216,7 +216,11 @@ impl Parser {
                     self.pos += 1;
                     let nm = name.clone();
                     let mut cmd = Command { name: nm.clone(), span: t.span.clone(), body: None };
-                    let wants = nm == "if" || nm == "loop" || nm.starts_with("def:");
+                    let wants = nm == "if"
+                        || nm == "loop"
+                        || nm.starts_with("def:")
+                        || nm.starts_with("repeat:")
+                        || nm.starts_with("each:");
                     if wants {
                         if let Some(n) = self.peek() {
                             if n.tok == Tok::LParen {
@@ -261,7 +265,7 @@ impl Parser {
                         "E012",
                         &t.span,
                         "an unexpected (",
-                        "a ( body is only allowed right after /if\\ , /loop\\ or /def:`name\\",
+                        "a ( body is only allowed right after /if\\ , /loop\\ , /repeat:`i\\ , /each:`x\\ or /def:`name\\",
                         "a command that takes a body before the (",
                         "remove the ( ... ) or put it after /if\\ /loop\\ /def:`name\\",
                     );

@@ -36,7 +36,7 @@
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/install\</p>
 <h1>Pasang couqs.</h1>
-<p>Kamu mendapat dua program: <code>coq</code> (memeriksa dan menjalankan filemu) dan <code>coq-lsp</code> (error langsung di editor). Pilih sistemmu.</p>
+<p>Kamu mendapat dua program: <code>chyls</code> (memeriksa dan menjalankan filemu) dan <code>chyls-lsp</code> (error langsung di editor). Pilih sistemmu.</p>
 
 <div class="os" data-os="unix">
 <h3>Linux, macOS, Android (Termux)</h3>
@@ -54,13 +54,13 @@
 <h3>Dari kode sumber</h3>
 <div class="cmd"><code>git clone https://github.com/MISYI-qh/couqs &amp;&amp; cd couqs</code><button type="button" data-done="tersalin">salin</button></div>
 <div class="cmd"><code>cargo build --release</code><button type="button" data-done="tersalin">salin</button></div>
-<p class="small">Perlu Rust. Programnya ada di <code>target/release/coq</code>. Tidak ada dependensi lain.</p>
+<p class="small">Perlu Rust. Programnya ada di <code>target/release/chyls</code>. Tidak ada dependensi lain.</p>
 </div>
 
 <h2>Cek apakah berhasil</h2>
-<div class="cmd"><code>coq --version</code><button type="button" data-done="tersalin">salin</button></div>
+<div class="cmd"><code>chyls --version</code><button type="button" data-done="tersalin">salin</button></div>
 <p>Lalu simpan hello world dari <a href="/id/">halaman utama</a> sebagai <code>hello.cqs</code> dan jalankan:</p>
-<div class="cmd"><code>coq hello.cqs --run</code><button type="button" data-done="tersalin">salin</button></div>
+<div class="cmd"><code>chyls hello.cqs --run</code><button type="button" data-done="tersalin">salin</button></div>
 
 <h2>Unduhan</h2>
 <p>Semua file ada di halaman <a href="https://github.com/MISYI-qh/couqs/releases/latest">rilis terbaru</a>.</p>
@@ -80,11 +80,11 @@
 <tr><td>VS Code</td><td>Warna, ikon logo, pengaturan 4 spasi, error langsung</td><td>Pasang <code>couqs-vscode.vsix</code> dari rilis (Extensions, Install from VSIX)</td></tr>
 <tr><td>Acode</td><td>Warna</td><td>Pasang <code>couqs-acode.zip</code> sebagai plugin zip</td></tr>
 <tr><td>Sublime Text, TextMate</td><td>Warna</td><td>Pakai <code>couqs.tmLanguage.json</code> dari rilis</td></tr>
-<tr><td>Neovim, Helix, Emacs, Zed, Kate</td><td>Warna dan error langsung</td><td>Arahkan editor ke perintah <code>coq-lsp</code>. Pengaturan tiap editor ada di <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/EDITORS.md">docs/EDITORS.md</a></td></tr>
+<tr><td>Neovim, Helix, Emacs, Zed, Kate</td><td>Warna dan error langsung</td><td>Arahkan editor ke perintah <code>chyls-lsp</code>. Pengaturan tiap editor ada di <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/EDITORS.md">docs/EDITORS.md</a></td></tr>
 </table></div>
 
 <h2>Menghapus</h2>
-<p>Hapus <code>coq</code> dan <code>coq-lsp</code> dari folder tempat keduanya dipasang. Tidak ada hal lain yang diubah di komputermu, selain entri PATH di Windows.</p>
+<p>Hapus <code>chyls</code> dan <code>chyls-lsp</code> dari folder tempat keduanya dipasang. Tidak ada hal lain yang diubah di komputermu, selain entri PATH di Windows.</p>
 </div></div></div>
 
 </main>

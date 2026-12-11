@@ -35,7 +35,7 @@
 
 <section class="hero"><div class="wrap cols">
   <div>
-    <p class="tag">couqs.cqs · v0.1</p>
+    <p class="tag">couqs.cqs · v0.2</p>
     <h1>Sintaks kecil.<br><span class="red">Tanpa menebak.</span></h1>
     <p class="lead">couqs adalah bahasa pemrograman yang dibangun di atas Rust. Sintaksnya pendek dan aturannya ketat: kalau tidak cocok, tidak jalan, dan error-nya memberi tahu kenapa.</p>
     <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/MISYI-qh/couqs/main/scripts/install.sh | sh</code><button type="button" data-done="tersalin">salin</button></div>
@@ -43,7 +43,7 @@
   </div>
   <div>
     <div class="code"><div class="cap"><span>hello.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span> <span class="p">{</span></span><span class="l">    <span class="s">&quot;hello world&quot;</span></span><span class="l"><span class="p">}</span></span><span class="l">    <span class="c">/print\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-    <div class="term"><div class="cap"><span>$ coq program.cqs --run</span><span>keluaran</span></div><pre><code>hello world</code></pre></div>
+    <div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>hello world</code></pre></div>
   </div>
 </div></section>
 
@@ -57,7 +57,7 @@
     <li><b>Ringan, hemat</b><span>Nilai tidak berubah dan nama tidak berulang, jadi kompiler bisa tahu berapa lama setiap nilai hidup. Tidak perlu garbage collector.</span></li>
     <li><b>Singkat</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. Satu bentuk, tanpa basa-basi.</span></li>
   </ul>
-  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.1 adalah penerjemah (interpreter), dan kompiler native yang membawanya ke sana belum dibuat.</p>
+  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.2 adalah penerjemah (interpreter), dan kompiler native yang membawanya ke sana belum dibuat.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -83,12 +83,12 @@
   <div>
     <p class="tag">/error\</p>
     <h2>Error itu buku panduan kecil.</h2>
-    <p>Ini error asli dari <code>coq</code>, bukan contoh karangan. Lima label, selalu sama, selalu berurutan. Tanda panah menunjuk blok yang tepat. Pesan error couqs memakai bahasa Inggris.</p>
+    <p>Ini error asli dari <code>chyls</code>, bukan contoh karangan. Lima label, selalu sama, selalu berurutan. Tanda panah menunjuk blok yang tepat. Pesan error couqs memakai bahasa Inggris.</p>
     <p><a href="/id/learn/#errors">Cara membaca error</a></p>
   </div>
   <div>
     <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="p">{</span> <span class="s">&quot;a&quot;</span> <span class="p">}</span> <span class="o">/+\</span> <span class="c">/print\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-    <div class="term"><div class="cap"><span>$ coq program.cqs</span><span>keluaran</span></div><pre><code><span class="e">/ERROR E033\</span> program.cqs 3:12
+    <div class="term"><div class="cap"><span>$ chyls program.cqs</span><span>keluaran</span></div><pre><code><span class="e">/ERROR E033\</span> program.cqs 3:12
   3 |     { 5^ } { &quot;a&quot; } /+\ /print\
                  ^^^^^^^
 <span class="d">WHERE   :</span> line 3, column 12
@@ -106,13 +106,13 @@
     <p class="tag">/dimana\</p>
     <h2>Jalan di tempat kamu bekerja.</h2>
     <p>Linux, macOS, Windows, dan Android (Termux). iPhone belum.</p>
-    <p>Warna untuk VS Code, Acode, Neovim, Helix, Zed, Emacs, dan Sublime Text. Error saat mengetik di editor mana pun yang mendukung LSP, lewat <code>coq-lsp</code>.</p>
+    <p>Warna untuk VS Code, Acode, Neovim, Helix, Zed, Emacs, dan Sublime Text. Error saat mengetik di editor mana pun yang mendukung LSP, lewat <code>chyls-lsp</code>.</p>
     <p><a href="/id/install/">Pasang couqs</a></p>
   </div>
   <div>
     <p class="tag">/status\</p>
     <h2>Jujur soal 0.1.</h2>
-    <p>couqs 0.1 adalah penerjemah (interpreter) yang ditulis dengan Rust. Sengaja kecil, dan cukup lengkap untuk belajar bahasanya, menulis program sungguhan, dan melanggar aturan untuk melihat error-nya.</p>
+    <p>couqs 0.2 adalah penerjemah (interpreter) yang ditulis dengan Rust. Sengaja kecil, dan cukup lengkap untuk belajar bahasanya, menulis program sungguhan, dan melanggar aturan untuk melihat error-nya.</p>
     <p>Kompiler native direncanakan, belum dibuat. Lebih baik kami bilang begitu daripada menjanjikan kecepatan yang belum ada.</p>
     <p><a href="/id/about/">Tentang couqs</a> · <a href="/id/learn/">Belajar bahasanya</a></p>
   </div>

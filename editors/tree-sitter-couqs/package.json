@@ -1,6 +1,6 @@
 {
   "name": "tree-sitter-couqs",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "tree-sitter grammar for the couqs (.cqs) language",
   "keywords": ["parser", "tree-sitter", "couqs"],
   "scripts": {

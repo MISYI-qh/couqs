@@ -73,6 +73,23 @@
           }
         },
         {
+          "match": "(/)(repeat:|each:)(`[a-z][a-z0-9_]*)(\\\\)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.command.begin.couqs"
+            },
+            "2": {
+              "name": "keyword.control.loop.couqs"
+            },
+            "3": {
+              "name": "variable.other.definition.couqs"
+            },
+            "4": {
+              "name": "punctuation.definition.command.end.couqs"
+            }
+          }
+        },
+        {
           "match": "(/)(`[a-z][a-z0-9_]*)(<-)(\\\\)",
           "captures": {
             "1": {

@@ -36,7 +36,7 @@
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/install\</p>
 <h1>Install couqs.</h1>
-<p>You get two programs: <code>coq</code> (checks and runs your files) and <code>coq-lsp</code> (live errors in editors). Pick your system.</p>
+<p>You get two programs: <code>chyls</code> (checks and runs your files) and <code>chyls-lsp</code> (live errors in editors). Pick your system.</p>
 
 <div class="os" data-os="unix">
 <h3>Linux, macOS, Android (Termux)</h3>
@@ -54,13 +54,13 @@
 <h3>From source</h3>
 <div class="cmd"><code>git clone https://github.com/MISYI-qh/couqs &amp;&amp; cd couqs</code><button type="button" data-done="copied">copy</button></div>
 <div class="cmd"><code>cargo build --release</code><button type="button" data-done="copied">copy</button></div>
-<p class="small">Needs Rust. The program is <code>target/release/coq</code>. There are no other dependencies.</p>
+<p class="small">Needs Rust. The program is <code>target/release/chyls</code>. There are no other dependencies.</p>
 </div>
 
 <h2>Check that it works</h2>
-<div class="cmd"><code>coq --version</code><button type="button" data-done="copied">copy</button></div>
+<div class="cmd"><code>chyls --version</code><button type="button" data-done="copied">copy</button></div>
 <p>Then save the hello world from the <a href="/">home page</a> as <code>hello.cqs</code> and run it:</p>
-<div class="cmd"><code>coq hello.cqs --run</code><button type="button" data-done="copied">copy</button></div>
+<div class="cmd"><code>chyls hello.cqs --run</code><button type="button" data-done="copied">copy</button></div>
 
 <h2>Downloads</h2>
 <p>Every file is on the <a href="https://github.com/MISYI-qh/couqs/releases/latest">latest release</a> page.</p>
@@ -80,11 +80,11 @@
 <tr><td>VS Code</td><td>Colors, logo icon, 4-space settings, live errors</td><td>Install <code>couqs-vscode.vsix</code> from the release (Extensions, Install from VSIX)</td></tr>
 <tr><td>Acode</td><td>Colors</td><td>Install <code>couqs-acode.zip</code> as a plugin zip</td></tr>
 <tr><td>Sublime Text, TextMate</td><td>Colors</td><td>Use <code>couqs.tmLanguage.json</code> from the release</td></tr>
-<tr><td>Neovim, Helix, Emacs, Zed, Kate</td><td>Colors and live errors</td><td>Point the editor at the command <code>coq-lsp</code>. Settings for each editor are in <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/EDITORS.md">docs/EDITORS.md</a></td></tr>
+<tr><td>Neovim, Helix, Emacs, Zed, Kate</td><td>Colors and live errors</td><td>Point the editor at the command <code>chyls-lsp</code>. Settings for each editor are in <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/EDITORS.md">docs/EDITORS.md</a></td></tr>
 </table></div>
 
 <h2>Remove it</h2>
-<p>Delete <code>coq</code> and <code>coq-lsp</code> from the folder they were installed to. Nothing else was changed on your computer, except the PATH entry on Windows.</p>
+<p>Delete <code>chyls</code> and <code>chyls-lsp</code> from the folder they were installed to. Nothing else was changed on your computer, except the PATH entry on Windows.</p>
 </div></div></div>
 
 </main>

@@ -20,11 +20,11 @@ jobs:
       - name: Test
         run: cargo test
       - name: Hello world
-        run: cargo run --release --bin coq -- examples/hello.cqs --run
+        run: cargo run --release --bin chyls -- examples/hello.cqs --run
       - name: The error example must be rejected
         shell: bash
         run: |
-          if cargo run --release --bin coq -- examples/error.cqs; then
+          if cargo run --release --bin chyls -- examples/error.cqs; then
             echo "error.cqs should have been rejected"
             exit 1
           fi
