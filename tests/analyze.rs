@@ -102,3 +102,18 @@ fn loops_still_cannot_create_names() {
         "E041",
     );
 }
+
+#[test]
+fn conversions_work() {
+    clean(include_str!("../examples/convert.cqs"));
+}
+
+#[test]
+fn a_boolean_cannot_become_a_number() {
+    has("';' (\n    { ?1 } /as:int\\ /print\\\n)\n", "E057");
+}
+
+#[test]
+fn a_list_cannot_be_converted() {
+    has("';' (\n    { 1^ 2^ } /list\\ /as:text\\ /print\\\n)\n", "E057");
+}

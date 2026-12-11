@@ -135,7 +135,7 @@
           }
         },
         {
-          "match": "(/)(print|nl|read|list|at)(\\\\)",
+          "match": "(/)(print|nl|read|list|at|as:int|as:dec|as:text)(\\\\)",
           "captures": {
             "1": {
               "name": "punctuation.definition.command.begin.couqs"

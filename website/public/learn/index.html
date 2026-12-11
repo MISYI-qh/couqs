@@ -39,7 +39,7 @@
 <p>Every program below was run with the real <code>chyls</code>; the output you see is what it printed. Save any of them as a <code>.cqs</code> file and run <code>chyls file.cqs --run</code>.</p>
 <nav class="toc" aria-label="contents"><ol>
 <li><a href="#first">Your first program</a></li><li><a href="#data">Data, then command</a></li><li><a href="#values">Values</a></li>
-<li><a href="#names">Names</a></li><li><a href="#math">Math and comparing</a></li><li><a href="#if">Deciding</a></li>
+<li><a href="#names">Names</a></li><li><a href="#math">Math and comparing</a></li><li><a href="#convert">Changing types</a></li><li><a href="#if">Deciding</a></li>
 <li><a href="#loop">Repeating</a></li><li><a href="#repeat">Counting</a></li><li><a href="#lists">Lists</a></li><li><a href="#functions">Functions</a></li>
 <li><a href="#io">Input and output</a></li><li><a href="#format">Comments and layout</a></li><li><a href="#errors">Errors</a></li><li><a href="#reference">Reference</a></li></ol></nav>
 
@@ -92,6 +92,14 @@ text
 3
 ?1</code></pre></div>
 <p><code>/%\</code> is division. Whole numbers divide to whole numbers: 7 divided by 2 is 3. <code>/+\</code> also joins two texts. <code>/=\</code> compares for equality. <code>/!\</code> flips a boolean. Both sides of an operation must have the same type.</p>
+
+<h2 id="convert">Changing types</h2>
+<div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;42&quot;</span> <span class="p">}</span> <span class="c">/as:int\</span> <span class="p">{</span> <span class="n">1^</span> <span class="p">}</span> <span class="o">/+\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">3.9^^</span> <span class="p">}</span> <span class="c">/as:int\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">7^</span> <span class="p">}</span> <span class="c">/as:dec\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="c">/as:text\</span> <span class="p">{</span> <span class="s">&quot; apples&quot;</span> <span class="p">}</span> <span class="o">/+\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>43
+4
+7.0
+5 apples</code></pre></div>
+<p>Types never change by themselves, so you ask for it: <code>/as:int\</code>, <code>/as:dec\</code> and <code>/as:text\</code> turn a value into a whole number, a decimal or a text. A decimal becomes a whole number by rounding (3.9 becomes 4). A text becomes a number only if it is one: <code>"abc"</code> stops the program with an error. A boolean can only become a text, and a list cannot be converted.</p>
 
 <h2 id="if">Deciding</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">10^</span> <span class="p">}</span> <span class="f">/`n&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`n</span> <span class="p">}</span> <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="o">/&gt;&gt;\</span> <span class="k">/if\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="s">&quot;big&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">        <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">)</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
@@ -165,6 +173,7 @@ again? </code></pre></div>
 <tr><td>/+\ /-\ /*\ /%\</td><td>2 blocks</td><td>add, subtract, multiply, divide (+ joins texts)</td></tr>
 <tr><td>/=\ />>\ /&lt;&lt;\</td><td>2 blocks</td><td>equal, greater, smaller: gives ?1 or ?0</td></tr>
 <tr><td>/!\</td><td>1 block</td><td>flips ?1 and ?0</td></tr>
+<tr><td>/as:int\ /as:dec\ /as:text\</td><td>1 block</td><td>converts to a whole number (decimals round), a decimal or a text</td></tr>
 <tr><td>/list\</td><td>1 block, values</td><td>makes a list</td></tr>
 <tr><td>/at\</td><td>list, position</td><td>item at a position (from 0)</td></tr>
 <tr><td>/`name&lt;-\</td><td>1 block</td><td>stores a value under a new name</td></tr>

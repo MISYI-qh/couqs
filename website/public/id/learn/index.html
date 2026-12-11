@@ -39,7 +39,7 @@
 <p>Semua program di bawah dijalankan dengan <code>chyls</code> yang asli; keluaran yang kamu lihat adalah hasil cetaknya. Simpan salah satunya sebagai file <code>.cqs</code> lalu jalankan <code>chyls file.cqs --run</code>.</p>
 <nav class="toc" aria-label="daftar isi"><ol>
 <li><a href="#first">Program pertama</a></li><li><a href="#data">Data, lalu perintah</a></li><li><a href="#values">Nilai</a></li>
-<li><a href="#names">Nama</a></li><li><a href="#math">Hitung dan banding</a></li><li><a href="#if">Memutuskan</a></li>
+<li><a href="#names">Nama</a></li><li><a href="#math">Hitung dan banding</a></li><li><a href="#convert">Mengubah tipe</a></li><li><a href="#if">Memutuskan</a></li>
 <li><a href="#loop">Mengulang</a></li><li><a href="#repeat">Menghitung</a></li><li><a href="#lists">Daftar</a></li><li><a href="#functions">Fungsi</a></li>
 <li><a href="#io">Masukan dan keluaran</a></li><li><a href="#format">Komentar dan tata letak</a></li><li><a href="#errors">Error</a></li><li><a href="#reference">Referensi</a></li></ol></nav>
 
@@ -92,6 +92,14 @@ text
 3
 ?1</code></pre></div>
 <p><code>/%\</code> adalah pembagian. Bilangan bulat dibagi menghasilkan bilangan bulat: 7 dibagi 2 adalah 3. <code>/+\</code> juga menyambung dua teks. <code>/=\</code> membandingkan kesamaan. <code>/!\</code> membalik benar dan salah. Kedua sisi sebuah operasi harus bertipe sama.</p>
+
+<h2 id="convert">Mengubah tipe</h2>
+<div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;42&quot;</span> <span class="p">}</span> <span class="c">/as:int\</span> <span class="p">{</span> <span class="n">1^</span> <span class="p">}</span> <span class="o">/+\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">3.9^^</span> <span class="p">}</span> <span class="c">/as:int\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">7^</span> <span class="p">}</span> <span class="c">/as:dec\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="c">/as:text\</span> <span class="p">{</span> <span class="s">&quot; apples&quot;</span> <span class="p">}</span> <span class="o">/+\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>43
+4
+7.0
+5 apples</code></pre></div>
+<p>Tipe tidak pernah berubah sendiri, jadi kamu memintanya: <code>/as:int\</code>, <code>/as:dec\</code>, dan <code>/as:text\</code> mengubah nilai menjadi bilangan bulat, desimal, atau teks. Desimal menjadi bilangan bulat dengan pembulatan (3.9 menjadi 4). Teks menjadi angka hanya kalau memang berisi angka: <code>"abc"</code> menghentikan program dengan error. Benar/salah hanya bisa menjadi teks, dan daftar tidak bisa diubah.</p>
 
 <h2 id="if">Memutuskan</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">10^</span> <span class="p">}</span> <span class="f">/`n&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`n</span> <span class="p">}</span> <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="o">/&gt;&gt;\</span> <span class="k">/if\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="s">&quot;big&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">        <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">)</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
@@ -165,6 +173,7 @@ again? </code></pre></div>
 <tr><td>/+\ /-\ /*\ /%\</td><td>2 blok</td><td>tambah, kurang, kali, bagi (+ menyambung teks)</td></tr>
 <tr><td>/=\ />>\ /&lt;&lt;\</td><td>2 blok</td><td>sama, lebih besar, lebih kecil: hasilnya ?1 atau ?0</td></tr>
 <tr><td>/!\</td><td>1 blok</td><td>membalik ?1 dan ?0</td></tr>
+<tr><td>/as:int\ /as:dec\ /as:text\</td><td>1 blok</td><td>mengubah menjadi bilangan bulat (desimal dibulatkan), desimal, atau teks</td></tr>
 <tr><td>/list\</td><td>1 blok, nilai</td><td>membuat daftar</td></tr>
 <tr><td>/at\</td><td>daftar, posisi</td><td>isi pada sebuah posisi (mulai dari 0)</td></tr>
 <tr><td>/`name&lt;-\</td><td>1 blok</td><td>menyimpan nilai dengan nama baru</td></tr>

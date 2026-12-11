@@ -13,7 +13,7 @@
   (#match? @keyword "^/(def|repeat|each):"))
 
 ((command_name) @function.builtin
-  (#match? @function.builtin "^/(print|nl|read|list|at)\\\\$"))
+  (#match? @function.builtin "^/(print|nl|read|list|at|as:int|as:dec|as:text)\\\\$"))
 
 ((command_name) @operator
   (#match? @operator "^/([-+*%=!]|>>|<<)\\\\$"))

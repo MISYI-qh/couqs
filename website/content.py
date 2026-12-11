@@ -80,6 +80,7 @@ SAMPLES = {
 )
 """},
     "repeat": {"kind": "run", "code": open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "examples", "repeat.cqs")).read()},
+    "convert": {"kind": "run", "code": open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "examples", "convert.cqs")).read()},
     "list": {"kind": "run", "code": r"""
 ';' (
     { 10^ 20^ 30^ } /list\ /`nums<-\
@@ -279,7 +280,7 @@ EN_LEARN = r"""
 <p>Every program below was run with the real <code>chyls</code>; the output you see is what it printed. Save any of them as a <code>.cqs</code> file and run <code>chyls file.cqs --run</code>.</p>
 <nav class="toc" aria-label="contents"><ol>
 <li><a href="#first">Your first program</a></li><li><a href="#data">Data, then command</a></li><li><a href="#values">Values</a></li>
-<li><a href="#names">Names</a></li><li><a href="#math">Math and comparing</a></li><li><a href="#if">Deciding</a></li>
+<li><a href="#names">Names</a></li><li><a href="#math">Math and comparing</a></li><li><a href="#convert">Changing types</a></li><li><a href="#if">Deciding</a></li>
 <li><a href="#loop">Repeating</a></li><li><a href="#repeat">Counting</a></li><li><a href="#lists">Lists</a></li><li><a href="#functions">Functions</a></li>
 <li><a href="#io">Input and output</a></li><li><a href="#format">Comments and layout</a></li><li><a href="#errors">Errors</a></li><li><a href="#reference">Reference</a></li></ol></nav>
 
@@ -327,6 +328,11 @@ EN_LEARN = r"""
 @@code:math@@
 @@out:math@@
 <p><code>/%\</code> is division. Whole numbers divide to whole numbers: 7 divided by 2 is 3. <code>/+\</code> also joins two texts. <code>/=\</code> compares for equality. <code>/!\</code> flips a boolean. Both sides of an operation must have the same type.</p>
+
+<h2 id="convert">Changing types</h2>
+@@code:convert@@
+@@out:convert@@
+<p>Types never change by themselves, so you ask for it: <code>/as:int\</code>, <code>/as:dec\</code> and <code>/as:text\</code> turn a value into a whole number, a decimal or a text. A decimal becomes a whole number by rounding (3.9 becomes 4). A text becomes a number only if it is one: <code>"abc"</code> stops the program with an error. A boolean can only become a text, and a list cannot be converted.</p>
 
 <h2 id="if">Deciding</h2>
 @@code:if@@
@@ -383,6 +389,7 @@ EN_LEARN = r"""
 <tr><td>/+\ /-\ /*\ /%\</td><td>2 blocks</td><td>add, subtract, multiply, divide (+ joins texts)</td></tr>
 <tr><td>/=\ />>\ /&lt;&lt;\</td><td>2 blocks</td><td>equal, greater, smaller: gives ?1 or ?0</td></tr>
 <tr><td>/!\</td><td>1 block</td><td>flips ?1 and ?0</td></tr>
+<tr><td>/as:int\ /as:dec\ /as:text\</td><td>1 block</td><td>converts to a whole number (decimals round), a decimal or a text</td></tr>
 <tr><td>/list\</td><td>1 block, values</td><td>makes a list</td></tr>
 <tr><td>/at\</td><td>list, position</td><td>item at a position (from 0)</td></tr>
 <tr><td>/`name&lt;-\</td><td>1 block</td><td>stores a value under a new name</td></tr>
@@ -661,7 +668,7 @@ ID_LEARN = r"""
 <p>Semua program di bawah dijalankan dengan <code>chyls</code> yang asli; keluaran yang kamu lihat adalah hasil cetaknya. Simpan salah satunya sebagai file <code>.cqs</code> lalu jalankan <code>chyls file.cqs --run</code>.</p>
 <nav class="toc" aria-label="daftar isi"><ol>
 <li><a href="#first">Program pertama</a></li><li><a href="#data">Data, lalu perintah</a></li><li><a href="#values">Nilai</a></li>
-<li><a href="#names">Nama</a></li><li><a href="#math">Hitung dan banding</a></li><li><a href="#if">Memutuskan</a></li>
+<li><a href="#names">Nama</a></li><li><a href="#math">Hitung dan banding</a></li><li><a href="#convert">Mengubah tipe</a></li><li><a href="#if">Memutuskan</a></li>
 <li><a href="#loop">Mengulang</a></li><li><a href="#repeat">Menghitung</a></li><li><a href="#lists">Daftar</a></li><li><a href="#functions">Fungsi</a></li>
 <li><a href="#io">Masukan dan keluaran</a></li><li><a href="#format">Komentar dan tata letak</a></li><li><a href="#errors">Error</a></li><li><a href="#reference">Referensi</a></li></ol></nav>
 
@@ -709,6 +716,11 @@ ID_LEARN = r"""
 @@code:math@@
 @@out:math@@
 <p><code>/%\</code> adalah pembagian. Bilangan bulat dibagi menghasilkan bilangan bulat: 7 dibagi 2 adalah 3. <code>/+\</code> juga menyambung dua teks. <code>/=\</code> membandingkan kesamaan. <code>/!\</code> membalik benar dan salah. Kedua sisi sebuah operasi harus bertipe sama.</p>
+
+<h2 id="convert">Mengubah tipe</h2>
+@@code:convert@@
+@@out:convert@@
+<p>Tipe tidak pernah berubah sendiri, jadi kamu memintanya: <code>/as:int\</code>, <code>/as:dec\</code>, dan <code>/as:text\</code> mengubah nilai menjadi bilangan bulat, desimal, atau teks. Desimal menjadi bilangan bulat dengan pembulatan (3.9 menjadi 4). Teks menjadi angka hanya kalau memang berisi angka: <code>"abc"</code> menghentikan program dengan error. Benar/salah hanya bisa menjadi teks, dan daftar tidak bisa diubah.</p>
 
 <h2 id="if">Memutuskan</h2>
 @@code:if@@
@@ -765,6 +777,7 @@ ID_LEARN = r"""
 <tr><td>/+\ /-\ /*\ /%\</td><td>2 blok</td><td>tambah, kurang, kali, bagi (+ menyambung teks)</td></tr>
 <tr><td>/=\ />>\ /&lt;&lt;\</td><td>2 blok</td><td>sama, lebih besar, lebih kecil: hasilnya ?1 atau ?0</td></tr>
 <tr><td>/!\</td><td>1 blok</td><td>membalik ?1 dan ?0</td></tr>
+<tr><td>/as:int\ /as:dec\ /as:text\</td><td>1 blok</td><td>mengubah menjadi bilangan bulat (desimal dibulatkan), desimal, atau teks</td></tr>
 <tr><td>/list\</td><td>1 blok, nilai</td><td>membuat daftar</td></tr>
 <tr><td>/at\</td><td>daftar, posisi</td><td>isi pada sebuah posisi (mulai dari 0)</td></tr>
 <tr><td>/`name&lt;-\</td><td>1 blok</td><td>menyimpan nilai dengan nama baru</td></tr>

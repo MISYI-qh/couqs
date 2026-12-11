@@ -1,0 +1,10 @@
+';' (
+    { "42" } /as:int\ { 1^ } /+\ /print\
+    { } /nl\
+    { 3.9^^ } /as:int\ /print\
+    { } /nl\
+    { 7^ } /as:dec\ /print\
+    { } /nl\
+    { 5^ } /as:text\ { " apples" } /+\ /print\
+    { } /nl\
+)

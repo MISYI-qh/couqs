@@ -35,6 +35,10 @@
   "out": "0\n1\n2\n20\n40\n60\n",
   "code": 0
  },
+ "convert": {
+  "out": "43\n4\n7.0\n5 apples\n",
+  "code": 0
+ },
  "list": {
   "out": "10\n30\n",
   "code": 0

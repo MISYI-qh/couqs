@@ -322,6 +322,65 @@ impl<'a> Interp<'a> {
                 let r = compare(name, one(&args[0]), one(&args[1]));
                 vec![RPend::Val(Val::Bool(r))]
             }
+            "as:int" => {
+                let v = match one(&args[0]) {
+                    Val::Int(x) => Val::Int(x),
+                    Val::Float(f) => {
+                        if !f.is_finite() || f.abs() >= 9.2e18 {
+                            return Err(rt(
+                                "E903",
+                                &c.span,
+                                "number overflow",
+                                "the decimal does not fit in a whole number",
+                                "use a smaller decimal",
+                            ));
+                        }
+                        Val::Int(f.round() as i64)
+                    }
+                    Val::Text(t) => match t.trim().parse::<i64>() {
+                        Ok(x) => Val::Int(x),
+                        Err(_) => {
+                            return Err(rt(
+                                "E908",
+                                &c.span,
+                                &format!("the text \"{}\" is not a whole number", t),
+                                "/as:int\\ turns a text into a whole number only when the text is one",
+                                "use a text such as \"42\"",
+                            ));
+                        }
+                    },
+                    _ => {
+                        return Err(rt("E906", &c.span, "internal type error", "the checker let a wrong type through", "report this as a bug"));
+                    }
+                };
+                vec![RPend::Val(v)]
+            }
+            "as:dec" => {
+                let v = match one(&args[0]) {
+                    Val::Int(x) => Val::Float(x as f64),
+                    Val::Float(f) => Val::Float(f),
+                    Val::Text(t) => match t.trim().parse::<f64>() {
+                        Ok(x) if x.is_finite() => Val::Float(x),
+                        _ => {
+                            return Err(rt(
+                                "E908",
+                                &c.span,
+                                &format!("the text \"{}\" is not a decimal number", t),
+                                "/as:dec\\ turns a text into a decimal number only when the text is one",
+                                "use a text such as \"3.5\"",
+                            ));
+                        }
+                    },
+                    _ => {
+                        return Err(rt("E906", &c.span, "internal type error", "the checker let a wrong type through", "report this as a bug"));
+                    }
+                };
+                vec![RPend::Val(v)]
+            }
+            "as:text" => {
+                let v = one(&args[0]);
+                vec![RPend::Val(Val::Text(v.show()))]
+            }
             "!" => {
                 let b = matches!(one(&args[0]), Val::Bool(true));
                 vec![RPend::Val(Val::Bool(!b))]

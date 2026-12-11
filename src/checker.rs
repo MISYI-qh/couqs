@@ -72,7 +72,7 @@ struct Checker {
     fn_out: Option<Ty>,
 }
 
-const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x def:`name out";
+const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x def:`name out as:int as:dec as:text";
 
 pub fn check(items: &[Item]) -> Vec<CqsError> {
     let mut c = Checker {
@@ -257,7 +257,7 @@ impl Checker {
     fn fallback(&self, name: &str, span: &Span) -> Vec<Pend> {
         let produces = matches!(
             name,
-            "read" | "+" | "-" | "*" | "%" | "=" | ">>" | "<<" | "!" | "list" | "at"
+            "read" | "+" | "-" | "*" | "%" | "=" | ">>" | "<<" | "!" | "list" | "at" | "as:int" | "as:dec" | "as:text"
         ) || (name.starts_with('`') && !name.ends_with("<-"));
         if produces {
             vec![Pend::Val(None, span.clone())]
@@ -277,7 +277,7 @@ impl Checker {
         let builtin = matches!(
             name,
             "print" | "nl" | "read" | "+" | "-" | "*" | "%" | "=" | ">>" | "<<" | "!" | "list" | "at"
-                | "drop" | "if" | "loop" | "out"
+                | "drop" | "if" | "loop" | "out" | "as:int" | "as:dec" | "as:text"
         );
 
         if !(builtin || is_def || is_store || is_repeat || is_each || (is_call && self.funcs.contains_key(name))) {
@@ -317,7 +317,7 @@ impl Checker {
             self.funcs.get(name).map(|f| f.params.len())
         } else {
             Some(match name {
-                "print" | "nl" | "!" | "list" | "drop" | "if" => 1,
+                "print" | "nl" | "!" | "list" | "drop" | "if" | "as:int" | "as:dec" | "as:text" => 1,
                 _ => 2,
             })
         };
@@ -720,6 +720,33 @@ impl Checker {
                     }
                 }
                 vec![Pend::Val(Some(Ty::Bool), span.clone())]
+            }
+            "as:int" | "as:dec" | "as:text" => {
+                let a = self.one_ty(&pend[0], name);
+                let target = match name {
+                    "as:int" => Ty::Int,
+                    "as:dec" => Ty::Float,
+                    _ => Ty::Text,
+                };
+                if let Some(src) = &a {
+                    let ok = match src {
+                        Ty::Int | Ty::Float | Ty::Text => true,
+                        Ty::Bool => target == Ty::Text,
+                        Ty::List(_) => false,
+                    };
+                    if !ok {
+                        let sp = pend[0].span();
+                        self.errs.push(mk(
+                            "E057",
+                            &sp,
+                            &format!("{} cannot be turned into {}", src.name(), target.name()),
+                            "numbers and texts can be converted into each other; a boolean can only become a text; a list cannot be converted",
+                            "a number or a text (or ?1/?0 for /as:text\\)",
+                            "convert a different value, or use /as:text\\ for a boolean",
+                        ));
+                    }
+                }
+                vec![Pend::Val(Some(target), span.clone())]
             }
             "!" => {
                 let a = self.one_ty(&pend[0], "/!\\");
