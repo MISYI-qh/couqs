@@ -350,7 +350,7 @@ impl<'a> Interp<'a> {
                                 "use a smaller decimal",
                             ));
                         }
-                        Val::Int(f.round() as i64)
+                        Val::Int(f.trunc() as i64)
                     }
                     Val::Text(t) => match t.trim().parse::<i64>() {
                         Ok(x) => Val::Int(x),

@@ -333,7 +333,7 @@ EN_LEARN = r"""
 <h2 id="convert">Changing types</h2>
 @@code:convert@@
 @@out:convert@@
-<p>Types never change by themselves, so you ask for it: <code>/as:int\</code>, <code>/as:dec\</code> and <code>/as:text\</code> turn a value into a whole number, a decimal or a text. A decimal becomes a whole number by rounding (3.9 becomes 4). A text becomes a number only if it is one: <code>"abc"</code> stops the program with an error. A boolean can only become a text, and a list cannot be converted.</p>
+<p>Types never change by themselves, so you ask for it: <code>/as:int\</code>, <code>/as:dec\</code> and <code>/as:text\</code> turn a value into a whole number, a decimal or a text. A decimal becomes a whole number by dropping everything after the point (3.9 becomes 3). couqs has no rounding: if you need it, do it yourself, for example by adding 0.5 first. A text becomes a number only if it is one: <code>"abc"</code> stops the program with an error. A boolean can only become a text, and a list cannot be converted.</p>
 
 <h2 id="if">Deciding</h2>
 @@code:if@@
@@ -400,7 +400,7 @@ EN_LEARN = r"""
 <tr><td>/+\ /-\ /*\ /%\</td><td>2 blocks</td><td>add, subtract, multiply, divide (+ joins texts)</td></tr>
 <tr><td>/=\ />>\ /&lt;&lt;\</td><td>2 blocks</td><td>equal, greater, smaller: gives ?1 or ?0</td></tr>
 <tr><td>/!\</td><td>1 block</td><td>flips ?1 and ?0</td></tr>
-<tr><td>/as:int\ /as:dec\ /as:text\</td><td>1 block</td><td>converts to a whole number (decimals round), a decimal or a text</td></tr>
+<tr><td>/as:int\ /as:dec\ /as:text\</td><td>1 block</td><td>converts to a whole number (decimals are cut: 3.9 becomes 3), a decimal or a text</td></tr>
 <tr><td>/list\</td><td>1 block, values</td><td>makes a list</td></tr>
 <tr><td>/at\</td><td>list, position</td><td>item at a position (from 0)</td></tr>
 <tr><td>/len\</td><td>text or list</td><td>number of characters or items</td></tr>
@@ -738,7 +738,7 @@ ID_LEARN = r"""
 <h2 id="convert">Mengubah tipe</h2>
 @@code:convert@@
 @@out:convert@@
-<p>Tipe tidak pernah berubah sendiri, jadi kamu memintanya: <code>/as:int\</code>, <code>/as:dec\</code>, dan <code>/as:text\</code> mengubah nilai menjadi bilangan bulat, desimal, atau teks. Desimal menjadi bilangan bulat dengan pembulatan (3.9 menjadi 4). Teks menjadi angka hanya kalau memang berisi angka: <code>"abc"</code> menghentikan program dengan error. Benar/salah hanya bisa menjadi teks, dan daftar tidak bisa diubah.</p>
+<p>Tipe tidak pernah berubah sendiri, jadi kamu memintanya: <code>/as:int\</code>, <code>/as:dec\</code>, dan <code>/as:text\</code> mengubah nilai menjadi bilangan bulat, desimal, atau teks. Desimal menjadi bilangan bulat dengan membuang semua yang ada di belakang koma (3.9 menjadi 3). couqs tidak punya pembulatan: kalau butuh, hitung sendiri, misalnya tambahkan 0.5 dulu. Teks menjadi angka hanya kalau memang berisi angka: <code>"abc"</code> menghentikan program dengan error. Benar/salah hanya bisa menjadi teks, dan daftar tidak bisa diubah.</p>
 
 <h2 id="if">Memutuskan</h2>
 @@code:if@@
@@ -805,7 +805,7 @@ ID_LEARN = r"""
 <tr><td>/+\ /-\ /*\ /%\</td><td>2 blok</td><td>tambah, kurang, kali, bagi (+ menyambung teks)</td></tr>
 <tr><td>/=\ />>\ /&lt;&lt;\</td><td>2 blok</td><td>sama, lebih besar, lebih kecil: hasilnya ?1 atau ?0</td></tr>
 <tr><td>/!\</td><td>1 blok</td><td>membalik ?1 dan ?0</td></tr>
-<tr><td>/as:int\ /as:dec\ /as:text\</td><td>1 blok</td><td>mengubah menjadi bilangan bulat (desimal dibulatkan), desimal, atau teks</td></tr>
+<tr><td>/as:int\ /as:dec\ /as:text\</td><td>1 blok</td><td>mengubah menjadi bilangan bulat (desimal dipotong: 3.9 menjadi 3), desimal, atau teks</td></tr>
 <tr><td>/list\</td><td>1 blok, nilai</td><td>membuat daftar</td></tr>
 <tr><td>/at\</td><td>daftar, posisi</td><td>isi pada sebuah posisi (mulai dari 0)</td></tr>
 <tr><td>/len\</td><td>teks atau daftar</td><td>jumlah huruf atau isi</td></tr>
