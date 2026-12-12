@@ -39,6 +39,10 @@
   "out": "43\n4\n7.0\n5 apples\n",
   "code": 0
  },
+ "text": {
+  "out": "12\nHELLO, WORLD\nHello\n?1\n3\na-b-c\n4\n",
+  "code": 0
+ },
  "list": {
   "out": "10\n30\n",
   "code": 0

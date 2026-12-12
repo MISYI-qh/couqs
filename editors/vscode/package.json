@@ -2,7 +2,7 @@
   "name": "couqs",
   "displayName": "couqs",
   "description": "Syntax colors, live error checking and editor settings for the couqs (.cqs) language",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "misyi",
   "repository": { "type": "git", "url": "https://github.com/MISYI-qh/couqs" },
   "engines": { "vscode": "^1.82.0" },

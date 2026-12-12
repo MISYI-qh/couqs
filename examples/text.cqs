@@ -1,0 +1,19 @@
+';' (
+    { "  Hello, World  " } /trim\ /`s<-\
+    { `s } /len\ /print\
+    { } /nl\
+    { `s } /up\ /print\
+    { } /nl\
+    { `s } { 0^ } { 5^ } /part\ /print\
+    { } /nl\
+    { `s } { "World" } /has\ /print\
+    { } /nl\
+    { "a,b,c" } { "," } /split\ /`items<-\
+    { `items } /len\ /print\
+    { } /nl\
+    { `items } { "-" } /join\ /print\
+    { } /nl\
+    { `items } { "d" } /add\ /`more<-\
+    { `more } /len\ /print\
+    { } /nl\
+)

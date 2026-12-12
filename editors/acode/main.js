@@ -10,11 +10,32 @@
   var pluginId = 'com.misyi.couqs';
   var NAME = '`[a-z][a-z0-9_]*';
 
+  // The couqs logo as the file icon of .cqs files. Acode only hands out the
+  // fileIcons API while the main script is loading, so it is taken here.
+  var Q_ICON = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1NjUgNTIwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9ImNvdXFzIj48cGF0aCBmaWxsPSJjdXJyZW50Q29sb3IiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTI2Ny4wLDQ5OS40QzIzNS4xLDQ5Ny4yIDIwMC4yLDQ4OC4yIDE3NC4yLDQ3NS41Qzk4LjYsNDM4LjcgNDYuNCwzNjguNiAzMy41LDI4Ni41QzI5LjcsMjYyLjYgMzAuNiwyMjMuNyAzNS41LDIwMC41QzQ2LjMsMTQ4LjkgNzQuMiwxMDAuMSAxMTIuNCw2NS44QzE1Ny43LDI1LjEgMjExLjcsMy4xIDI3My4wLDAuNEMzNDMuNCwtMi43IDQxMy40LDI0LjggNDYyLjEsNzQuNkM0ODcuMywxMDAuNSA1MDMuMSwxMjQuNyA1MTcuMywxNTkuMEM1MjguMywxODUuNyA1MzQuMCwyMTYuNyA1MzQuMCwyNDkuOUM1MzQuMCwyNzcuNyA1MzAuNCwzMDAuOCA1MjIuMSwzMjUuOUM1MTYuMiwzNDMuOSA1MDUuNSwzNjcuNSA1MDMuNCwzNjcuNUM1MDIuOSwzNjcuNSA0OTAuNiwzNTUuMSA0NzYuMSwzNDAuMEM0NjEuNiwzMjQuOSA0NDQuMSwzMDYuOCA0MzcuMywyOTkuOUw0MjQuOSwyODcuMkw0MjYuNCwyODAuOUM0MzMuNCwyNTAuNCA0MjkuNiwyMTUuOCA0MTYuMCwxODcuM0MzOTkuNywxNTMuMCAzNjkuNSwxMjUuOCAzMzMuOSwxMTMuMkMzMTYuMiwxMDcuMCAzMDYuOCwxMDUuNSAyODMuMCwxMDUuNUMyNjYuMCwxMDUuNSAyNTkuNywxMDUuOSAyNTMuMCwxMDcuM0MyMDEuOSwxMTguMiAxNjIuOSwxNTAuOSAxNDQuMSwxOTguN0MxNDEuMywyMDUuOCAxMzcuNCwyMjEuOCAxMzYuMSwyMzEuM0MxMzMuMSwyNTMuMyAxMzYuNiwyODEuNyAxNDUuMCwzMDIuN0MxNTIuOCwzMjIuMSAxNjIuMywzMzYuNCAxNzcuOSwzNTIuMUMxOTkuMywzNzMuNCAyMjMuMiwzODYuNCAyNTMuMCwzOTIuN0MyNjIuMiwzOTQuNiAyOTQuMiwzOTUuMyAzMDUuMCwzOTMuN0wzMTAuNSwzOTIuOUwzMzIuMCw0MTUuMkMzNDMuNyw0MjcuNSAzNjEuNyw0NDYuMCAzNzEuOCw0NTYuNEwzOTAuMiw0NzUuM0wzODYuNyw0NzcuMkMzNzYuMyw0ODIuNSAzNTAuMyw0OTEuMSAzMzUuNyw0OTQuMEMzMTUuMCw0OTguMiAyODQuNCw1MDAuNiAyNjcuMCw0OTkuNFpNNDQxLjIsNDgzLjVDNDMzLjIsNDc1LjIgNDIxLjYsNDYzLjMgNDE1LjUsNDU3LjBDNDA5LjQsNDUwLjcgMzk3LjcsNDM4LjUgMzg5LjUsNDMwLjBDMzgxLjIsNDIxLjUgMzY0LjgsNDA0LjQgMzUzLjAsMzkyLjBDMzQxLjIsMzc5LjYgMzIzLjIsMzYxLjAgMzEzLjAsMzUwLjdDMzAyLjgsMzQwLjMgMjk0LjQsMzMxLjMgMjk0LjIsMzMwLjZDMjk0LjAsMzI5LjkgMjk1LjYsMzI3LjggMjk3LjcsMzI2LjBDMzAxLjAsMzIzLjIgMzE1LjAsMzA5LjggMzUzLjMsMjczLjBMMzYxLjEsMjY1LjVMMzczLjMsMjc4LjBDMzc5LjksMjg0LjkgMzkxLjksMjk3LjIgNDAwLjAsMzA1LjVDNDA4LjAsMzEzLjggNDE5LjcsMzI1LjkgNDI2LjAsMzMyLjVDNDMyLjMsMzM5LjEgNDQyLjYsMzQ5LjkgNDQ5LjAsMzU2LjVDNDU1LjQsMzYzLjEgNDcwLjcsMzc5LjEgNDgzLjAsMzkyLjBDNTA5LjksNDIwLjIgNTI2LjMsNDM3LjIgNTMwLjgsNDQxLjNMNTM0LjAsNDQ0LjNMNTM0LjAsNDcxLjJMNTM0LjAsNDk4LjBMNTIwLjgsNDk4LjFDNTEzLjUsNDk4LjEgNDk1LjksNDk4LjMgNDgxLjcsNDk4LjNMNDU1LjksNDk4LjVMNDQxLjIsNDgzLjVaIi8+PC9zdmc+';
+  var fileIcons = null;
+  try { fileIcons = acode.require('fileIcons'); } catch (e) { fileIcons = null; }
+  var iconHandle = null;
+
+  function registerFileIcon() {
+    if (!fileIcons || typeof fileIcons.register !== 'function') return;
+    try {
+      iconHandle = fileIcons.register({
+        id: 'couqs',
+        name: 'couqs',
+        icons: { couqs: { src: Q_ICON, monochrome: true } },
+        fileExtensions: { cqs: 'couqs' }
+      });
+    } catch (e) {
+      console.error('couqs file icon: ' + (e && e.message ? e.message : e));
+    }
+  }
+
   // ------------------------------------------------------------------
   // CodeMirror 6 (Acode 1.13+)
   // ------------------------------------------------------------------
   var CONTROL = /^(if|loop|drop|out)$/;
-  var BUILTIN = /^(print|nl|read|list|at|as:int|as:dec|as:text)$/;
+  var BUILTIN = /^(print|nl|read|list|at|as:int|as:dec|as:text|len|part|has|up|low|trim|split|join|add)$/;
   var OPERATOR = /^(\+|-|\*|%|=|>>|<<|!)$/;
 
   function classifyCommand(text) {
@@ -121,7 +142,7 @@
               { token: [open, 'variable', 'keyword.operator', open], regex: '(/)(' + NAME + ')(<-)(\\\\)' },
               { token: [open, 'entity.name.function', open], regex: '(/)(' + NAME + ')(\\\\)' },
               { token: [open, 'keyword.control', open], regex: '(/)(if|loop|drop|out)(\\\\)' },
-              { token: [open, 'support.function', open], regex: '(/)(print|nl|read|list|at|as:int|as:dec|as:text)(\\\\)' },
+              { token: [open, 'support.function', open], regex: '(/)(print|nl|read|list|at|as:int|as:dec|as:text|len|part|has|up|low|trim|split|join|add)(\\\\)' },
               { token: [open, 'keyword.operator', open], regex: '(/)(\\+|-|\\*|%|=|>>|<<|!)(\\\\)' },
               { token: 'invalid', regex: '/[^\\s\\\\]*\\\\' },
               { token: 'constant.numeric', regex: '-?\\d+\\.\\d+\\^\\^' },
@@ -180,6 +201,7 @@
 
   class CouqsPlugin {
     async init() {
+      registerFileIcon();
       var editorLanguages = requireOrNull('editorLanguages');
       if (editorLanguages && typeof editorLanguages.register === 'function') {
         // Acode 1.13+ (CodeMirror 6)
@@ -196,6 +218,7 @@
     }
 
     async destroy() {
+      if (iconHandle) { try { iconHandle.dispose(); } catch (e) {} iconHandle = null; }
       if (this.mode === 'cm') {
         var editorLanguages = requireOrNull('editorLanguages');
         if (editorLanguages) editorLanguages.unregister('couqs');

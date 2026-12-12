@@ -72,7 +72,7 @@ struct Checker {
     fn_out: Option<Ty>,
 }
 
-const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x def:`name out as:int as:dec as:text";
+const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x def:`name out as:int as:dec as:text len part has up low trim split join add";
 
 pub fn check(items: &[Item]) -> Vec<CqsError> {
     let mut c = Checker {
@@ -254,10 +254,34 @@ impl Checker {
         }
     }
 
+
+    fn want(&mut self, p: &Pend, ctx: &str, want: &Ty) -> bool {
+        match self.one_ty(p, ctx) {
+            Some(t) => {
+                if t == *want {
+                    true
+                } else {
+                    let sp = p.span();
+                    self.errs.push(mk(
+                        "E032",
+                        &sp,
+                        &format!("{} was given {} but needs {}", ctx, t.name(), want.name()),
+                        "couqs never mixes types, so every block must have exactly the type the command needs",
+                        &format!("a value of {}", want.name()),
+                        "give the command the type it needs (use /as:text\\ or /as:int\\ to convert)",
+                    ));
+                    false
+                }
+            }
+            None => false,
+        }
+    }
+
     fn fallback(&self, name: &str, span: &Span) -> Vec<Pend> {
         let produces = matches!(
             name,
             "read" | "+" | "-" | "*" | "%" | "=" | ">>" | "<<" | "!" | "list" | "at" | "as:int" | "as:dec" | "as:text"
+                | "len" | "part" | "has" | "up" | "low" | "trim" | "split" | "join" | "add"
         ) || (name.starts_with('`') && !name.ends_with("<-"));
         if produces {
             vec![Pend::Val(None, span.clone())]
@@ -277,7 +301,8 @@ impl Checker {
         let builtin = matches!(
             name,
             "print" | "nl" | "read" | "+" | "-" | "*" | "%" | "=" | ">>" | "<<" | "!" | "list" | "at"
-                | "drop" | "if" | "loop" | "out" | "as:int" | "as:dec" | "as:text"
+                | "drop" | "if" | "loop" | "out" | "as:int" | "as:dec" | "as:text" | "len" | "part" | "has"
+                | "up" | "low" | "trim" | "split" | "join" | "add"
         );
 
         if !(builtin || is_def || is_store || is_repeat || is_each || (is_call && self.funcs.contains_key(name))) {
@@ -317,7 +342,9 @@ impl Checker {
             self.funcs.get(name).map(|f| f.params.len())
         } else {
             Some(match name {
-                "print" | "nl" | "!" | "list" | "drop" | "if" | "as:int" | "as:dec" | "as:text" => 1,
+                "print" | "nl" | "!" | "list" | "drop" | "if" | "as:int" | "as:dec" | "as:text" | "len" | "up" | "low"
+                | "trim" => 1,
+                "part" => 3,
                 _ => 2,
             })
         };
@@ -747,6 +774,116 @@ impl Checker {
                     }
                 }
                 vec![Pend::Val(Some(target), span.clone())]
+            }
+            "len" => {
+                let a = self.one_ty(&pend[0], "/len\\");
+                if let Some(t) = &a {
+                    if !matches!(t, Ty::Text | Ty::List(_)) {
+                        let sp = pend[0].span();
+                        self.errs.push(mk(
+                            "E032",
+                            &sp,
+                            &format!("/len\\ was given {}", t.name()),
+                            "/len\\ measures a text or a list",
+                            "a text or a list",
+                            "give /len\\ a text or a list",
+                        ));
+                    }
+                }
+                vec![Pend::Val(Some(Ty::Int), span.clone())]
+            }
+            "part" => {
+                let a = self.one_ty(&pend[0], "/part\\");
+                let _ = self.want(&pend[1], "/part\\", &Ty::Int);
+                let _ = self.want(&pend[2], "/part\\", &Ty::Int);
+                match a {
+                    Some(t) => {
+                        if matches!(t, Ty::Text | Ty::List(_)) {
+                            vec![Pend::Val(Some(t), span.clone())]
+                        } else {
+                            let sp = pend[0].span();
+                            self.errs.push(mk(
+                                "E032",
+                                &sp,
+                                &format!("/part\\ was given {}", t.name()),
+                                "/part\\ takes a part of a text or of a list",
+                                "a text or a list first, then the start and the count",
+                                "write { text } { start } { count } /part\\",
+                            ));
+                            vec![Pend::Val(None, span.clone())]
+                        }
+                    }
+                    None => vec![Pend::Val(None, span.clone())],
+                }
+            }
+            "has" => {
+                let _ = self.want(&pend[0], "/has\\", &Ty::Text);
+                let _ = self.want(&pend[1], "/has\\", &Ty::Text);
+                vec![Pend::Val(Some(Ty::Bool), span.clone())]
+            }
+            "up" | "low" | "trim" => {
+                let _ = self.want(&pend[0], name, &Ty::Text);
+                vec![Pend::Val(Some(Ty::Text), span.clone())]
+            }
+            "split" => {
+                let _ = self.want(&pend[0], "/split\\", &Ty::Text);
+                let _ = self.want(&pend[1], "/split\\", &Ty::Text);
+                vec![Pend::Val(Some(Ty::List(Box::new(Ty::Text))), span.clone())]
+            }
+            "join" => {
+                let a = self.one_ty(&pend[0], "/join\\");
+                match &a {
+                    Some(Ty::List(inner)) if **inner == Ty::Text => {}
+                    Some(t) => {
+                        let sp = pend[0].span();
+                        self.errs.push(mk(
+                            "E032",
+                            &sp,
+                            &format!("/join\\ was given {}", t.name()),
+                            "/join\\ glues a list of texts into one text",
+                            "a list of texts",
+                            "give /join\\ a list of texts, for example from /split\\",
+                        ));
+                    }
+                    None => {}
+                }
+                let _ = self.want(&pend[1], "/join\\", &Ty::Text);
+                vec![Pend::Val(Some(Ty::Text), span.clone())]
+            }
+            "add" => {
+                let a = self.one_ty(&pend[0], "/add\\");
+                let b = self.one_ty(&pend[1], "/add\\");
+                match a {
+                    Some(Ty::List(inner)) => {
+                        if let Some(t) = &b {
+                            if *inner != *t {
+                                let sp = pend[1].span();
+                                self.errs.push(mk(
+                                    "E033",
+                                    &sp,
+                                    &format!("{} cannot be added to {}", t.name(), Ty::List(inner.clone()).name()),
+                                    "every value in a list has the same type",
+                                    &format!("a value of {}", inner.name()),
+                                    "add a value of the list's type",
+                                ));
+                            }
+                        }
+                        vec![Pend::Val(Some(Ty::List(inner)), span.clone())]
+                    }
+                    Some(t) => {
+                        let sp = pend[0].span();
+                        self.errs.push(mk(
+                            "E035",
+                            &sp,
+                            &format!("/add\\ was given {}", t.name()),
+                            "the first block of /add\\ must be a list",
+                            "a list",
+                            "build a list first with /list\\",
+                        ));
+                        vec![Pend::Val(None, span.clone())]
+                    }
+                    None => vec![Pend::Val(None, span.clone())],
+                }
             }
             "!" => {
                 let a = self.one_ty(&pend[0], "/!\\");

@@ -117,3 +117,16 @@ fn a_boolean_cannot_become_a_number() {
 fn a_list_cannot_be_converted() {
     has("';' (\n    { 1^ 2^ } /list\\ /as:text\\ /print\\\n)\n", "E057");
 }
+
+#[test]
+fn text_and_list_operations_work() {
+    clean(include_str!("../examples/text.cqs"));
+}
+
+#[test]
+fn text_operations_check_their_types() {
+    has("';' (\n    { 5^ } /len\\ /print\\\n)\n", "E032");
+    has("';' (\n    { \"a\" } { \"b\" } { 1^ } /part\\ /print\\\n)\n", "E032");
+    has("';' (\n    { \"a\" } { 1^ } /has\\ /print\\\n)\n", "E032");
+    has("';' (\n    { 1^ 2^ } /list\\ { \"x\" } /add\\ /print\\\n)\n", "E033");
+}

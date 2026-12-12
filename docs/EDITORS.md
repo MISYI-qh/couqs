@@ -8,7 +8,7 @@ Install `couqs-vscode.vsix` from the GitHub release: Extensions > ... > Install 
 
 ## Acode (Android)
 
-Install `couqs-acode.zip` from the release as a plugin zip. It gives colors for `.cqs` files. (Live errors are not available in Acode; use `chyls file.cqs` in Termux.)
+Install `couqs-acode.zip` from the release as a plugin zip. It gives colors for `.cqs` files and the couqs logo as their file icon (Acode Settings, Icon theme, `couqs`). Live errors are not available in Acode; use `chyls file.cqs` in Termux.
 
 ## Sublime Text, TextMate, other editors that read TextMate grammars
 
@@ -64,3 +64,9 @@ Colors: add the grammar from `editors/tree-sitter-couqs` under `[[grammar]]`.
 Point it at the command `chyls-lsp` (stdio) for files ending in `.cqs`.
 
 > Tested here: the TextMate grammar (with the real vscode-textmate engine), the Acode mode (with the real Ace engine), the Tree-sitter grammar (generate + parse) and the language server (a scripted LSP session). The editor configs above are not tested in the editors themselves.
+
+## File icon in Neovim (nvim-web-devicons)
+
+```lua
+require('nvim-web-devicons').set_icon({ cqs = { icon = 'Q', color = '#d0351a', name = 'Couqs' } })
+```

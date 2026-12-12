@@ -40,7 +40,7 @@
 <nav class="toc" aria-label="contents"><ol>
 <li><a href="#first">Your first program</a></li><li><a href="#data">Data, then command</a></li><li><a href="#values">Values</a></li>
 <li><a href="#names">Names</a></li><li><a href="#math">Math and comparing</a></li><li><a href="#convert">Changing types</a></li><li><a href="#if">Deciding</a></li>
-<li><a href="#loop">Repeating</a></li><li><a href="#repeat">Counting</a></li><li><a href="#lists">Lists</a></li><li><a href="#functions">Functions</a></li>
+<li><a href="#loop">Repeating</a></li><li><a href="#repeat">Counting</a></li><li><a href="#text">Text</a></li><li><a href="#lists">Lists</a></li><li><a href="#functions">Functions</a></li>
 <li><a href="#io">Input and output</a></li><li><a href="#format">Comments and layout</a></li><li><a href="#errors">Errors</a></li><li><a href="#reference">Reference</a></li></ol></nav>
 
 <h2 id="first">Your first program</h2>
@@ -125,6 +125,22 @@ again? </code></pre></div>
 60</code></pre></div>
 <p><code>{ 3^ } /repeat:`i\ ( ... )</code> runs the body that many times, and <code>`i</code> holds the round number, starting at 0. <code>{ `nums } /each:`x\ ( ... )</code> runs the body once per item, and <code>`x</code> holds the item. A loop name exists only inside its body, can only be read, and does not lock the name. It cannot hide a name that already exists, so nested loops need different names.</p>
 
+<h2 id="text">Working with text</h2>
+<div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;  Hello, World  &quot;</span> <span class="p">}</span> <span class="c">/trim\</span> <span class="f">/`s&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`s</span> <span class="p">}</span> <span class="c">/len\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="v">`s</span> <span class="p">}</span> <span class="c">/up\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="v">`s</span> <span class="p">}</span> <span class="p">{</span> <span class="n">0^</span> <span class="p">}</span> <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="c">/part\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="v">`s</span> <span class="p">}</span> <span class="p">{</span> <span class="s">&quot;World&quot;</span> <span class="p">}</span> <span class="c">/has\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;a,b,c&quot;</span> <span class="p">}</span> <span class="p">{</span> <span class="s">&quot;,&quot;</span> <span class="p">}</span> <span class="c">/split\</span> <span class="f">/`items&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`items</span> <span class="p">}</span> <span class="c">/len\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="v">`items</span> <span class="p">}</span> <span class="p">{</span> <span class="s">&quot;-&quot;</span> <span class="p">}</span> <span class="c">/join\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="v">`items</span> <span class="p">}</span> <span class="p">{</span> <span class="s">&quot;d&quot;</span> <span class="p">}</span> <span class="c">/add\</span> <span class="f">/`more&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`more</span> <span class="p">}</span> <span class="c">/len\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>12
+HELLO, WORLD
+Hello
+?1
+3
+a-b-c
+4</code></pre></div>
+<ul>
+<li><code>/len\</code> counts the characters of a text, or the items of a list. <code>{ text } { start } { count } /part\</code> takes a part. Positions start at 0 and the part must stay inside, otherwise the program stops with an error.</li>
+<li><code>/has\</code> tells whether a text contains another one (<code>?1</code> or <code>?0</code>). <code>/up\</code>, <code>/low\</code> and <code>/trim\</code> change the letter case or remove the spaces around a text.</li>
+<li><code>{ text } { separator } /split\</code> cuts a text into a list of texts. <code>{ list } { separator } /join\</code> glues a list of texts back into one text.</li>
+<li>Lists never change, so <code>{ list } { value } /add\</code> gives a new list with the value at the end. <code>/len\</code> and <code>/part\</code> work on lists too.</li>
+</ul>
+
 <h2 id="lists">Lists</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">10^</span> <span class="n">20^</span> <span class="n">30^</span> <span class="p">}</span> <span class="c">/list\</span> <span class="f">/`nums&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`nums</span> <span class="p">}</span> <span class="p">{</span> <span class="n">0^</span> <span class="p">}</span> <span class="c">/at\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="v">`nums</span> <span class="p">}</span> <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="c">/at\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
 <div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>10
@@ -176,6 +192,13 @@ again? </code></pre></div>
 <tr><td>/as:int\ /as:dec\ /as:text\</td><td>1 block</td><td>converts to a whole number (decimals round), a decimal or a text</td></tr>
 <tr><td>/list\</td><td>1 block, values</td><td>makes a list</td></tr>
 <tr><td>/at\</td><td>list, position</td><td>item at a position (from 0)</td></tr>
+<tr><td>/len\</td><td>text or list</td><td>number of characters or items</td></tr>
+<tr><td>/part\</td><td>text or list, start, count</td><td>a part of it (positions from 0)</td></tr>
+<tr><td>/has\</td><td>text, text</td><td>?1 if the first contains the second</td></tr>
+<tr><td>/up\ /low\ /trim\</td><td>1 text</td><td>upper case, lower case, spaces around removed</td></tr>
+<tr><td>/split\</td><td>text, separator</td><td>a list of texts</td></tr>
+<tr><td>/join\</td><td>list of texts, separator</td><td>one text</td></tr>
+<tr><td>/add\</td><td>list, value</td><td>a new list with the value at the end</td></tr>
 <tr><td>/`name&lt;-\</td><td>1 block</td><td>stores a value under a new name</td></tr>
 <tr><td>/drop\</td><td>a name</td><td>removes a name (top level only)</td></tr>
 <tr><td>/if\ ( ... )</td><td>1 block, ?1 or ?0</td><td>runs the body when true</td></tr>

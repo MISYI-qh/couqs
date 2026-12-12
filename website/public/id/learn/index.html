@@ -40,7 +40,7 @@
 <nav class="toc" aria-label="daftar isi"><ol>
 <li><a href="#first">Program pertama</a></li><li><a href="#data">Data, lalu perintah</a></li><li><a href="#values">Nilai</a></li>
 <li><a href="#names">Nama</a></li><li><a href="#math">Hitung dan banding</a></li><li><a href="#convert">Mengubah tipe</a></li><li><a href="#if">Memutuskan</a></li>
-<li><a href="#loop">Mengulang</a></li><li><a href="#repeat">Menghitung</a></li><li><a href="#lists">Daftar</a></li><li><a href="#functions">Fungsi</a></li>
+<li><a href="#loop">Mengulang</a></li><li><a href="#repeat">Menghitung</a></li><li><a href="#text">Teks</a></li><li><a href="#lists">Daftar</a></li><li><a href="#functions">Fungsi</a></li>
 <li><a href="#io">Masukan dan keluaran</a></li><li><a href="#format">Komentar dan tata letak</a></li><li><a href="#errors">Error</a></li><li><a href="#reference">Referensi</a></li></ol></nav>
 
 <h2 id="first">Program pertama</h2>
@@ -125,6 +125,22 @@ again? </code></pre></div>
 60</code></pre></div>
 <p><code>{ 3^ } /repeat:`i\ ( ... )</code> menjalankan isinya sebanyak itu, dan <code>`i</code> berisi nomor putaran, mulai dari 0. <code>{ `nums } /each:`x\ ( ... )</code> menjalankan isinya sekali untuk tiap isi daftar, dan <code>`x</code> berisi isi itu. Nama loop hanya ada di dalam isi loop, hanya bisa dibaca, dan tidak mengunci nama. Nama itu tidak boleh menutupi nama yang sudah ada, jadi loop bersarang harus memakai nama berbeda.</p>
 
+<h2 id="text">Bekerja dengan teks</h2>
+<div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;  Hello, World  &quot;</span> <span class="p">}</span> <span class="c">/trim\</span> <span class="f">/`s&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`s</span> <span class="p">}</span> <span class="c">/len\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="v">`s</span> <span class="p">}</span> <span class="c">/up\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="v">`s</span> <span class="p">}</span> <span class="p">{</span> <span class="n">0^</span> <span class="p">}</span> <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="c">/part\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="v">`s</span> <span class="p">}</span> <span class="p">{</span> <span class="s">&quot;World&quot;</span> <span class="p">}</span> <span class="c">/has\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;a,b,c&quot;</span> <span class="p">}</span> <span class="p">{</span> <span class="s">&quot;,&quot;</span> <span class="p">}</span> <span class="c">/split\</span> <span class="f">/`items&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`items</span> <span class="p">}</span> <span class="c">/len\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="v">`items</span> <span class="p">}</span> <span class="p">{</span> <span class="s">&quot;-&quot;</span> <span class="p">}</span> <span class="c">/join\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="v">`items</span> <span class="p">}</span> <span class="p">{</span> <span class="s">&quot;d&quot;</span> <span class="p">}</span> <span class="c">/add\</span> <span class="f">/`more&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`more</span> <span class="p">}</span> <span class="c">/len\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>12
+HELLO, WORLD
+Hello
+?1
+3
+a-b-c
+4</code></pre></div>
+<ul>
+<li><code>/len\</code> menghitung jumlah huruf sebuah teks, atau jumlah isi sebuah daftar. <code>{ teks } { mulai } { jumlah } /part\</code> mengambil sebagian. Posisi mulai dari 0 dan bagiannya harus tetap di dalam, kalau tidak program berhenti dengan error.</li>
+<li><code>/has\</code> memberi tahu apakah sebuah teks memuat teks lain (<code>?1</code> atau <code>?0</code>). <code>/up\</code>, <code>/low\</code>, dan <code>/trim\</code> mengubah huruf jadi besar, kecil, atau membuang spasi di sekitar teks.</li>
+<li><code>{ teks } { pemisah } /split\</code> memotong teks menjadi daftar teks. <code>{ daftar } { pemisah } /join\</code> menggabungkan daftar teks kembali menjadi satu teks.</li>
+<li>Daftar tidak pernah berubah, jadi <code>{ daftar } { nilai } /add\</code> menghasilkan daftar baru dengan nilai itu di akhir. <code>/len\</code> dan <code>/part\</code> juga bekerja pada daftar.</li>
+</ul>
+
 <h2 id="lists">Daftar</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">10^</span> <span class="n">20^</span> <span class="n">30^</span> <span class="p">}</span> <span class="c">/list\</span> <span class="f">/`nums&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`nums</span> <span class="p">}</span> <span class="p">{</span> <span class="n">0^</span> <span class="p">}</span> <span class="c">/at\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="v">`nums</span> <span class="p">}</span> <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="c">/at\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
 <div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>10
@@ -176,6 +192,13 @@ again? </code></pre></div>
 <tr><td>/as:int\ /as:dec\ /as:text\</td><td>1 blok</td><td>mengubah menjadi bilangan bulat (desimal dibulatkan), desimal, atau teks</td></tr>
 <tr><td>/list\</td><td>1 blok, nilai</td><td>membuat daftar</td></tr>
 <tr><td>/at\</td><td>daftar, posisi</td><td>isi pada sebuah posisi (mulai dari 0)</td></tr>
+<tr><td>/len\</td><td>teks atau daftar</td><td>jumlah huruf atau isi</td></tr>
+<tr><td>/part\</td><td>teks atau daftar, mulai, jumlah</td><td>sebagiannya (posisi mulai dari 0)</td></tr>
+<tr><td>/has\</td><td>teks, teks</td><td>?1 kalau yang pertama memuat yang kedua</td></tr>
+<tr><td>/up\ /low\ /trim\</td><td>1 teks</td><td>huruf besar, huruf kecil, spasi di sekitar dibuang</td></tr>
+<tr><td>/split\</td><td>teks, pemisah</td><td>daftar teks</td></tr>
+<tr><td>/join\</td><td>daftar teks, pemisah</td><td>satu teks</td></tr>
+<tr><td>/add\</td><td>daftar, nilai</td><td>daftar baru dengan nilai itu di akhir</td></tr>
 <tr><td>/`name&lt;-\</td><td>1 blok</td><td>menyimpan nilai dengan nama baru</td></tr>
 <tr><td>/drop\</td><td>sebuah nama</td><td>menghapus nama (hanya di tingkat atas)</td></tr>
 <tr><td>/if\ ( ... )</td><td>1 blok, ?1 atau ?0</td><td>menjalankan isinya kalau benar</td></tr>

@@ -81,6 +81,7 @@ SAMPLES = {
 """},
     "repeat": {"kind": "run", "code": open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "examples", "repeat.cqs")).read()},
     "convert": {"kind": "run", "code": open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "examples", "convert.cqs")).read()},
+    "text": {"kind": "run", "code": open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "examples", "text.cqs")).read()},
     "list": {"kind": "run", "code": r"""
 ';' (
     { 10^ 20^ 30^ } /list\ /`nums<-\
@@ -142,7 +143,7 @@ SAMPLES = {
 EN_HOME = r"""
 <section class="hero"><div class="wrap cols">
   <div>
-    <p class="tag">couqs.cqs · v0.2</p>
+    <p class="tag">couqs.cqs · v0.3</p>
     <h1>Small syntax.<br><span class="red">No guessing.</span></h1>
     <p class="lead">couqs is a programming language built on Rust. The syntax is short and the rules are strict: if something does not fit, it does not run, and the error tells you why.</p>
     @@cmd:install_unix@@
@@ -164,7 +165,7 @@ EN_HOME = r"""
     <li><b>Light, frugal</b><span>Values never change and names never repeat, so a compiler can know how long every value lives. No garbage collector is needed.</span></li>
     <li><b>Short</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. One shape, no ceremony.</span></li>
   </ul>
-  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.2 is an interpreter, and the native compiler that gets there is not built yet.</p>
+  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.3 is an interpreter, and the native compiler that gets there is not built yet.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -210,7 +211,7 @@ EN_HOME = r"""
   <div>
     <p class="tag">/status\</p>
     <h2>Honest about 0.1.</h2>
-    <p>couqs 0.2 is an interpreter written in Rust. It is small on purpose, and complete enough to learn the language, write real programs and break the rules to see the errors.</p>
+    <p>couqs 0.3 is an interpreter written in Rust. It is small on purpose, and complete enough to learn the language, write real programs and break the rules to see the errors.</p>
     <p>A native compiler is planned, not built yet. We would rather say so than promise speed we do not have.</p>
     <p><a href="@@u:about@@">About couqs</a> · <a href="@@u:learn@@">Learn the language</a></p>
   </div>
@@ -263,7 +264,7 @@ EN_INSTALL = r"""
 <div class="tablewrap"><table>
 <tr><th>Editor</th><th>What you get</th><th>How</th></tr>
 <tr><td>VS Code</td><td>Colors, logo icon, 4-space settings, live errors</td><td>Install <code>couqs-vscode.vsix</code> from the release (Extensions, Install from VSIX)</td></tr>
-<tr><td>Acode</td><td>Colors</td><td>Install <code>couqs-acode.zip</code> as a plugin zip</td></tr>
+<tr><td>Acode</td><td>Colors and the couqs logo as the <code>.cqs</code> file icon</td><td>Install <code>couqs-acode.zip</code> as a plugin zip, then pick Icon theme: couqs in the settings</td></tr>
 <tr><td>Sublime Text, TextMate</td><td>Colors</td><td>Use <code>couqs.tmLanguage.json</code> from the release</td></tr>
 <tr><td>Neovim, Helix, Emacs, Zed, Kate</td><td>Colors and live errors</td><td>Point the editor at the command <code>chyls-lsp</code>. Settings for each editor are in <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/EDITORS.md">docs/EDITORS.md</a></td></tr>
 </table></div>
@@ -281,7 +282,7 @@ EN_LEARN = r"""
 <nav class="toc" aria-label="contents"><ol>
 <li><a href="#first">Your first program</a></li><li><a href="#data">Data, then command</a></li><li><a href="#values">Values</a></li>
 <li><a href="#names">Names</a></li><li><a href="#math">Math and comparing</a></li><li><a href="#convert">Changing types</a></li><li><a href="#if">Deciding</a></li>
-<li><a href="#loop">Repeating</a></li><li><a href="#repeat">Counting</a></li><li><a href="#lists">Lists</a></li><li><a href="#functions">Functions</a></li>
+<li><a href="#loop">Repeating</a></li><li><a href="#repeat">Counting</a></li><li><a href="#text">Text</a></li><li><a href="#lists">Lists</a></li><li><a href="#functions">Functions</a></li>
 <li><a href="#io">Input and output</a></li><li><a href="#format">Comments and layout</a></li><li><a href="#errors">Errors</a></li><li><a href="#reference">Reference</a></li></ol></nav>
 
 <h2 id="first">Your first program</h2>
@@ -351,6 +352,16 @@ EN_LEARN = r"""
 @@out:repeat@@
 <p><code>{ 3^ } /repeat:`i\ ( ... )</code> runs the body that many times, and <code>`i</code> holds the round number, starting at 0. <code>{ `nums } /each:`x\ ( ... )</code> runs the body once per item, and <code>`x</code> holds the item. A loop name exists only inside its body, can only be read, and does not lock the name. It cannot hide a name that already exists, so nested loops need different names.</p>
 
+<h2 id="text">Working with text</h2>
+@@code:text@@
+@@out:text@@
+<ul>
+<li><code>/len\</code> counts the characters of a text, or the items of a list. <code>{ text } { start } { count } /part\</code> takes a part. Positions start at 0 and the part must stay inside, otherwise the program stops with an error.</li>
+<li><code>/has\</code> tells whether a text contains another one (<code>?1</code> or <code>?0</code>). <code>/up\</code>, <code>/low\</code> and <code>/trim\</code> change the letter case or remove the spaces around a text.</li>
+<li><code>{ text } { separator } /split\</code> cuts a text into a list of texts. <code>{ list } { separator } /join\</code> glues a list of texts back into one text.</li>
+<li>Lists never change, so <code>{ list } { value } /add\</code> gives a new list with the value at the end. <code>/len\</code> and <code>/part\</code> work on lists too.</li>
+</ul>
+
 <h2 id="lists">Lists</h2>
 @@code:list@@
 @@out:list@@
@@ -392,6 +403,13 @@ EN_LEARN = r"""
 <tr><td>/as:int\ /as:dec\ /as:text\</td><td>1 block</td><td>converts to a whole number (decimals round), a decimal or a text</td></tr>
 <tr><td>/list\</td><td>1 block, values</td><td>makes a list</td></tr>
 <tr><td>/at\</td><td>list, position</td><td>item at a position (from 0)</td></tr>
+<tr><td>/len\</td><td>text or list</td><td>number of characters or items</td></tr>
+<tr><td>/part\</td><td>text or list, start, count</td><td>a part of it (positions from 0)</td></tr>
+<tr><td>/has\</td><td>text, text</td><td>?1 if the first contains the second</td></tr>
+<tr><td>/up\ /low\ /trim\</td><td>1 text</td><td>upper case, lower case, spaces around removed</td></tr>
+<tr><td>/split\</td><td>text, separator</td><td>a list of texts</td></tr>
+<tr><td>/join\</td><td>list of texts, separator</td><td>one text</td></tr>
+<tr><td>/add\</td><td>list, value</td><td>a new list with the value at the end</td></tr>
 <tr><td>/`name&lt;-\</td><td>1 block</td><td>stores a value under a new name</td></tr>
 <tr><td>/drop\</td><td>a name</td><td>removes a name (top level only)</td></tr>
 <tr><td>/if\ ( ... )</td><td>1 block, ?1 or ?0</td><td>runs the body when true</td></tr>
@@ -409,7 +427,7 @@ EN_ABOUT = r"""
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/about\</p>
 <h1>About couqs.</h1>
-<p><span class="stamp">born 8 December 2026</span><span class="stamp">v0.2</span><span class="stamp">built on Rust</span></p>
+<p><span class="stamp">born 8 December 2026</span><span class="stamp">v0.3</span><span class="stamp">built on Rust</span></p>
 <p class="lead">couqs was born on 8 December 2026, from one idea: a language whose syntax is short, but which insists.</p>
 
 <h2>Why</h2>
@@ -425,7 +443,7 @@ EN_ABOUT = r"""
 </ul>
 
 <h2>What it is not, yet</h2>
-<p>couqs is not as fast as Rust, C or C++ today. Version 0.2 is an interpreter. The strict rules make a native compiler possible, and that is the direction, but it is not built. The plan is on the <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
+<p>couqs is not as fast as Rust, C or C++ today. Version 0.3 is an interpreter. The strict rules make a native compiler possible, and that is the direction, but it is not built. The plan is on the <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
 
 <h2>Open source</h2>
 <p>The code is on GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Bugs, questions and ideas go in <a href="https://github.com/MISYI-qh/couqs/issues">Issues</a>.</p>
@@ -514,7 +532,7 @@ EN_LLMS = """# couqs
 
 > couqs (files end in .cqs) is a strict programming language with a small syntax, built on Rust. Born 8 December 2026. Made by Misyi (https://misyi.my.id), founded by Faqih Musyaffa. Copyright 2026 Faqih Musyaffa, Apache License 2.0.
 
-couqs 0.2 is an interpreter. Every command takes data first, then the command: `{ 5^ } { 3^ } /+\\ /print\\`. Indentation is exactly 4 spaces. Types never mix. A name can be created once. Errors say where, what, why, what is missing and how to fix it.
+couqs 0.3 is an interpreter. Every command takes data first, then the command: `{ 5^ } { 3^ } /+\\ /print\\`. Indentation is exactly 4 spaces. Types never mix. A name can be created once. Errors say where, what, why, what is missing and how to fix it.
 
 - [Install](https://www.couqs.my.id/install/): install scripts, downloads, editor plugins
 - [Learn](https://www.couqs.my.id/learn/): how to use the language, with a command reference
@@ -530,7 +548,7 @@ couqs 0.2 is an interpreter. Every command takes data first, then the command: `
 ID_HOME = r"""
 <section class="hero"><div class="wrap cols">
   <div>
-    <p class="tag">couqs.cqs · v0.2</p>
+    <p class="tag">couqs.cqs · v0.3</p>
     <h1>Sintaks kecil.<br><span class="red">Tanpa menebak.</span></h1>
     <p class="lead">couqs adalah bahasa pemrograman yang dibangun di atas Rust. Sintaksnya pendek dan aturannya ketat: kalau tidak cocok, tidak jalan, dan error-nya memberi tahu kenapa.</p>
     @@cmd:install_unix@@
@@ -552,7 +570,7 @@ ID_HOME = r"""
     <li><b>Ringan, hemat</b><span>Nilai tidak berubah dan nama tidak berulang, jadi kompiler bisa tahu berapa lama setiap nilai hidup. Tidak perlu garbage collector.</span></li>
     <li><b>Singkat</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. Satu bentuk, tanpa basa-basi.</span></li>
   </ul>
-  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.2 adalah penerjemah (interpreter), dan kompiler native yang membawanya ke sana belum dibuat.</p>
+  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.3 adalah penerjemah (interpreter), dan kompiler native yang membawanya ke sana belum dibuat.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -598,7 +616,7 @@ ID_HOME = r"""
   <div>
     <p class="tag">/status\</p>
     <h2>Jujur soal 0.1.</h2>
-    <p>couqs 0.2 adalah penerjemah (interpreter) yang ditulis dengan Rust. Sengaja kecil, dan cukup lengkap untuk belajar bahasanya, menulis program sungguhan, dan melanggar aturan untuk melihat error-nya.</p>
+    <p>couqs 0.3 adalah penerjemah (interpreter) yang ditulis dengan Rust. Sengaja kecil, dan cukup lengkap untuk belajar bahasanya, menulis program sungguhan, dan melanggar aturan untuk melihat error-nya.</p>
     <p>Kompiler native direncanakan, belum dibuat. Lebih baik kami bilang begitu daripada menjanjikan kecepatan yang belum ada.</p>
     <p><a href="@@u:about@@">Tentang couqs</a> · <a href="@@u:learn@@">Belajar bahasanya</a></p>
   </div>
@@ -651,7 +669,7 @@ ID_INSTALL = r"""
 <div class="tablewrap"><table>
 <tr><th>Editor</th><th>Yang didapat</th><th>Caranya</th></tr>
 <tr><td>VS Code</td><td>Warna, ikon logo, pengaturan 4 spasi, error langsung</td><td>Pasang <code>couqs-vscode.vsix</code> dari rilis (Extensions, Install from VSIX)</td></tr>
-<tr><td>Acode</td><td>Warna</td><td>Pasang <code>couqs-acode.zip</code> sebagai plugin zip</td></tr>
+<tr><td>Acode</td><td>Warna dan logo couqs sebagai ikon file <code>.cqs</code></td><td>Pasang <code>couqs-acode.zip</code> sebagai plugin zip, lalu pilih Icon theme: couqs di pengaturan</td></tr>
 <tr><td>Sublime Text, TextMate</td><td>Warna</td><td>Pakai <code>couqs.tmLanguage.json</code> dari rilis</td></tr>
 <tr><td>Neovim, Helix, Emacs, Zed, Kate</td><td>Warna dan error langsung</td><td>Arahkan editor ke perintah <code>chyls-lsp</code>. Pengaturan tiap editor ada di <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/EDITORS.md">docs/EDITORS.md</a></td></tr>
 </table></div>
@@ -669,7 +687,7 @@ ID_LEARN = r"""
 <nav class="toc" aria-label="daftar isi"><ol>
 <li><a href="#first">Program pertama</a></li><li><a href="#data">Data, lalu perintah</a></li><li><a href="#values">Nilai</a></li>
 <li><a href="#names">Nama</a></li><li><a href="#math">Hitung dan banding</a></li><li><a href="#convert">Mengubah tipe</a></li><li><a href="#if">Memutuskan</a></li>
-<li><a href="#loop">Mengulang</a></li><li><a href="#repeat">Menghitung</a></li><li><a href="#lists">Daftar</a></li><li><a href="#functions">Fungsi</a></li>
+<li><a href="#loop">Mengulang</a></li><li><a href="#repeat">Menghitung</a></li><li><a href="#text">Teks</a></li><li><a href="#lists">Daftar</a></li><li><a href="#functions">Fungsi</a></li>
 <li><a href="#io">Masukan dan keluaran</a></li><li><a href="#format">Komentar dan tata letak</a></li><li><a href="#errors">Error</a></li><li><a href="#reference">Referensi</a></li></ol></nav>
 
 <h2 id="first">Program pertama</h2>
@@ -739,6 +757,16 @@ ID_LEARN = r"""
 @@out:repeat@@
 <p><code>{ 3^ } /repeat:`i\ ( ... )</code> menjalankan isinya sebanyak itu, dan <code>`i</code> berisi nomor putaran, mulai dari 0. <code>{ `nums } /each:`x\ ( ... )</code> menjalankan isinya sekali untuk tiap isi daftar, dan <code>`x</code> berisi isi itu. Nama loop hanya ada di dalam isi loop, hanya bisa dibaca, dan tidak mengunci nama. Nama itu tidak boleh menutupi nama yang sudah ada, jadi loop bersarang harus memakai nama berbeda.</p>
 
+<h2 id="text">Bekerja dengan teks</h2>
+@@code:text@@
+@@out:text@@
+<ul>
+<li><code>/len\</code> menghitung jumlah huruf sebuah teks, atau jumlah isi sebuah daftar. <code>{ teks } { mulai } { jumlah } /part\</code> mengambil sebagian. Posisi mulai dari 0 dan bagiannya harus tetap di dalam, kalau tidak program berhenti dengan error.</li>
+<li><code>/has\</code> memberi tahu apakah sebuah teks memuat teks lain (<code>?1</code> atau <code>?0</code>). <code>/up\</code>, <code>/low\</code>, dan <code>/trim\</code> mengubah huruf jadi besar, kecil, atau membuang spasi di sekitar teks.</li>
+<li><code>{ teks } { pemisah } /split\</code> memotong teks menjadi daftar teks. <code>{ daftar } { pemisah } /join\</code> menggabungkan daftar teks kembali menjadi satu teks.</li>
+<li>Daftar tidak pernah berubah, jadi <code>{ daftar } { nilai } /add\</code> menghasilkan daftar baru dengan nilai itu di akhir. <code>/len\</code> dan <code>/part\</code> juga bekerja pada daftar.</li>
+</ul>
+
 <h2 id="lists">Daftar</h2>
 @@code:list@@
 @@out:list@@
@@ -780,6 +808,13 @@ ID_LEARN = r"""
 <tr><td>/as:int\ /as:dec\ /as:text\</td><td>1 blok</td><td>mengubah menjadi bilangan bulat (desimal dibulatkan), desimal, atau teks</td></tr>
 <tr><td>/list\</td><td>1 blok, nilai</td><td>membuat daftar</td></tr>
 <tr><td>/at\</td><td>daftar, posisi</td><td>isi pada sebuah posisi (mulai dari 0)</td></tr>
+<tr><td>/len\</td><td>teks atau daftar</td><td>jumlah huruf atau isi</td></tr>
+<tr><td>/part\</td><td>teks atau daftar, mulai, jumlah</td><td>sebagiannya (posisi mulai dari 0)</td></tr>
+<tr><td>/has\</td><td>teks, teks</td><td>?1 kalau yang pertama memuat yang kedua</td></tr>
+<tr><td>/up\ /low\ /trim\</td><td>1 teks</td><td>huruf besar, huruf kecil, spasi di sekitar dibuang</td></tr>
+<tr><td>/split\</td><td>teks, pemisah</td><td>daftar teks</td></tr>
+<tr><td>/join\</td><td>daftar teks, pemisah</td><td>satu teks</td></tr>
+<tr><td>/add\</td><td>daftar, nilai</td><td>daftar baru dengan nilai itu di akhir</td></tr>
 <tr><td>/`name&lt;-\</td><td>1 blok</td><td>menyimpan nilai dengan nama baru</td></tr>
 <tr><td>/drop\</td><td>sebuah nama</td><td>menghapus nama (hanya di tingkat atas)</td></tr>
 <tr><td>/if\ ( ... )</td><td>1 blok, ?1 atau ?0</td><td>menjalankan isinya kalau benar</td></tr>
@@ -797,7 +832,7 @@ ID_ABOUT = r"""
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/tentang\</p>
 <h1>Tentang couqs.</h1>
-<p><span class="stamp">lahir 8 Desember 2026</span><span class="stamp">v0.2</span><span class="stamp">dibangun di atas Rust</span></p>
+<p><span class="stamp">lahir 8 Desember 2026</span><span class="stamp">v0.3</span><span class="stamp">dibangun di atas Rust</span></p>
 <p class="lead">couqs lahir pada 8 Desember 2026, dari satu gagasan: bahasa yang sintaksnya pendek, tapi tegas.</p>
 
 <h2>Kenapa</h2>
@@ -813,7 +848,7 @@ ID_ABOUT = r"""
 </ul>
 
 <h2>Yang belum</h2>
-<p>couqs belum secepat Rust, C, atau C++. Versi 0.2 adalah penerjemah (interpreter). Aturannya yang ketat memungkinkan kompiler native, dan itu arahnya, tapi belum dibuat. Rencananya ada di <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
+<p>couqs belum secepat Rust, C, atau C++. Versi 0.3 adalah penerjemah (interpreter). Aturannya yang ketat memungkinkan kompiler native, dan itu arahnya, tapi belum dibuat. Rencananya ada di <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
 
 <h2>Sumber terbuka</h2>
 <p>Kodenya ada di GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Bug, pertanyaan, dan gagasan ditulis di <a href="https://github.com/MISYI-qh/couqs/issues">Issues</a>.</p>

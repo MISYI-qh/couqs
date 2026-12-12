@@ -72,6 +72,21 @@ fn body_of(c: &Command) -> &[Item] {
     }
 }
 
+
+fn range_ok(start: i64, count: i64, size: i64) -> bool {
+    start >= 0 && count >= 0 && start.checked_add(count).map_or(false, |end| end <= size)
+}
+
+fn part_error(span: &Span, start: i64, count: i64, size: i64, what: &str) -> CqsError {
+    rt(
+        "E902",
+        span,
+        &format!("part {} + {} is outside the {} (size {})", start, count, what, size),
+        "/part\\ needs a start of at least 0 and a start plus count that fits inside",
+        "use a start and a count that stay inside",
+    )
+}
+
 fn arith(op: &str, a: Val, b: Val, span: &Span) -> Result<Val, CqsError> {
     let overflow = || {
         rt(
@@ -380,6 +395,87 @@ impl<'a> Interp<'a> {
             "as:text" => {
                 let v = one(&args[0]);
                 vec![RPend::Val(Val::Text(v.show()))]
+            }
+            "len" => {
+                let n = match one(&args[0]) {
+                    Val::Text(t) => t.chars().count() as i64,
+                    Val::List(v) => v.len() as i64,
+                    _ => {
+                        return Err(rt("E906", &c.span, "internal type error", "the checker let a wrong type through", "report this as a bug"));
+                    }
+                };
+                vec![RPend::Val(Val::Int(n))]
+            }
+            "part" => {
+                let start = match one(&args[1]) { Val::Int(x) => x, _ => 0 };
+                let count = match one(&args[2]) { Val::Int(x) => x, _ => 0 };
+                match one(&args[0]) {
+                    Val::Text(t) => {
+                        let size = t.chars().count() as i64;
+                        if !range_ok(start, count, size) {
+                            return Err(part_error(&c.span, start, count, size, "text"));
+                        }
+                        let s: String = t.chars().skip(start as usize).take(count as usize).collect();
+                        vec![RPend::Val(Val::Text(s))]
+                    }
+                    Val::List(v) => {
+                        let size = v.len() as i64;
+                        if !range_ok(start, count, size) {
+                            return Err(part_error(&c.span, start, count, size, "list"));
+                        }
+                        let out = v[start as usize..(start + count) as usize].to_vec();
+                        vec![RPend::Val(Val::List(out))]
+                    }
+                    _ => {
+                        return Err(rt("E906", &c.span, "internal type error", "the checker let a wrong type through", "report this as a bug"));
+                    }
+                }
+            }
+            "has" => {
+                let r = match (one(&args[0]), one(&args[1])) {
+                    (Val::Text(h), Val::Text(n)) => h.contains(n.as_str()),
+                    _ => false,
+                };
+                vec![RPend::Val(Val::Bool(r))]
+            }
+            "up" | "low" | "trim" => {
+                let t = match one(&args[0]) { Val::Text(t) => t, _ => String::new() };
+                let r = match name {
+                    "up" => t.to_uppercase(),
+                    "low" => t.to_lowercase(),
+                    _ => t.trim().to_string(),
+                };
+                vec![RPend::Val(Val::Text(r))]
+            }
+            "split" => {
+                let (t, sep) = match (one(&args[0]), one(&args[1])) {
+                    (Val::Text(t), Val::Text(s)) => (t, s),
+                    _ => (String::new(), String::new()),
+                };
+                if sep.is_empty() {
+                    return Err(rt(
+                        "E909",
+                        &c.span,
+                        "an empty separator",
+                        "/split\\ needs a separator to cut the text at",
+                        "use a separator such as \",\"",
+                    ));
+                }
+                let items: Vec<Val> = t.split(sep.as_str()).map(|p| Val::Text(p.to_string())).collect();
+                vec![RPend::Val(Val::List(items))]
+            }
+            "join" => {
+                let (items, sep) = match (one(&args[0]), one(&args[1])) {
+                    (Val::List(v), Val::Text(s)) => (v, s),
+                    _ => (Vec::new(), String::new()),
+                };
+                let parts: Vec<String> = items.iter().map(|x| x.show()).collect();
+                vec![RPend::Val(Val::Text(parts.join(sep.as_str())))]
+            }
+            "add" => {
+                let mut v = match one(&args[0]) { Val::List(v) => v, _ => Vec::new() };
+                v.push(one(&args[1]));
+                vec![RPend::Val(Val::List(v))]
             }
             "!" => {
                 let b = matches!(one(&args[0]), Val::Bool(true));
