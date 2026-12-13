@@ -1,0 +1,13 @@
+';' (
+    { "notes.txt" } { "hello from couqs" } /file.write\
+    { "notes.txt" } /file.read\ /print\
+    { } /nl\
+    { } /time.now\ { 0^ } />>\ /print\
+    { } /nl\
+    { 1^ } { 6^ } /random.int\ /`roll<-\
+    { `roll } { 0^ } />>\ /print\
+    { } /nl\
+    { `roll } { 7^ } /<<\ /print\
+    { } /nl\
+    { 100^ } /time.sleep\
+)

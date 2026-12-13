@@ -52,6 +52,7 @@ struct Interp<'a> {
     env: HashMap<String, Val>,
     funcs: HashMap<String, FuncDef<'a>>,
     ret: Option<Val>,
+    rng: u64,
 }
 
 fn rt(code: &str, span: &Span, wrong: &str, why: &str, fix: &str) -> CqsError {
@@ -72,6 +73,20 @@ fn body_of(c: &Command) -> &[Item] {
     }
 }
 
+
+
+fn seed_rng() -> u64 {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0x9E37_79B9_7F4A_7C15);
+    let seed = nanos ^ ((std::process::id() as u64) << 32) ^ 0x9E37_79B9_7F4A_7C15;
+    if seed == 0 { 0x9E37_79B9_7F4A_7C15 } else { seed }
+}
+
+fn internal(span: &Span) -> CqsError {
+    rt("E906", span, "internal type error", "the checker let a wrong type through", "report this as a bug")
+}
 
 fn range_ok(start: i64, count: i64, size: i64) -> bool {
     start >= 0 && count >= 0 && start.checked_add(count).map_or(false, |end| end <= size)
@@ -173,7 +188,23 @@ impl<'a> Interp<'a> {
             env: HashMap::new(),
             funcs: HashMap::new(),
             ret: None,
+            rng: seed_rng(),
         }
+    }
+
+    fn next_u64(&mut self) -> u64 {
+        let mut x = self.rng;
+        x ^= x >> 12;
+        x ^= x << 25;
+        x ^= x >> 27;
+        self.rng = x;
+        x.wrapping_mul(0x2545F4914F6CDD1D)
+    }
+
+    fn random_between(&mut self, lo: i64, hi: i64) -> i64 {
+        let span = (hi as i128 - lo as i128 + 1) as u128;
+        let r = (self.next_u64() as u128) % span;
+        (lo as i128 + r as i128) as i64
     }
 
     fn eval(&mut self, p: &RPend<'a>) -> Result<Vec<Val>, CqsError> {
@@ -476,6 +507,106 @@ impl<'a> Interp<'a> {
                 let mut v = match one(&args[0]) { Val::List(v) => v, _ => Vec::new() };
                 v.push(one(&args[1]));
                 vec![RPend::Val(Val::List(v))]
+            }
+            "abs" => {
+                let v = match one(&args[0]) {
+                    Val::Int(x) => match x.checked_abs() {
+                        Some(y) => Val::Int(y),
+                        None => return Err(rt("E903", &c.span, "number overflow", "the absolute value does not fit in the number type", "use a smaller number")),
+                    },
+                    Val::Float(f) => Val::Float(f.abs()),
+                    _ => return Err(internal(&c.span)),
+                };
+                vec![RPend::Val(v)]
+            }
+            "pow" => {
+                let v = match (one(&args[0]), one(&args[1])) {
+                    (Val::Int(b), Val::Int(e)) => {
+                        if e < 0 {
+                            return Err(rt("E912", &c.span, "a negative exponent", "/pow\\ on whole numbers needs an exponent of 0 or more (use decimals for fractions)", "use an exponent of 0 or more"));
+                        }
+                        let r = u32::try_from(e).ok().and_then(|ex| b.checked_pow(ex));
+                        match r {
+                            Some(x) => Val::Int(x),
+                            None => return Err(rt("E903", &c.span, "number overflow", "the result does not fit in the number type", "use smaller numbers")),
+                        }
+                    }
+                    (Val::Float(b), Val::Float(e)) => {
+                        let r = b.powf(e);
+                        if !r.is_finite() {
+                            return Err(rt("E903", &c.span, "the result is not a usable number", "the power is too big or not defined", "use other numbers"));
+                        }
+                        Val::Float(r)
+                    }
+                    _ => return Err(internal(&c.span)),
+                };
+                vec![RPend::Val(v)]
+            }
+            "sqrt" => {
+                let v = match one(&args[0]) {
+                    Val::Float(f) => {
+                        if f < 0.0 {
+                            return Err(rt("E910", &c.span, "the square root of a negative number", "a negative number has no real square root", "use a number of 0 or more"));
+                        }
+                        Val::Float(f.sqrt())
+                    }
+                    _ => return Err(internal(&c.span)),
+                };
+                vec![RPend::Val(v)]
+            }
+            "min" | "max" => {
+                let v = match (one(&args[0]), one(&args[1])) {
+                    (Val::Int(a), Val::Int(b)) => Val::Int(if name == "min" { a.min(b) } else { a.max(b) }),
+                    (Val::Float(a), Val::Float(b)) => Val::Float(if name == "min" { a.min(b) } else { a.max(b) }),
+                    _ => return Err(internal(&c.span)),
+                };
+                vec![RPend::Val(v)]
+            }
+            "time.now" => {
+                let secs = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_secs() as i64)
+                    .unwrap_or(0);
+                vec![RPend::Val(Val::Int(secs))]
+            }
+            "time.sleep" => {
+                let ms = match one(&args[0]) { Val::Int(x) => x, _ => 0 };
+                if ms < 0 {
+                    return Err(rt("E913", &c.span, "a negative sleep time", "the time to wait is counted in milliseconds and cannot be negative", "use 0 or more"));
+                }
+                let _ = io::stdout().flush();
+                std::thread::sleep(std::time::Duration::from_millis(ms as u64));
+                Vec::new()
+            }
+            "random.int" => {
+                let (lo, hi) = match (one(&args[0]), one(&args[1])) {
+                    (Val::Int(a), Val::Int(b)) => (a, b),
+                    _ => return Err(internal(&c.span)),
+                };
+                if lo > hi {
+                    return Err(rt("E914", &c.span, &format!("the range {} to {} is empty", lo, hi), "the first number of /random.int\\ must not be bigger than the second", "write the smaller number first"));
+                }
+                let n = self.random_between(lo, hi);
+                vec![RPend::Val(Val::Int(n))]
+            }
+            "file.read" => {
+                let path = match one(&args[0]) { Val::Text(t) => t, _ => return Err(internal(&c.span)) };
+                match std::fs::read_to_string(&path) {
+                    Ok(t) => vec![RPend::Val(Val::Text(t))],
+                    Err(e) => {
+                        return Err(rt("E911", &c.span, &format!("cannot read the file \"{}\"", path), &format!("the system says: {}", e), "check the path and the permissions"));
+                    }
+                }
+            }
+            "file.write" => {
+                let (path, text) = match (one(&args[0]), one(&args[1])) {
+                    (Val::Text(p), Val::Text(t)) => (p, t),
+                    _ => return Err(internal(&c.span)),
+                };
+                if let Err(e) = std::fs::write(&path, text) {
+                    return Err(rt("E911", &c.span, &format!("cannot write the file \"{}\"", path), &format!("the system says: {}", e), "check the path and the permissions"));
+                }
+                Vec::new()
             }
             "!" => {
                 let b = matches!(one(&args[0]), Val::Bool(true));

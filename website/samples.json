@@ -43,6 +43,14 @@
   "out": "12\nHELLO, WORLD\nHello\n?1\n3\na-b-c\n4\n",
   "code": 0
  },
+ "stdmath": {
+  "out": "7\n1024\n4.0\n3\n8\n",
+  "code": 0
+ },
+ "world": {
+  "out": "hello from couqs\n?1\n?1\n?1\n",
+  "code": 0
+ },
  "list": {
   "out": "10\n30\n",
   "code": 0

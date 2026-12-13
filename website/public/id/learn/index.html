@@ -40,7 +40,7 @@
 <nav class="toc" aria-label="daftar isi"><ol>
 <li><a href="#first">Program pertama</a></li><li><a href="#data">Data, lalu perintah</a></li><li><a href="#values">Nilai</a></li>
 <li><a href="#names">Nama</a></li><li><a href="#math">Hitung dan banding</a></li><li><a href="#convert">Mengubah tipe</a></li><li><a href="#if">Memutuskan</a></li>
-<li><a href="#loop">Mengulang</a></li><li><a href="#repeat">Menghitung</a></li><li><a href="#text">Teks</a></li><li><a href="#lists">Daftar</a></li><li><a href="#functions">Fungsi</a></li>
+<li><a href="#loop">Mengulang</a></li><li><a href="#repeat">Menghitung</a></li><li><a href="#text">Teks</a></li><li><a href="#lists">Daftar</a></li><li><a href="#library">Pustaka</a></li><li><a href="#functions">Fungsi</a></li>
 <li><a href="#io">Masukan dan keluaran</a></li><li><a href="#format">Komentar dan tata letak</a></li><li><a href="#errors">Error</a></li><li><a href="#reference">Referensi</a></li></ol></nav>
 
 <h2 id="first">Program pertama</h2>
@@ -147,6 +147,21 @@ a-b-c
 30</code></pre></div>
 <p>Semua nilai dalam daftar bertipe sama. Urutan mulai dari 0. Posisi di luar daftar menjadi error saat program berjalan.</p>
 
+<h2 id="library">Matematika, waktu, acak, dan file</h2>
+<div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">-7^</span> <span class="p">}</span> <span class="c">/abs\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="p">{</span> <span class="n">10^</span> <span class="p">}</span> <span class="c">/pow\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">16.0^^</span> <span class="p">}</span> <span class="c">/sqrt\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">3^</span> <span class="p">}</span> <span class="p">{</span> <span class="n">8^</span> <span class="p">}</span> <span class="c">/min\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">3^</span> <span class="p">}</span> <span class="p">{</span> <span class="n">8^</span> <span class="p">}</span> <span class="c">/max\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>7
+1024
+4.0
+3
+8</code></pre></div>
+<p><code>/abs\</code> nilai mutlak, <code>/pow\</code> pangkat (bilangan bulat butuh pangkat 0 atau lebih), <code>/sqrt\</code> akar kuadrat (menerima desimal, dan angka negatif menghentikan program dengan error), <code>/min\</code> dan <code>/max\</code> memilih yang lebih kecil atau lebih besar. Kedua sisi <code>/pow\ /min\ /max\</code> harus bertipe sama.</p>
+<div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;notes.txt&quot;</span> <span class="p">}</span> <span class="p">{</span> <span class="s">&quot;hello from couqs&quot;</span> <span class="p">}</span> <span class="c">/file.write\</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;notes.txt&quot;</span> <span class="p">}</span> <span class="c">/file.read\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/time.now\</span> <span class="p">{</span> <span class="n">0^</span> <span class="p">}</span> <span class="o">/&gt;&gt;\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">1^</span> <span class="p">}</span> <span class="p">{</span> <span class="n">6^</span> <span class="p">}</span> <span class="c">/random.int\</span> <span class="f">/`roll&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`roll</span> <span class="p">}</span> <span class="p">{</span> <span class="n">0^</span> <span class="p">}</span> <span class="o">/&gt;&gt;\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="v">`roll</span> <span class="p">}</span> <span class="p">{</span> <span class="n">7^</span> <span class="p">}</span> <span class="o">/&lt;&lt;\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">{</span> <span class="n">100^</span> <span class="p">}</span> <span class="c">/time.sleep\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
+<div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>hello from couqs
+?1
+?1
+?1</code></pre></div>
+<p>Perintah yang menyentuh dunia di luar program diberi awalan, supaya selalu terlihat: <code>{ lokasi } /file.read\</code> memberi isi sebuah file, <code>{ lokasi } { teks } /file.write\</code> menulis teks ke file, <code>{ } /time.now\</code> memberi jumlah detik sejak 1 Januari 1970, <code>{ 500^ } /time.sleep\</code> menunggu sekian milidetik, dan <code>{ 1^ } { 6^ } /random.int\</code> memberi bilangan bulat acak dari yang pertama sampai yang kedua, keduanya termasuk.</p>
+
 <h2 id="functions">Fungsi</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="v">`x</span> <span class="n">0^</span> <span class="p">}</span> <span class="k">/def:`double\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="v">`x</span> <span class="p">}</span> <span class="p">{</span> <span class="n">2^</span> <span class="p">}</span> <span class="o">/*\</span></span><span class="l">        <span class="p">{</span> <span class="n">0^</span> <span class="p">}</span> <span class="k">/out\</span></span><span class="l">    <span class="p">)</span></span><span class="l">    <span class="p">{</span> <span class="n">21^</span> <span class="p">}</span> <span class="f">/`double\</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
 <div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>42</code></pre></div>
@@ -199,6 +214,13 @@ a-b-c
 <tr><td>/split\</td><td>teks, pemisah</td><td>daftar teks</td></tr>
 <tr><td>/join\</td><td>daftar teks, pemisah</td><td>satu teks</td></tr>
 <tr><td>/add\</td><td>daftar, nilai</td><td>daftar baru dengan nilai itu di akhir</td></tr>
+<tr><td>/abs\ /sqrt\</td><td>1 angka (sqrt: desimal)</td><td>nilai mutlak, akar kuadrat</td></tr>
+<tr><td>/pow\ /min\ /max\</td><td>2 angka, tipe sama</td><td>pangkat, yang lebih kecil, yang lebih besar</td></tr>
+<tr><td>{ } /time.now\</td><td>blok kosong</td><td>detik sejak 1 Januari 1970</td></tr>
+<tr><td>/time.sleep\</td><td>milidetik</td><td>menunggu</td></tr>
+<tr><td>/random.int\</td><td>awal, akhir</td><td>bilangan bulat acak, kedua ujung termasuk</td></tr>
+<tr><td>/file.read\</td><td>lokasi file</td><td>isi teks file</td></tr>
+<tr><td>/file.write\</td><td>lokasi file, teks</td><td>menulis teks ke file</td></tr>
 <tr><td>/`name&lt;-\</td><td>1 blok</td><td>menyimpan nilai dengan nama baru</td></tr>
 <tr><td>/drop\</td><td>sebuah nama</td><td>menghapus nama (hanya di tingkat atas)</td></tr>
 <tr><td>/if\ ( ... )</td><td>1 blok, ?1 atau ?0</td><td>menjalankan isinya kalau benar</td></tr>

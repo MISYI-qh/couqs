@@ -35,7 +35,7 @@
   // CodeMirror 6 (Acode 1.13+)
   // ------------------------------------------------------------------
   var CONTROL = /^(if|loop|drop|out)$/;
-  var BUILTIN = /^(print|nl|read|list|at|as:int|as:dec|as:text|len|part|has|up|low|trim|split|join|add)$/;
+  var BUILTIN = /^(print|nl|read|list|at|as:int|as:dec|as:text|len|part|has|up|low|trim|split|join|add|abs|pow|sqrt|min|max|time\.now|time\.sleep|random\.int|file\.read|file\.write)$/;
   var OPERATOR = /^(\+|-|\*|%|=|>>|<<|!)$/;
 
   function classifyCommand(text) {
@@ -142,7 +142,7 @@
               { token: [open, 'variable', 'keyword.operator', open], regex: '(/)(' + NAME + ')(<-)(\\\\)' },
               { token: [open, 'entity.name.function', open], regex: '(/)(' + NAME + ')(\\\\)' },
               { token: [open, 'keyword.control', open], regex: '(/)(if|loop|drop|out)(\\\\)' },
-              { token: [open, 'support.function', open], regex: '(/)(print|nl|read|list|at|as:int|as:dec|as:text|len|part|has|up|low|trim|split|join|add)(\\\\)' },
+              { token: [open, 'support.function', open], regex: '(/)(print|nl|read|list|at|as:int|as:dec|as:text|len|part|has|up|low|trim|split|join|add|abs|pow|sqrt|min|max|time\\.now|time\\.sleep|random\\.int|file\\.read|file\\.write)(\\\\)' },
               { token: [open, 'keyword.operator', open], regex: '(/)(\\+|-|\\*|%|=|>>|<<|!)(\\\\)' },
               { token: 'invalid', regex: '/[^\\s\\\\]*\\\\' },
               { token: 'constant.numeric', regex: '-?\\d+\\.\\d+\\^\\^' },

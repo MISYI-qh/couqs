@@ -72,7 +72,7 @@ struct Checker {
     fn_out: Option<Ty>,
 }
 
-const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x def:`name out as:int as:dec as:text len part has up low trim split join add";
+const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write";
 
 pub fn check(items: &[Item]) -> Vec<CqsError> {
     let mut c = Checker {
@@ -281,7 +281,8 @@ impl Checker {
         let produces = matches!(
             name,
             "read" | "+" | "-" | "*" | "%" | "=" | ">>" | "<<" | "!" | "list" | "at" | "as:int" | "as:dec" | "as:text"
-                | "len" | "part" | "has" | "up" | "low" | "trim" | "split" | "join" | "add"
+                | "len" | "part" | "has" | "up" | "low" | "trim" | "split" | "join" | "add" | "abs" | "pow" | "sqrt"
+                | "min" | "max" | "time.now" | "random.int" | "file.read"
         ) || (name.starts_with('`') && !name.ends_with("<-"));
         if produces {
             vec![Pend::Val(None, span.clone())]
@@ -303,6 +304,7 @@ impl Checker {
             "print" | "nl" | "read" | "+" | "-" | "*" | "%" | "=" | ">>" | "<<" | "!" | "list" | "at"
                 | "drop" | "if" | "loop" | "out" | "as:int" | "as:dec" | "as:text" | "len" | "part" | "has"
                 | "up" | "low" | "trim" | "split" | "join" | "add"
+                | "abs" | "pow" | "sqrt" | "min" | "max" | "time.now" | "time.sleep" | "random.int" | "file.read" | "file.write"
         );
 
         if !(builtin || is_def || is_store || is_repeat || is_each || (is_call && self.funcs.contains_key(name))) {
@@ -343,7 +345,7 @@ impl Checker {
         } else {
             Some(match name {
                 "print" | "nl" | "!" | "list" | "drop" | "if" | "as:int" | "as:dec" | "as:text" | "len" | "up" | "low"
-                | "trim" => 1,
+                | "trim" | "abs" | "sqrt" | "time.now" | "time.sleep" | "file.read" => 1,
                 "part" => 3,
                 _ => 2,
             })
@@ -884,6 +886,83 @@ impl Checker {
                     }
                     None => vec![Pend::Val(None, span.clone())],
                 }
+            }
+            "abs" => {
+                let a = self.one_ty(&pend[0], "/abs\\");
+                if let Some(t) = &a {
+                    if !matches!(t, Ty::Int | Ty::Float) {
+                        let sp = pend[0].span();
+                        self.errs.push(mk(
+                            "E032",
+                            &sp,
+                            &format!("/abs\\ was given {}", t.name()),
+                            "/abs\\ works on numbers",
+                            "a whole number or a decimal number",
+                            "give /abs\\ a number",
+                        ));
+                        return vec![Pend::Val(None, span.clone())];
+                    }
+                }
+                vec![Pend::Val(a, span.clone())]
+            }
+            "pow" | "min" | "max" => {
+                let a = self.one_ty(&pend[0], name);
+                let b = self.one_ty(&pend[1], name);
+                let at = pend[1].span();
+                let res = self.same_pair(&a, &b, &at, name);
+                if let Some(t) = &res {
+                    if !matches!(t, Ty::Int | Ty::Float) {
+                        self.errs.push(mk(
+                            "E032",
+                            span,
+                            &format!("/{}\\ used on {}", name, t.name()),
+                            "this command works on numbers",
+                            "two numbers of the same type",
+                            "use numbers here",
+                        ));
+                        return vec![Pend::Val(None, span.clone())];
+                    }
+                }
+                vec![Pend::Val(res, span.clone())]
+            }
+            "sqrt" => {
+                let _ = self.want(&pend[0], "/sqrt\\", &Ty::Float);
+                vec![Pend::Val(Some(Ty::Float), span.clone())]
+            }
+            "time.now" => {
+                match &pend[0] {
+                    Pend::Atoms(a, _) if a.is_empty() => {}
+                    other => {
+                        let sp = other.span();
+                        self.errs.push(mk(
+                            "E031",
+                            &sp,
+                            "/time.now\\ was given a block with something inside",
+                            "the current time is asked with an empty block: { } /time.now\\",
+                            "an empty block { }",
+                            "write { } /time.now\\",
+                        ));
+                    }
+                }
+                vec![Pend::Val(Some(Ty::Int), span.clone())]
+            }
+            "time.sleep" => {
+                let _ = self.want(&pend[0], "/time.sleep\\", &Ty::Int);
+                Vec::new()
+            }
+            "random.int" => {
+                let _ = self.want(&pend[0], "/random.int\\", &Ty::Int);
+                let _ = self.want(&pend[1], "/random.int\\", &Ty::Int);
+                vec![Pend::Val(Some(Ty::Int), span.clone())]
+            }
+            "file.read" => {
+                let _ = self.want(&pend[0], "/file.read\\", &Ty::Text);
+                vec![Pend::Val(Some(Ty::Text), span.clone())]
+            }
+            "file.write" => {
+                let _ = self.want(&pend[0], "/file.write\\", &Ty::Text);
+                let _ = self.want(&pend[1], "/file.write\\", &Ty::Text);
+                Vec::new()
             }
             "!" => {
                 let a = self.one_ty(&pend[0], "/!\\");

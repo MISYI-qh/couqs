@@ -7,7 +7,7 @@ outputs cached in samples.json are used.
 
     python3 website/build.py            (from the repository root)
 """
-import html, json, os, re, shutil, subprocess, sys
+import html, json, os, re, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -27,7 +27,7 @@ from content import SAMPLES, T, PAGES, SLUGS  # noqa: E402
 def find_chyls():
     for p in (os.environ.get("CHYLS"), os.path.join(ROOT, "target/release/chyls"), shutil.which("chyls")):
         if p and os.path.exists(p):
-            return p
+            return os.path.abspath(p)
     return None
 
 
@@ -36,6 +36,7 @@ def run_samples():
     cache = json.load(open(cache_path)) if os.path.exists(cache_path) else {}
     chyls = find_chyls()
     out = {}
+    scratch = tempfile.mkdtemp()
     for key, s in SAMPLES.items():
         if chyls is None:
             if key not in cache:
@@ -45,7 +46,7 @@ def run_samples():
         tmp = os.path.join(HERE, "_sample.cqs")
         open(tmp, "w").write(s["code"])
         args = [chyls, tmp] + (["--run"] if s["kind"] == "run" else [])
-        r = subprocess.run(args, input=s.get("stdin", ""), capture_output=True, text=True, timeout=20)
+        r = subprocess.run(args, input=s.get("stdin", ""), capture_output=True, text=True, timeout=20, cwd=scratch)
         os.remove(tmp)
         text = r.stdout if s["kind"] == "run" and r.returncode == 0 else r.stderr
         text = text.replace(tmp, "program.cqs")
@@ -77,7 +78,8 @@ def cmd_class(c):
     if n in ("if", "loop", "drop", "out") or n.startswith(("def:", "repeat:", "each:")):
         return "k"
     if n in ("print", "nl", "read", "list", "at", "as:int", "as:dec", "as:text",
-             "len", "part", "has", "up", "low", "trim", "split", "join", "add"):
+             "len", "part", "has", "up", "low", "trim", "split", "join", "add", "abs", "pow", "sqrt", "min", "max",
+             "time.now", "time.sleep", "random.int", "file.read", "file.write"):
         return "c"
     if n in ("+", "-", "*", "%", "=", ">>", "<<", "!"):
         return "o"

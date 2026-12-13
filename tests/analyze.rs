@@ -130,3 +130,18 @@ fn text_operations_check_their_types() {
     has("';' (\n    { \"a\" } { 1^ } /has\\ /print\\\n)\n", "E032");
     has("';' (\n    { 1^ 2^ } /list\\ { \"x\" } /add\\ /print\\\n)\n", "E033");
 }
+
+#[test]
+fn library_commands_work() {
+    clean(include_str!("../examples/math.cqs"));
+    clean(include_str!("../examples/world.cqs"));
+}
+
+#[test]
+fn library_commands_check_their_types() {
+    has("';' (\n    { 4^ } /sqrt\\ /print\\\n)\n", "E032");
+    has("';' (\n    { \"a\" } /abs\\ /print\\\n)\n", "E032");
+    has("';' (\n    { 1^ } /time.now\\ /print\\\n)\n", "E031");
+    has("';' (\n    { 1^ } { 2.0^^ } /max\\ /print\\\n)\n", "E033");
+    has("';' (\n    { 1^ } /file.read\\ /print\\\n)\n", "E032");
+}

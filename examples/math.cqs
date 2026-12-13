@@ -1,0 +1,12 @@
+';' (
+    { -7^ } /abs\ /print\
+    { } /nl\
+    { 2^ } { 10^ } /pow\ /print\
+    { } /nl\
+    { 16.0^^ } /sqrt\ /print\
+    { } /nl\
+    { 3^ } { 8^ } /min\ /print\
+    { } /nl\
+    { 3^ } { 8^ } /max\ /print\
+    { } /nl\
+)
