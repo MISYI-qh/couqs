@@ -82,6 +82,7 @@ SAMPLES = {
     "repeat": {"kind": "run", "code": open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "examples", "repeat.cqs")).read()},
     "convert": {"kind": "run", "code": open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "examples", "convert.cqs")).read()},
     "text": {"kind": "run", "code": open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "examples", "text.cqs")).read()},
+    "fold": {"kind": "run", "code": open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "examples", "fold.cqs")).read()},
     "stdmath": {"kind": "run", "code": open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "examples", "math.cqs")).read()},
     "world": {"kind": "run", "code": open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "examples", "world.cqs")).read()},
     "list": {"kind": "run", "code": r"""
@@ -145,7 +146,7 @@ SAMPLES = {
 EN_HOME = r"""
 <section class="hero"><div class="wrap cols">
   <div>
-    <p class="tag">couqs.cqs · v0.4</p>
+    <p class="tag">couqs.cqs · v0.5</p>
     <h1>Small syntax.<br><span class="red">No guessing.</span></h1>
     <p class="lead">couqs is a programming language built on Rust. The syntax is short and the rules are strict: if something does not fit, it does not run, and the error tells you why.</p>
     @@cmd:install_unix@@
@@ -167,7 +168,7 @@ EN_HOME = r"""
     <li><b>Light, frugal</b><span>Values never change and names never repeat, so a compiler can know how long every value lives. No garbage collector is needed.</span></li>
     <li><b>Short</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. One shape, no ceremony.</span></li>
   </ul>
-  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.4 is an interpreter, and the native compiler that gets there is not built yet.</p>
+  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.5 is an interpreter, and the native compiler that gets there is not built yet.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -213,7 +214,7 @@ EN_HOME = r"""
   <div>
     <p class="tag">/status\</p>
     <h2>Honest about 0.1.</h2>
-    <p>couqs 0.4 is an interpreter written in Rust. It is small on purpose, and complete enough to learn the language, write real programs and break the rules to see the errors.</p>
+    <p>couqs 0.5 is an interpreter written in Rust. It is small on purpose, and complete enough to learn the language, write real programs and break the rules to see the errors.</p>
     <p>A native compiler is planned, not built yet. We would rather say so than promise speed we do not have.</p>
     <p><a href="@@u:about@@">About couqs</a> · <a href="@@u:learn@@">Learn the language</a></p>
   </div>
@@ -284,7 +285,7 @@ EN_LEARN = r"""
 <nav class="toc" aria-label="contents"><ol>
 <li><a href="#first">Your first program</a></li><li><a href="#data">Data, then command</a></li><li><a href="#values">Values</a></li>
 <li><a href="#names">Names</a></li><li><a href="#math">Math and comparing</a></li><li><a href="#convert">Changing types</a></li><li><a href="#if">Deciding</a></li>
-<li><a href="#loop">Repeating</a></li><li><a href="#repeat">Counting</a></li><li><a href="#text">Text</a></li><li><a href="#lists">Lists</a></li><li><a href="#library">Library</a></li><li><a href="#functions">Functions</a></li>
+<li><a href="#loop">Repeating</a></li><li><a href="#repeat">Counting</a></li><li><a href="#text">Text</a></li><li><a href="#lists">Lists</a></li><li><a href="#fold">Folding</a></li><li><a href="#library">Library</a></li><li><a href="#functions">Functions</a></li>
 <li><a href="#io">Input and output</a></li><li><a href="#format">Comments and layout</a></li><li><a href="#errors">Errors</a></li><li><a href="#reference">Reference</a></li></ol></nav>
 
 <h2 id="first">Your first program</h2>
@@ -369,6 +370,11 @@ EN_LEARN = r"""
 @@out:list@@
 <p>All values in a list have the same type. Positions start at 0. A position outside the list is an error when the program runs.</p>
 
+<h2 id="fold">Carrying a result through a list</h2>
+@@code:fold@@
+@@out:fold@@
+<p><code>{ list } { start } /fold:`acc:`x\ ( ... )</code> goes through a list. Before each round, <code>`acc</code> holds the running result (the start value at first) and <code>`x</code> holds the current item. The body ends with <code>{ new value } { example } /out\</code>, and that value becomes the next <code>`acc</code>. When the list is finished the fold gives back the last result, so you can print it or use it in the next command. The result always has the type of the start value. Like other loop names, <code>`acc</code> and <code>`x</code> exist only inside the body and can only be read.</p>
+
 <h2 id="library">Math, time, random and files</h2>
 @@code:stdmath@@
 @@out:stdmath@@
@@ -433,6 +439,7 @@ EN_LEARN = r"""
 <tr><td>/loop\ ( ... )</td><td>condition, maximum</td><td>repeats while true, at most maximum rounds</td></tr>
 <tr><td>/repeat:`i\ ( ... )</td><td>a whole number</td><td>runs the body that many times; `i is the round, from 0</td></tr>
 <tr><td>/each:`x\ ( ... )</td><td>a list</td><td>runs the body once per item; `x is the item</td></tr>
+<tr><td>/fold:`acc:`x\ ( ... )</td><td>a list, a start value</td><td>goes through the list carrying a result in `acc; the body ends with /out\; gives the last result</td></tr>
 <tr><td>/def:`name\ ( ... )</td><td>parameter blocks</td><td>defines a function</td></tr>
 <tr><td>/out\</td><td>value, example</td><td>ends a function with its result</td></tr>
 <tr><td>/`name\</td><td>its arguments</td><td>calls a function</td></tr>
@@ -444,7 +451,7 @@ EN_ABOUT = r"""
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/about\</p>
 <h1>About couqs.</h1>
-<p><span class="stamp">born 8 December 2026</span><span class="stamp">v0.4</span><span class="stamp">built on Rust</span></p>
+<p><span class="stamp">born 8 December 2026</span><span class="stamp">v0.5</span><span class="stamp">built on Rust</span></p>
 <p class="lead">couqs was born on 8 December 2026, from one idea: a language whose syntax is short, but which insists.</p>
 
 <h2>Why</h2>
@@ -460,7 +467,7 @@ EN_ABOUT = r"""
 </ul>
 
 <h2>What it is not, yet</h2>
-<p>couqs is not as fast as Rust, C or C++ today. Version 0.4 is an interpreter. The strict rules make a native compiler possible, and that is the direction, but it is not built. The plan is on the <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
+<p>couqs is not as fast as Rust, C or C++ today. Version 0.5 is an interpreter. The strict rules make a native compiler possible, and that is the direction, but it is not built. The plan is on the <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
 
 <h2>Open source</h2>
 <p>The code is on GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Bugs, questions and ideas go in <a href="https://github.com/MISYI-qh/couqs/issues">Issues</a>.</p>
@@ -549,7 +556,7 @@ EN_LLMS = """# couqs
 
 > couqs (files end in .cqs) is a strict programming language with a small syntax, built on Rust. Born 8 December 2026. Made by Misyi (https://misyi.my.id), founded by Faqih Musyaffa. Copyright 2026 Faqih Musyaffa, Apache License 2.0.
 
-couqs 0.4 is an interpreter. Every command takes data first, then the command: `{ 5^ } { 3^ } /+\\ /print\\`. Indentation is exactly 4 spaces. Types never mix. A name can be created once. Errors say where, what, why, what is missing and how to fix it.
+couqs 0.5 is an interpreter. Every command takes data first, then the command: `{ 5^ } { 3^ } /+\\ /print\\`. Indentation is exactly 4 spaces. Types never mix. A name can be created once. Errors say where, what, why, what is missing and how to fix it.
 
 - [Install](https://www.couqs.my.id/install/): install scripts, downloads, editor plugins
 - [Learn](https://www.couqs.my.id/learn/): how to use the language, with a command reference
@@ -565,7 +572,7 @@ couqs 0.4 is an interpreter. Every command takes data first, then the command: `
 ID_HOME = r"""
 <section class="hero"><div class="wrap cols">
   <div>
-    <p class="tag">couqs.cqs · v0.4</p>
+    <p class="tag">couqs.cqs · v0.5</p>
     <h1>Sintaks kecil.<br><span class="red">Tanpa menebak.</span></h1>
     <p class="lead">couqs adalah bahasa pemrograman yang dibangun di atas Rust. Sintaksnya pendek dan aturannya ketat: kalau tidak cocok, tidak jalan, dan error-nya memberi tahu kenapa.</p>
     @@cmd:install_unix@@
@@ -587,7 +594,7 @@ ID_HOME = r"""
     <li><b>Ringan, hemat</b><span>Nilai tidak berubah dan nama tidak berulang, jadi kompiler bisa tahu berapa lama setiap nilai hidup. Tidak perlu garbage collector.</span></li>
     <li><b>Singkat</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. Satu bentuk, tanpa basa-basi.</span></li>
   </ul>
-  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.4 adalah penerjemah (interpreter), dan kompiler native yang membawanya ke sana belum dibuat.</p>
+  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.5 adalah penerjemah (interpreter), dan kompiler native yang membawanya ke sana belum dibuat.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -633,7 +640,7 @@ ID_HOME = r"""
   <div>
     <p class="tag">/status\</p>
     <h2>Jujur soal 0.1.</h2>
-    <p>couqs 0.4 adalah penerjemah (interpreter) yang ditulis dengan Rust. Sengaja kecil, dan cukup lengkap untuk belajar bahasanya, menulis program sungguhan, dan melanggar aturan untuk melihat error-nya.</p>
+    <p>couqs 0.5 adalah penerjemah (interpreter) yang ditulis dengan Rust. Sengaja kecil, dan cukup lengkap untuk belajar bahasanya, menulis program sungguhan, dan melanggar aturan untuk melihat error-nya.</p>
     <p>Kompiler native direncanakan, belum dibuat. Lebih baik kami bilang begitu daripada menjanjikan kecepatan yang belum ada.</p>
     <p><a href="@@u:about@@">Tentang couqs</a> · <a href="@@u:learn@@">Belajar bahasanya</a></p>
   </div>
@@ -704,7 +711,7 @@ ID_LEARN = r"""
 <nav class="toc" aria-label="daftar isi"><ol>
 <li><a href="#first">Program pertama</a></li><li><a href="#data">Data, lalu perintah</a></li><li><a href="#values">Nilai</a></li>
 <li><a href="#names">Nama</a></li><li><a href="#math">Hitung dan banding</a></li><li><a href="#convert">Mengubah tipe</a></li><li><a href="#if">Memutuskan</a></li>
-<li><a href="#loop">Mengulang</a></li><li><a href="#repeat">Menghitung</a></li><li><a href="#text">Teks</a></li><li><a href="#lists">Daftar</a></li><li><a href="#library">Pustaka</a></li><li><a href="#functions">Fungsi</a></li>
+<li><a href="#loop">Mengulang</a></li><li><a href="#repeat">Menghitung</a></li><li><a href="#text">Teks</a></li><li><a href="#lists">Daftar</a></li><li><a href="#fold">Melipat</a></li><li><a href="#library">Pustaka</a></li><li><a href="#functions">Fungsi</a></li>
 <li><a href="#io">Masukan dan keluaran</a></li><li><a href="#format">Komentar dan tata letak</a></li><li><a href="#errors">Error</a></li><li><a href="#reference">Referensi</a></li></ol></nav>
 
 <h2 id="first">Program pertama</h2>
@@ -789,6 +796,11 @@ ID_LEARN = r"""
 @@out:list@@
 <p>Semua nilai dalam daftar bertipe sama. Urutan mulai dari 0. Posisi di luar daftar menjadi error saat program berjalan.</p>
 
+<h2 id="fold">Membawa hasil melewati sebuah daftar</h2>
+@@code:fold@@
+@@out:fold@@
+<p><code>{ daftar } { awal } /fold:`acc:`x\ ( ... )</code> menelusuri sebuah daftar. Sebelum tiap putaran, <code>`acc</code> berisi hasil sementara (mula-mula nilai awal) dan <code>`x</code> berisi isi daftar saat itu. Isi fold diakhiri dengan <code>{ nilai baru } { contoh } /out\</code>, dan nilai itu menjadi <code>`acc</code> berikutnya. Setelah daftar habis, fold memberikan hasil terakhir, jadi bisa dicetak atau dipakai perintah berikutnya. Hasilnya selalu bertipe sama dengan nilai awal. Seperti nama loop lainnya, <code>`acc</code> dan <code>`x</code> hanya ada di dalam isi dan hanya bisa dibaca.</p>
+
 <h2 id="library">Matematika, waktu, acak, dan file</h2>
 @@code:stdmath@@
 @@out:stdmath@@
@@ -853,6 +865,7 @@ ID_LEARN = r"""
 <tr><td>/loop\ ( ... )</td><td>kondisi, maksimum</td><td>mengulang selama benar, paling banyak maksimum putaran</td></tr>
 <tr><td>/repeat:`i\ ( ... )</td><td>bilangan bulat</td><td>menjalankan isinya sebanyak itu; `i adalah nomor putaran, mulai dari 0</td></tr>
 <tr><td>/each:`x\ ( ... )</td><td>sebuah daftar</td><td>menjalankan isinya sekali per isi daftar; `x adalah isinya</td></tr>
+<tr><td>/fold:`acc:`x\ ( ... )</td><td>sebuah daftar, nilai awal</td><td>menelusuri daftar sambil membawa hasil di `acc; isinya diakhiri /out\; memberi hasil terakhir</td></tr>
 <tr><td>/def:`name\ ( ... )</td><td>blok parameter</td><td>mendefinisikan fungsi</td></tr>
 <tr><td>/out\</td><td>nilai, contoh</td><td>mengakhiri fungsi dengan hasilnya</td></tr>
 <tr><td>/`name\</td><td>argumennya</td><td>memanggil fungsi</td></tr>
@@ -864,7 +877,7 @@ ID_ABOUT = r"""
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/tentang\</p>
 <h1>Tentang couqs.</h1>
-<p><span class="stamp">lahir 8 Desember 2026</span><span class="stamp">v0.4</span><span class="stamp">dibangun di atas Rust</span></p>
+<p><span class="stamp">lahir 8 Desember 2026</span><span class="stamp">v0.5</span><span class="stamp">dibangun di atas Rust</span></p>
 <p class="lead">couqs lahir pada 8 Desember 2026, dari satu gagasan: bahasa yang sintaksnya pendek, tapi tegas.</p>
 
 <h2>Kenapa</h2>
@@ -880,7 +893,7 @@ ID_ABOUT = r"""
 </ul>
 
 <h2>Yang belum</h2>
-<p>couqs belum secepat Rust, C, atau C++. Versi 0.4 adalah penerjemah (interpreter). Aturannya yang ketat memungkinkan kompiler native, dan itu arahnya, tapi belum dibuat. Rencananya ada di <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
+<p>couqs belum secepat Rust, C, atau C++. Versi 0.5 adalah penerjemah (interpreter). Aturannya yang ketat memungkinkan kompiler native, dan itu arahnya, tapi belum dibuat. Rencananya ada di <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
 
 <h2>Sumber terbuka</h2>
 <p>Kodenya ada di GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Bug, pertanyaan, dan gagasan ditulis di <a href="https://github.com/MISYI-qh/couqs/issues">Issues</a>.</p>

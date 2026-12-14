@@ -43,6 +43,10 @@
   "out": "12\nHELLO, WORLD\nHello\n?1\n3\na-b-c\n4\n",
   "code": 0
  },
+ "fold": {
+  "out": "15\n120\n5\n",
+  "code": 0
+ },
  "stdmath": {
   "out": "7\n1024\n4.0\n3\n8\n",
   "code": 0

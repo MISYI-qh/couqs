@@ -70,9 +70,11 @@ struct Checker {
     nested: usize,
     cur_fn: bool,
     fn_out: Option<Ty>,
+    fold_depth: usize,
+    fold_out: Option<Ty>,
 }
 
-const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write";
+const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write";
 
 pub fn check(items: &[Item]) -> Vec<CqsError> {
     let mut c = Checker {
@@ -84,6 +86,8 @@ pub fn check(items: &[Item]) -> Vec<CqsError> {
         nested: 0,
         cur_fn: false,
         fn_out: None,
+        fold_depth: 0,
+        fold_out: None,
     };
     let left = c.run_items(items, true);
     c.report_unused(&left);
@@ -283,7 +287,8 @@ impl Checker {
             "read" | "+" | "-" | "*" | "%" | "=" | ">>" | "<<" | "!" | "list" | "at" | "as:int" | "as:dec" | "as:text"
                 | "len" | "part" | "has" | "up" | "low" | "trim" | "split" | "join" | "add" | "abs" | "pow" | "sqrt"
                 | "min" | "max" | "time.now" | "random.int" | "file.read"
-        ) || (name.starts_with('`') && !name.ends_with("<-"));
+        ) || name.starts_with("fold:")
+            || (name.starts_with('`') && !name.ends_with("<-"));
         if produces {
             vec![Pend::Val(None, span.clone())]
         } else {
@@ -297,6 +302,7 @@ impl Checker {
         let is_def = name.starts_with("def:");
         let is_repeat = name.starts_with("repeat:");
         let is_each = name.starts_with("each:");
+        let is_fold = name.starts_with("fold:");
         let is_store = name.starts_with('`') && name.ends_with("<-");
         let is_call = name.starts_with('`') && !name.ends_with("<-");
         let builtin = matches!(
@@ -307,7 +313,7 @@ impl Checker {
                 | "abs" | "pow" | "sqrt" | "min" | "max" | "time.now" | "time.sleep" | "random.int" | "file.read" | "file.write"
         );
 
-        if !(builtin || is_def || is_store || is_repeat || is_each || (is_call && self.funcs.contains_key(name))) {
+        if !(builtin || is_def || is_store || is_repeat || is_each || is_fold || (is_call && self.funcs.contains_key(name))) {
             let wrong = if is_call {
                 format!("the function {} is not defined (yet)", name)
             } else {
@@ -324,7 +330,7 @@ impl Checker {
             return Vec::new();
         }
 
-        if (name == "if" || name == "loop" || is_def || is_repeat || is_each) && c.body.is_none() {
+        if (name == "if" || name == "loop" || is_def || is_repeat || is_each || is_fold) && c.body.is_none() {
             self.errs.push(mk(
                 "E051",
                 &span,
@@ -338,6 +344,8 @@ impl Checker {
 
         let arity: Option<usize> = if is_def {
             None
+        } else if is_fold {
+            Some(2)
         } else if is_store || is_repeat || is_each {
             Some(1)
         } else if is_call {
@@ -368,6 +376,9 @@ impl Checker {
         if is_def {
             return self.exec_def(c, pend, &span);
         }
+        if is_fold {
+            return self.exec_fold(c, pend, &span);
+        }
         if is_repeat || is_each {
             return self.exec_counted(c, pend, &span, is_repeat);
         }
@@ -380,6 +391,104 @@ impl Checker {
         self.exec_builtin(c, pend, allow_new, &span)
     }
 
+
+
+    // { list } { start } /fold:`acc:`x\ ( ... { new value } { example } /out\ )
+    // `acc holds the running result, `x the current item. The result of the whole fold is the last `acc.
+    fn exec_fold(&mut self, c: &Command, pend: Vec<Pend>, span: &Span) -> Vec<Pend> {
+        let t_list = self.one_ty(&pend[0], "/fold\\");
+        let t_init = self.one_ty(&pend[1], "/fold\\");
+        let mut item_ty: Option<Ty> = None;
+        match &t_list {
+            Some(Ty::List(inner)) => item_ty = Some((**inner).clone()),
+            Some(other) => {
+                let sp = pend[0].span();
+                self.errs.push(mk(
+                    "E035",
+                    &sp,
+                    &format!("/fold\\ was given {}", other.name()),
+                    "/fold\\ goes through the items of a list",
+                    "a list as the first block",
+                    "build a list first with /list\\",
+                ));
+            }
+            None => {}
+        }
+        let parts: Vec<String> = c.name[5..].split(':').map(|s| s.to_string()).collect();
+        if parts.len() != 2 || !valid_name(&parts[0]) || !valid_name(&parts[1]) || parts[0] == parts[1] {
+            self.errs.push(mk(
+                "E038",
+                span,
+                &format!("invalid names in /{}\\", c.name),
+                "a fold needs two different names: one for the running result and one for the current item",
+                "two names like /fold:`acc:`x\\",
+                "write /fold:`acc:`x\\",
+            ));
+            return Vec::new();
+        }
+        let acc = parts[0].clone();
+        let x = parts[1].clone();
+        for n in [&acc, &x] {
+            if self.names.contains_key(n) {
+                self.errs.push(mk(
+                    "E043",
+                    span,
+                    &format!("the fold name {} is already in use here", n),
+                    "a fold name must not hide a name that exists at this point",
+                    "a name that is not visible here",
+                    "use different names for this fold",
+                ));
+                return Vec::new();
+            }
+        }
+        self.names.insert(acc.clone(), t_init.clone());
+        self.names.insert(x.clone(), item_ty);
+        let saved_out = self.fold_out.take();
+        self.fold_depth += 1;
+        self.nested += 1;
+        let body = body_of(c);
+        let left = self.run_items(body, false);
+        self.nested -= 1;
+        self.fold_depth -= 1;
+        self.report_unused(&left);
+        self.names.remove(&acc);
+        self.names.remove(&x);
+        let out_ty = std::mem::replace(&mut self.fold_out, saved_out);
+        let last_is_out = match body.last() {
+            Some(Item::Cmd(cc)) => cc.name == "out",
+            _ => false,
+        };
+        let out_count = body
+            .iter()
+            .filter(|i| match i {
+                Item::Cmd(cc) => cc.name == "out",
+                _ => false,
+            })
+            .count();
+        if !last_is_out || out_count != 1 {
+            self.errs.push(mk(
+                "E058",
+                span,
+                "a fold body that does not end with exactly one /out\\",
+                "a fold body ends with the new running result: { value } { example } /out\\",
+                "{ new value } { example } /out\\ as the last line of the body",
+                "end the body with the new value and its type, like { 0^ } /out\\",
+            ));
+        }
+        if let (Some(o), Some(a)) = (&out_ty, &t_init) {
+            if o != a {
+                self.errs.push(mk(
+                    "E056",
+                    span,
+                    &format!("the fold gives back {} but it started with {}", o.name(), a.name()),
+                    "the running result keeps the type of the start value",
+                    "a new value of the same type as the start value",
+                    "make the new value the same type as the start value",
+                ));
+            }
+        }
+        vec![Pend::Val(t_init, span.clone())]
+    }
 
     // /repeat:`i\ ( ... )  and  /each:`x\ ( ... )
     // The loop name exists only inside the body, is read-only, and does not lock the name.
@@ -1164,14 +1273,14 @@ impl Checker {
                 Vec::new()
             }
             "out" => {
-                if !self.cur_fn {
+                if !self.cur_fn && self.fold_depth == 0 {
                     self.errs.push(mk(
                         "E052",
                         span,
-                        "/out\\ used outside a function",
-                        "/out\\ ends a function body and declares its result",
-                        "a function body",
-                        "use /out\\ only as the last line of a /def:`name\\ body",
+                        "/out\\ used outside a function or a fold",
+                        "/out\\ ends the body of a function or of a fold and gives its result",
+                        "a function body or a fold body",
+                        "use /out\\ only as the last line of a /def:`name\\ or /fold:`acc:`x\\ body",
                     ));
                     return Vec::new();
                 }
@@ -1190,7 +1299,12 @@ impl Checker {
                         ));
                     }
                 }
-                self.fn_out = if b.is_some() { b } else { a };
+                let result = if b.is_some() { b } else { a };
+                if self.fold_depth > 0 {
+                    self.fold_out = result;
+                } else {
+                    self.fn_out = result;
+                }
                 Vec::new()
             }
             _ => vec![Pend::Val(None, span.clone())],

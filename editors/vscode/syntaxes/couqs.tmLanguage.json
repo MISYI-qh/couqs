@@ -73,6 +73,29 @@
           }
         },
         {
+          "match": "(/)(fold:)(`[a-z][a-z0-9_]*)(:)(`[a-z][a-z0-9_]*)(\\\\)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.command.begin.couqs"
+            },
+            "2": {
+              "name": "keyword.control.loop.couqs"
+            },
+            "3": {
+              "name": "variable.other.definition.couqs"
+            },
+            "4": {
+              "name": "punctuation.separator.couqs"
+            },
+            "5": {
+              "name": "variable.other.definition.couqs"
+            },
+            "6": {
+              "name": "punctuation.definition.command.end.couqs"
+            }
+          }
+        },
+        {
           "match": "(/)(repeat:|each:)(`[a-z][a-z0-9_]*)(\\\\)",
           "captures": {
             "1": {

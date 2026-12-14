@@ -145,3 +145,20 @@ fn library_commands_check_their_types() {
     has("';' (\n    { 1^ } { 2.0^^ } /max\\ /print\\\n)\n", "E033");
     has("';' (\n    { 1^ } /file.read\\ /print\\\n)\n", "E032");
 }
+
+#[test]
+fn fold_works() {
+    clean(include_str!("../examples/fold.cqs"));
+}
+
+#[test]
+fn fold_checks_its_list_and_its_result() {
+    has("';' (\n    { 5^ } { 0^ } /fold:`a:`x\\ (\n        { `a } { 0^ } /out\\\n    ) /print\\\n)\n", "E035");
+    has("';' (\n    { 1^ 2^ } /list\\ { 0^ } /fold:`a:`x\\ (\n        { \"t\" } { \"\" } /out\\\n    ) /print\\\n)\n", "E056");
+    has("';' (\n    { 1^ 2^ } /list\\ { 0^ } /fold:`a:`x\\ (\n        { `a } /print\\\n    ) /print\\\n)\n", "E058");
+}
+
+#[test]
+fn fold_names_exist_only_inside_the_fold() {
+    has("';' (\n    { 1^ 2^ } /list\\ { 0^ } /fold:`a:`x\\ (\n        { `a } { `x } /+\\\n        { 0^ } /out\\\n    ) /print\\\n    { `a } /print\\\n)\n", "E021");
+}

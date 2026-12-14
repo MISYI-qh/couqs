@@ -220,7 +220,8 @@ impl Parser {
                         || nm == "loop"
                         || nm.starts_with("def:")
                         || nm.starts_with("repeat:")
-                        || nm.starts_with("each:");
+                        || nm.starts_with("each:")
+                        || nm.starts_with("fold:");
                     if wants {
                         if let Some(n) = self.peek() {
                             if n.tok == Tok::LParen {

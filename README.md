@@ -4,7 +4,7 @@ A strict programming language with a small syntax. The syntax is strange on purp
 
 Written in Rust, std only (no dependencies).
 
-> Status: early version (0.4). The interpreter, the checker and the language server compile and pass the tests on Linux (Rust 1.75). It is an interpreter for now, not a native compiler yet (see `docs/ROADMAP.md`).
+> Status: early version (0.5). The interpreter, the checker and the language server compile and pass the tests on Linux (Rust 1.75). It is an interpreter for now, not a native compiler yet (see `docs/ROADMAP.md`).
 
 ## Install
 
@@ -86,6 +86,7 @@ Types are never mixed and never converted automatically.
 | `{ cond } { 100^ } /loop\ ( ... )` | repeat while the condition holds, at most the given number of rounds |
 | `{ 3^ } /repeat:`i\ ( ... )` | repeat 3 times; `i is the round (from 0), only inside the body |
 | `{ `nums } /each:`x\ ( ... )` | run the body for each item of a list; `x is the item |
+| `{ `nums } { 0^ } /fold:`acc:`x\ ( ... )` | go through a list carrying a result in `acc; the body ends with `/out\` |
 | `{ `x 0^ } /def:`twice\ ( ... )` | define a function |
 | `{ value } { 0^ } /out\` | last line of a function: result and its type |
 | `{ 4^ } /`twice\` | call a function |

@@ -268,6 +268,9 @@ impl<'a> Interp<'a> {
         if name.starts_with("def:") {
             return self.exec_def(c, pend);
         }
+        if name.starts_with("fold:") {
+            return self.exec_fold(c, pend);
+        }
         if name.starts_with("repeat:") || name.starts_with("each:") {
             return self.exec_counted(c, pend);
         }
@@ -717,6 +720,31 @@ impl<'a> Interp<'a> {
         Ok(Vec::new())
     }
 
+
+
+    fn exec_fold(&mut self, c: &'a Command, pend: Vec<RPend<'a>>) -> Result<Vec<RPend<'a>>, CqsError> {
+        let parts: Vec<String> = c.name[5..].split(':').map(|s| s.to_string()).collect();
+        let list_vals = self.eval(&pend[0])?;
+        let items = match one(&list_vals) {
+            Val::List(v) => v,
+            _ => Vec::new(),
+        };
+        let start = self.eval(&pend[1])?;
+        let mut acc = one(&start);
+        let body = body_of(c);
+        for item in items {
+            self.env.insert(parts[0].clone(), acc.clone());
+            self.env.insert(parts[1].clone(), item);
+            self.ret = None;
+            self.run_items(body)?;
+            if let Some(v) = self.ret.take() {
+                acc = v;
+            }
+        }
+        self.env.remove(&parts[0]);
+        self.env.remove(&parts[1]);
+        Ok(vec![RPend::Val(acc)])
+    }
 
     fn exec_counted(&mut self, c: &'a Command, pend: Vec<RPend<'a>>) -> Result<Vec<RPend<'a>>, CqsError> {
         let repeat = c.name.starts_with("repeat:");

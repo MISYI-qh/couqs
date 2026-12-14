@@ -75,7 +75,7 @@ TOK = re.compile(r"""
 
 def cmd_class(c):
     n = c[1:-1]
-    if n in ("if", "loop", "drop", "out") or n.startswith(("def:", "repeat:", "each:")):
+    if n in ("if", "loop", "drop", "out") or n.startswith(("def:", "repeat:", "each:", "fold:")):
         return "k"
     if n in ("print", "nl", "read", "list", "at", "as:int", "as:dec", "as:text",
              "len", "part", "has", "up", "low", "trim", "split", "join", "add", "abs", "pow", "sqrt", "min", "max",

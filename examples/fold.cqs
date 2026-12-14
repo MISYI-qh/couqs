@@ -1,0 +1,18 @@
+';' (
+    { 1^ 2^ 3^ 4^ 5^ } /list\ /`nums<-\
+    { `nums } { 0^ } /fold:`acc:`x\ (
+        { `acc } { `x } /+\
+        { 0^ } /out\
+    ) /print\
+    { } /nl\
+    { `nums } { 1^ } /fold:`acc:`x\ (
+        { `acc } { `x } /*\
+        { 0^ } /out\
+    ) /print\
+    { } /nl\
+    { `nums } { 0^ } /fold:`acc:`x\ (
+        { `acc } { `x } /max\
+        { 0^ } /out\
+    ) /print\
+    { } /nl\
+)
