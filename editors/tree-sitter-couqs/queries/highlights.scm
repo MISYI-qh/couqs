@@ -13,7 +13,7 @@
   (#match? @keyword "^/(def|repeat|each|fold):"))
 
 ((command_name) @function.builtin
-  (#match? @function.builtin "^/(print|nl|read|list|at|as:int|as:dec|as:text|len|part|has|up|low|trim|split|join|add|abs|pow|sqrt|min|max|time\\.now|time\\.sleep|random\\.int|file\\.read|file\\.write)\\\\$"))
+  (#match? @function.builtin "^/(print|nl|read|list|at|as:int|as:dec|as:text|len|part|has|up|low|trim|split|join|add|abs|pow|sqrt|min|max|time\\.now|time\\.sleep|random\\.int|file\\.read|file\\.write|range)\\\\$"))
 
 ((command_name) @operator
   (#match? @operator "^/([-+*%=!]|>>|<<)\\\\$"))
@@ -24,4 +24,4 @@
 ((command_name) @variable
   (#match? @variable "^/`[a-z][a-z0-9_]*<-\\\\$"))
 
-["(" ")" "{" "}"] @punctuation.bracket
+["(" ")" "{" "}" "[" "]"] @punctuation.bracket

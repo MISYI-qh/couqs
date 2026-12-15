@@ -35,7 +35,7 @@
   // CodeMirror 6 (Acode 1.13+)
   // ------------------------------------------------------------------
   var CONTROL = /^(if|loop|drop|out)$/;
-  var BUILTIN = /^(print|nl|read|list|at|as:int|as:dec|as:text|len|part|has|up|low|trim|split|join|add|abs|pow|sqrt|min|max|time\.now|time\.sleep|random\.int|file\.read|file\.write)$/;
+  var BUILTIN = /^(print|nl|read|list|at|as:int|as:dec|as:text|len|part|has|up|low|trim|split|join|add|abs|pow|sqrt|min|max|time\.now|time\.sleep|random\.int|file\.read|file\.write|range)$/;
   var OPERATOR = /^(\+|-|\*|%|=|>>|<<|!)$/;
 
   function classifyCommand(text) {
@@ -73,7 +73,7 @@
         if (stream.match(/^-?\d+(?:\.\d+)?\^{0,2}/)) return 'cqsInvalid';
         if (stream.match(/^\?[01]/)) return 'cqsBool';
         if (stream.match(/^`[a-z][a-z0-9_]*/)) return 'cqsName';
-        if (stream.match(/^[(){}]/)) return 'cqsBracket';
+        if (stream.match(/^[(){}\[\]]/)) return 'cqsBracket';
         if (stream.match(/^\t/)) return 'cqsInvalid';
         stream.next();
         return 'cqsInvalid';
@@ -143,7 +143,7 @@
               { token: [open, 'variable', 'keyword.operator', open], regex: '(/)(' + NAME + ')(<-)(\\\\)' },
               { token: [open, 'entity.name.function', open], regex: '(/)(' + NAME + ')(\\\\)' },
               { token: [open, 'keyword.control', open], regex: '(/)(if|loop|drop|out)(\\\\)' },
-              { token: [open, 'support.function', open], regex: '(/)(print|nl|read|list|at|as:int|as:dec|as:text|len|part|has|up|low|trim|split|join|add|abs|pow|sqrt|min|max|time\\.now|time\\.sleep|random\\.int|file\\.read|file\\.write)(\\\\)' },
+              { token: [open, 'support.function', open], regex: '(/)(print|nl|read|list|at|as:int|as:dec|as:text|len|part|has|up|low|trim|split|join|add|abs|pow|sqrt|min|max|time\\.now|time\\.sleep|random\\.int|file\\.read|file\\.write|range)(\\\\)' },
               { token: [open, 'keyword.operator', open], regex: '(/)(\\+|-|\\*|%|=|>>|<<|!)(\\\\)' },
               { token: 'invalid', regex: '/[^\\s\\\\]*\\\\' },
               { token: 'constant.numeric', regex: '-?\\d+\\.\\d+\\^\\^' },
@@ -151,8 +151,8 @@
               { token: 'invalid', regex: '-?\\d+(?:\\.\\d+)?\\^{0,2}' },
               { token: 'constant.language.boolean', regex: '\\?[01]' },
               { token: 'variable', regex: NAME },
-              { token: 'paren.lparen', regex: '[({]' },
-              { token: 'paren.rparen', regex: '[)}]' },
+              { token: 'paren.lparen', regex: '[({\\[]' },
+              { token: 'paren.rparen', regex: '[)}\\]]' },
               { token: 'invalid', regex: '\\t' },
               { token: 'invalid', regex: ' +$' }
             ],

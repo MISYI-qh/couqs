@@ -10,6 +10,8 @@ pub enum Tok {
     RParen,
     LBrace,
     RBrace,
+    LBracket,
+    RBracket,
     Cmd(String),
     Int(i64),
     Float(f64),
@@ -124,6 +126,14 @@ pub fn lex(src: &str) -> LexOut {
             '}' => {
                 lx.bump();
                 tokens.push(Token { tok: Tok::RBrace, span: Span::new(sl, sc, 1) });
+            }
+            '[' => {
+                lx.bump();
+                tokens.push(Token { tok: Tok::LBracket, span: Span::new(sl, sc, 1) });
+            }
+            ']' => {
+                lx.bump();
+                tokens.push(Token { tok: Tok::RBracket, span: Span::new(sl, sc, 1) });
             }
             '\'' => {
                 if lx.peek(1) == Some(';') && lx.peek(2) == Some('\'') {
@@ -372,7 +382,7 @@ pub fn lex(src: &str) -> LexOut {
                     &Span::new(sl, sc, 1),
                     &format!("unexpected character '{}'", other),
                     "this character is not part of couqs syntax (a double quote inside a text is also not allowed)",
-                    "a valid token: ( ) { } /command\\ \"text\" 5^ 5.0^^ ?1 ?0 `name",
+                    "a valid token: ( ) { } [ ] /command\\ \"text\" 5^ 5.0^^ ?1 ?0 `name",
                     "remove the character",
                 ));
             }

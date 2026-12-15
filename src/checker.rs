@@ -74,7 +74,7 @@ struct Checker {
     fold_out: Option<Ty>,
 }
 
-const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write";
+const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range";
 
 pub fn check(items: &[Item]) -> Vec<CqsError> {
     let mut c = Checker {
@@ -92,6 +92,17 @@ pub fn check(items: &[Item]) -> Vec<CqsError> {
     let left = c.run_items(items, true);
     c.report_unused(&left);
     c.errs
+}
+
+fn example_ty_of(a: &Atom) -> Option<Ty> {
+    match a {
+        Atom::Int(_) => Some(Ty::Int),
+        Atom::Float(_) => Some(Ty::Float),
+        Atom::Bool(_) => Some(Ty::Bool),
+        Atom::Text(_) => Some(Ty::Text),
+        Atom::ListEx(inner) => example_ty_of(inner).map(|t| Ty::List(Box::new(t))),
+        Atom::Name(_) => None,
+    }
 }
 
 fn valid_name(s: &str) -> bool {
@@ -155,6 +166,12 @@ impl Checker {
                         Atom::Float(_) => AtomInfo { ty: Some(Ty::Float), name: None, missing: None, span: sp },
                         Atom::Bool(_) => AtomInfo { ty: Some(Ty::Bool), name: None, missing: None, span: sp },
                         Atom::Text(_) => AtomInfo { ty: Some(Ty::Text), name: None, missing: None, span: sp },
+                        Atom::ListEx(inner) => AtomInfo {
+                            ty: example_ty_of(inner).map(|t| Ty::List(Box::new(t))),
+                            name: None,
+                            missing: Some("example".to_string()),
+                            span: sp,
+                        },
                         Atom::Name(n) => {
                             if let Some(t) = self.names.get(n) {
                                 AtomInfo { ty: t.clone(), name: Some(n.clone()), missing: None, span: sp }
@@ -191,6 +208,17 @@ impl Checker {
 
     fn atom_ty(&mut self, a: &AtomInfo) -> Option<Ty> {
         if let Some(reason) = &a.missing {
+            if reason.as_str() == "example" {
+                self.errs.push(mk(
+                    "E059",
+                    &a.span,
+                    "a [ ] type example used as a value",
+                    "[0^] only describes a type: it is allowed in function parameter blocks and in /out\\",
+                    "a real value",
+                    "build a list with /list\\ or /range\\ instead",
+                ));
+                return None;
+            }
             let n = a.name.clone().unwrap_or_default();
             if reason.as_str() == "dropped" {
                 self.errs.push(mk(
@@ -235,6 +263,15 @@ impl Checker {
                 self.atom_ty(&a)
             }
         }
+    }
+
+    fn example_ty(&mut self, p: &Pend, ctx: &str) -> Option<Ty> {
+        if let Pend::Atoms(atoms, _) = p {
+            if atoms.len() == 1 && atoms[0].missing.as_deref() == Some("example") {
+                return atoms[0].ty.clone();
+            }
+        }
+        self.one_ty(p, ctx)
     }
 
     fn same_pair(&mut self, a: &Option<Ty>, b: &Option<Ty>, at: &Span, name: &str) -> Option<Ty> {
@@ -286,7 +323,7 @@ impl Checker {
             name,
             "read" | "+" | "-" | "*" | "%" | "=" | ">>" | "<<" | "!" | "list" | "at" | "as:int" | "as:dec" | "as:text"
                 | "len" | "part" | "has" | "up" | "low" | "trim" | "split" | "join" | "add" | "abs" | "pow" | "sqrt"
-                | "min" | "max" | "time.now" | "random.int" | "file.read"
+                | "min" | "max" | "time.now" | "random.int" | "file.read" | "range"
         ) || name.starts_with("fold:")
             || (name.starts_with('`') && !name.ends_with("<-"));
         if produces {
@@ -310,7 +347,7 @@ impl Checker {
             "print" | "nl" | "read" | "+" | "-" | "*" | "%" | "=" | ">>" | "<<" | "!" | "list" | "at"
                 | "drop" | "if" | "loop" | "out" | "as:int" | "as:dec" | "as:text" | "len" | "part" | "has"
                 | "up" | "low" | "trim" | "split" | "join" | "add"
-                | "abs" | "pow" | "sqrt" | "min" | "max" | "time.now" | "time.sleep" | "random.int" | "file.read" | "file.write"
+                | "abs" | "pow" | "sqrt" | "min" | "max" | "time.now" | "time.sleep" | "random.int" | "file.read" | "file.write" | "range"
         );
 
         if !(builtin || is_def || is_store || is_repeat || is_each || is_fold || (is_call && self.funcs.contains_key(name))) {
@@ -1073,6 +1110,11 @@ impl Checker {
                 let _ = self.want(&pend[1], "/file.write\\", &Ty::Text);
                 Vec::new()
             }
+            "range" => {
+                let _ = self.want(&pend[0], "/range\\", &Ty::Int);
+                let _ = self.want(&pend[1], "/range\\", &Ty::Int);
+                vec![Pend::Val(Some(Ty::List(Box::new(Ty::Int))), span.clone())]
+            }
             "!" => {
                 let a = self.one_ty(&pend[0], "/!\\");
                 if let Some(t) = a {
@@ -1285,7 +1327,7 @@ impl Checker {
                     return Vec::new();
                 }
                 let a = self.one_ty(&pend[0], "/out\\");
-                let b = self.one_ty(&pend[1], "/out\\");
+                let b = self.example_ty(&pend[1], "/out\\");
                 if let (Some(x), Some(y)) = (&a, &b) {
                     if x != y {
                         let sp = pend[1].span();

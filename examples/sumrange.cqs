@@ -1,0 +1,11 @@
+';' (
+    { `xs [0^] } /def:`sum\ (
+        { `xs } { 0^ } /fold:`acc:`x\ (
+            { `acc } { `x } /+\
+            { 0^ } /out\
+        )
+        { 0^ } /out\
+    )
+    { 1^ } { 100^ } /range\ /`sum\ /print\
+    { } /nl\
+)

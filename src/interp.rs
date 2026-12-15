@@ -227,6 +227,7 @@ impl<'a> Interp<'a> {
                         Atom::Float(v) => out.push(Val::Float(*v)),
                         Atom::Bool(v) => out.push(Val::Bool(*v)),
                         Atom::Text(s) => out.push(Val::Text(s.clone())),
+                        Atom::ListEx(_) => out.push(Val::List(Vec::new())),
                         Atom::Name(n) => {
                             if let Some(v) = self.env.get(n) {
                                 out.push(v.clone());
@@ -610,6 +611,18 @@ impl<'a> Interp<'a> {
                     return Err(rt("E911", &c.span, &format!("cannot write the file \"{}\"", path), &format!("the system says: {}", e), "check the path and the permissions"));
                 }
                 Vec::new()
+            }
+            "range" => {
+                let (a, b) = match (one(&args[0]), one(&args[1])) {
+                    (Val::Int(a), Val::Int(b)) => (a, b),
+                    _ => return Err(internal(&c.span)),
+                };
+                let size = if a <= b { b as i128 - a as i128 + 1 } else { 0 };
+                if size > 10_000_000 {
+                    return Err(rt("E916", &c.span, &format!("a range of {} numbers is too big", size), "a range is built in memory, and couqs allows at most 10 million numbers", "use a smaller range"));
+                }
+                let v: Vec<Val> = if a <= b { (a..=b).map(Val::Int).collect() } else { Vec::new() };
+                vec![RPend::Val(Val::List(v))]
             }
             "!" => {
                 let b = matches!(one(&args[0]), Val::Bool(true));

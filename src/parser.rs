@@ -15,6 +15,7 @@ pub enum Atom {
     Bool(bool),
     Text(String),
     Name(String),
+    ListEx(Box<Atom>),
 }
 
 #[derive(Clone, Debug)]
@@ -294,6 +295,73 @@ impl Parser {
         out
     }
 
+
+    // [0^]  a list example: the type "list of whole numbers" (function parameters and /out\)
+    fn list_example(&mut self) -> Option<Atom> {
+        let open = self.peek()?;
+        self.pos += 1;
+        let inner = match self.peek() {
+            Some(t) => match t.tok {
+                Tok::Int(v) => {
+                    self.pos += 1;
+                    Some(Atom::Int(v))
+                }
+                Tok::Float(v) => {
+                    self.pos += 1;
+                    Some(Atom::Float(v))
+                }
+                Tok::Bool(v) => {
+                    self.pos += 1;
+                    Some(Atom::Bool(v))
+                }
+                Tok::Text(ref s) => {
+                    self.pos += 1;
+                    Some(Atom::Text(s.clone()))
+                }
+                Tok::LBracket => self.list_example(),
+                _ => None,
+            },
+            None => None,
+        };
+        if inner.is_none() {
+            self.err(
+                "E014",
+                &open.span,
+                "a [ ] with no example value inside",
+                "a [ ] holds one example value that gives the type of the list items, like [0^] or [\"\"]",
+                "an example value such as 0^, 0.0^^, \"\" or ?1",
+                "write the example inside the brackets, like [0^]",
+            );
+        }
+        match self.peek() {
+            Some(t) => {
+                if t.tok == Tok::RBracket {
+                    self.pos += 1;
+                } else {
+                    self.err(
+                        "E015",
+                        &open.span,
+                        "a [ is never closed",
+                        "every [ needs a matching ]",
+                        "a closing ]",
+                        "add ] after the example value",
+                    );
+                }
+            }
+            None => {
+                self.err(
+                    "E015",
+                    &open.span,
+                    "a [ is never closed",
+                    "every [ needs a matching ]",
+                    "a closing ]",
+                    "add ] after the example value",
+                );
+            }
+        }
+        inner.map(|a| Atom::ListEx(Box::new(a)))
+    }
+
     fn data_block(&mut self) -> DataBlock {
         let open = match self.peek() {
             Some(t) => t,
@@ -318,6 +386,13 @@ impl Parser {
                     Some(t) => t,
                     None => break,
                 };
+                if t.tok == Tok::LBracket {
+                    let open_span = t.span.clone();
+                    if let Some(a) = self.list_example() {
+                        atoms.push(AtomS { atom: a, span: open_span });
+                    }
+                    continue;
+                }
                 let a: Option<Atom> = match t.tok {
                     Tok::Int(v) => Some(Atom::Int(v)),
                     Tok::Float(v) => Some(Atom::Float(v)),

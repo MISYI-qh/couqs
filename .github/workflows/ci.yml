@@ -43,6 +43,8 @@ jobs:
           npx tree-sitter generate
           npx tree-sitter parse ../../examples/hello.cqs
           npx tree-sitter parse ../../examples/func.cqs
+          npx tree-sitter parse ../../examples/sumrange.cqs
+          npx tree-sitter parse ../../examples/fold.cqs
 
   vscode:
     runs-on: ubuntu-latest

@@ -162,3 +162,18 @@ fn fold_checks_its_list_and_its_result() {
 fn fold_names_exist_only_inside_the_fold() {
     has("';' (\n    { 1^ 2^ } /list\\ { 0^ } /fold:`a:`x\\ (\n        { `a } { `x } /+\\\n        { 0^ } /out\\\n    ) /print\\\n    { `a } /print\\\n)\n", "E021");
 }
+
+#[test]
+fn ranges_and_list_parameters_work() {
+    clean(include_str!("../examples/sumrange.cqs"));
+}
+
+#[test]
+fn list_examples_are_only_types() {
+    has("';' (\n    { [0^] } /print\\\n)\n", "E059");
+}
+
+#[test]
+fn range_needs_whole_numbers() {
+    has("';' (\n    { 1^ } { 2.0^^ } /range\\ /print\\\n)\n", "E032");
+}

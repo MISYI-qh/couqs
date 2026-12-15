@@ -21,7 +21,9 @@ module.exports = grammar({
 
     command_name: $ => /\/[^\s\\]+\\/,
 
-    _atom: $ => choice($.float, $.integer, $.text, $.boolean, $.name),
+    _atom: $ => choice($.float, $.integer, $.text, $.boolean, $.name, $.list_example),
+
+    list_example: $ => seq('[', $._atom, ']'),
 
     float: $ => /-?\d+\.\d+\^\^/,
     integer: $ => /-?\d+\^/,

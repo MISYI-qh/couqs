@@ -17,7 +17,7 @@ OUT = os.path.join(HERE, "public")
 SITE = "https://www.couqs.my.id"
 GITHUB = "https://github.com/MISYI-qh/couqs"
 MISYI = "https://misyi.my.id"
-BORN = "2026-12-08"
+BORN = "2026-12-14"
 
 sys.path.insert(0, HERE)
 from content import SAMPLES, T, PAGES, SLUGS  # noqa: E402
@@ -69,7 +69,7 @@ TOK = re.compile(r"""
  |(?P<int>-?\d+\^)
  |(?P<bool>\?[01])
  |(?P<name>`[a-z][a-z0-9_]*)
- |(?P<br>[(){}])
+ |(?P<br>[(){}\[\]])
 """, re.X)
 
 
@@ -79,7 +79,7 @@ def cmd_class(c):
         return "k"
     if n in ("print", "nl", "read", "list", "at", "as:int", "as:dec", "as:text",
              "len", "part", "has", "up", "low", "trim", "split", "join", "add", "abs", "pow", "sqrt", "min", "max",
-             "time.now", "time.sleep", "random.int", "file.read", "file.write"):
+             "time.now", "time.sleep", "random.int", "file.read", "file.write", "range"):
         return "c"
     if n in ("+", "-", "*", "%", "=", ">>", "<<", "!"):
         return "o"
