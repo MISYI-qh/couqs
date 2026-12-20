@@ -1,0 +1,38 @@
+';' (
+    { `x 0^ } /def:`square\ (
+        { `x } { `x } /*\
+        { 0^ } /out\
+    )
+    { `v 0.0^^ } /def:`half\ (
+        { `v } { 2.0^^ } /%\
+        { 0.0^^ } /out\
+    )
+    { 1^ } { 10^ } /range\ { 0^ } /fold:`acc:`n\ (
+        { `n } /`square\ { `acc } /+\
+        { 0^ } /out\
+    ) /print\
+    { } /nl\
+    { 7.0^^ } /`half\ /print\
+    { } /nl\
+    { 1^ } { 5^ } /range\ /`r<-\
+    { `r } /each:`i\ (
+        { `i } { 3^ } />>\ /if\ (
+            { `i } /print\
+            { " " } /print\
+        )
+    )
+    { } /nl\
+    { 4^ } /repeat:`k\ (
+        { 2^ } { `k } /pow\ /print\
+        { " " } /print\
+    )
+    { } /nl\
+    { 2.0^^ } /sqrt\ /print\
+    { } /nl\
+    { -5^ } /abs\ { 3^ } /max\ /print\
+    { } /nl\
+    { 3.99^^ } /as:int\ /print\
+    { } /nl\
+    { ?1 } /!\ /print\
+    { } /nl\
+)

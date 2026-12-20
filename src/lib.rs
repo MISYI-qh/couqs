@@ -3,6 +3,8 @@
 pub mod checker;
 pub mod error;
 pub mod interp;
+#[cfg(feature = "jit")]
+pub mod jit;
 pub mod lexer;
 pub mod parser;
 

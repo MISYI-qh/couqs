@@ -41,7 +41,7 @@
 <li><a href="#first">Your first program</a></li><li><a href="#data">Data, then command</a></li><li><a href="#values">Values</a></li>
 <li><a href="#names">Names</a></li><li><a href="#math">Math and comparing</a></li><li><a href="#convert">Changing types</a></li><li><a href="#if">Deciding</a></li>
 <li><a href="#loop">Repeating</a></li><li><a href="#repeat">Counting</a></li><li><a href="#text">Text</a></li><li><a href="#lists">Lists</a></li><li><a href="#fold">Folding</a></li><li><a href="#library">Library</a></li><li><a href="#functions">Functions</a></li>
-<li><a href="#io">Input and output</a></li><li><a href="#format">Comments and layout</a></li><li><a href="#errors">Errors</a></li><li><a href="#reference">Reference</a></li></ol></nav>
+<li><a href="#io">Input and output</a></li><li><a href="#format">Comments and layout</a></li><li><a href="#speed">Speed</a></li><li><a href="#errors">Errors</a></li><li><a href="#reference">Reference</a></li></ol></nav>
 
 <h2 id="first">Your first program</h2>
 <div class="code"><div class="cap"><span>hello.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span> <span class="p">{</span></span><span class="l">    <span class="s">&quot;hello world&quot;</span></span><span class="l"><span class="p">}</span></span><span class="l">    <span class="c">/print\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
@@ -99,7 +99,7 @@ text
 3
 7.0
 5 apples</code></pre></div>
-<p>Types never change by themselves, so you ask for it: <code>/as:int\</code>, <code>/as:dec\</code> and <code>/as:text\</code> turn a value into a whole number, a decimal or a text. A decimal becomes a whole number by dropping everything after the point (3.9 becomes 3). couqs has no rounding: if you need it, do it yourself, for example by adding 0.6 first. A text becomes a number only if it is one: <code>"abc"</code> stops the program with an error. A boolean can only become a text, and a list cannot be converted.</p>
+<p>Types never change by themselves, so you ask for it: <code>/as:int\</code>, <code>/as:dec\</code> and <code>/as:text\</code> turn a value into a whole number, a decimal or a text. A decimal becomes a whole number by dropping everything after the point (3.9 becomes 3). couqs has no rounding: if you need it, do it yourself, for example by adding 0.7 first. A text becomes a number only if it is one: <code>"abc"</code> stops the program with an error. A boolean can only become a text, and a list cannot be converted.</p>
 
 <h2 id="if">Deciding</h2>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="p">{</span> <span class="n">10^</span> <span class="p">}</span> <span class="f">/`n&lt;-\</span></span><span class="l">    <span class="p">{</span> <span class="v">`n</span> <span class="p">}</span> <span class="p">{</span> <span class="n">5^</span> <span class="p">}</span> <span class="o">/&gt;&gt;\</span> <span class="k">/if\</span> <span class="p">(</span></span><span class="l">        <span class="p">{</span> <span class="s">&quot;big&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">        <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l">    <span class="p">)</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
@@ -191,6 +191,9 @@ a-b-c
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">    <span class="m">&#x27;#&#x27; print a greeting &#x27;#&#x27;</span></span><span class="l">    <span class="p">{</span> <span class="s">&quot;hi&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l">    <span class="p">{</span> <span class="p">}</span> <span class="c">/nl\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
 <div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>hi</code></pre></div>
 <p>A comment starts with <code>'#'</code> and ends with the next <code>'#'</code>. It can span lines. Layout rules: four spaces per level, no tabs, no spaces at the end of a line, and a closing bracket lines up with the line that opened it.</p>
+
+<h2 id="speed">Speed: the interpreter and the compiler</h2>
+<p><code>chyls file.cqs --run</code> chooses an engine by itself. A program that has a loop and uses only numbers, booleans and functions (including <code>/range\</code>, <code>/repeat\</code>, <code>/each\</code> and <code>/fold\</code> over ranges) is compiled to machine code first. Everything else runs in the interpreter. You can force one: <code>--jit</code> compiles or stops with a message when the program is not supported yet, <code>--interp</code> always uses the interpreter. Both engines print the same output and give the same errors.</p>
 
 <h2 id="errors">Errors</h2>
 <p>couqs shows every error it finds in a phase at once, and runs nothing until the file is clean. The phases are: characters and indentation, then structure, then types and names.</p>

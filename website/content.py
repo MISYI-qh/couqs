@@ -147,7 +147,7 @@ SAMPLES = {
 EN_HOME = r"""
 <section class="hero"><div class="wrap cols">
   <div>
-    <p class="tag">couqs.cqs · v0.6</p>
+    <p class="tag">couqs.cqs · v0.7</p>
     <h1>Small syntax.<br><span class="red">No guessing.</span></h1>
     <p class="lead">couqs is a programming language built on Rust. The syntax is short and the rules are strict: if something does not fit, it does not run, and the error tells you why.</p>
     @@cmd:install_unix@@
@@ -169,7 +169,7 @@ EN_HOME = r"""
     <li><b>Light, frugal</b><span>Values never change and names never repeat, so a compiler can know how long every value lives. No garbage collector is needed.</span></li>
     <li><b>Short</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. One shape, no ceremony.</span></li>
   </ul>
-  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.6 is an interpreter, and the native compiler that gets there is not built yet.</p>
+  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.7 compiles programs made of numbers and loops to machine code, but texts and lists still run in the interpreter, so the target is not reached yet.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -215,8 +215,8 @@ EN_HOME = r"""
   <div>
     <p class="tag">/status\</p>
     <h2>Honest about 0.1.</h2>
-    <p>couqs 0.6 is an interpreter written in Rust. It is small on purpose, and complete enough to learn the language, write real programs and break the rules to see the errors.</p>
-    <p>A native compiler is planned, not built yet. We would rather say so than promise speed we do not have.</p>
+    <p>couqs 0.7 runs on two engines, both written in Rust. An interpreter runs every program. A compiler to machine code runs programs made of numbers and loops: a loop of 3 million rounds takes about 8 milliseconds compiled, against 1.3 seconds in the interpreter.</p>
+    <p>Texts and lists are not compiled yet, so programs that use them still run in the interpreter. Matching Rust is the goal, not a claim, and we would rather say so than promise speed we do not have.</p>
     <p><a href="@@u:about@@">About couqs</a> · <a href="@@u:learn@@">Learn the language</a></p>
   </div>
 </div></section>
@@ -287,7 +287,7 @@ EN_LEARN = r"""
 <li><a href="#first">Your first program</a></li><li><a href="#data">Data, then command</a></li><li><a href="#values">Values</a></li>
 <li><a href="#names">Names</a></li><li><a href="#math">Math and comparing</a></li><li><a href="#convert">Changing types</a></li><li><a href="#if">Deciding</a></li>
 <li><a href="#loop">Repeating</a></li><li><a href="#repeat">Counting</a></li><li><a href="#text">Text</a></li><li><a href="#lists">Lists</a></li><li><a href="#fold">Folding</a></li><li><a href="#library">Library</a></li><li><a href="#functions">Functions</a></li>
-<li><a href="#io">Input and output</a></li><li><a href="#format">Comments and layout</a></li><li><a href="#errors">Errors</a></li><li><a href="#reference">Reference</a></li></ol></nav>
+<li><a href="#io">Input and output</a></li><li><a href="#format">Comments and layout</a></li><li><a href="#speed">Speed</a></li><li><a href="#errors">Errors</a></li><li><a href="#reference">Reference</a></li></ol></nav>
 
 <h2 id="first">Your first program</h2>
 @@code:hello@@
@@ -337,7 +337,7 @@ EN_LEARN = r"""
 <h2 id="convert">Changing types</h2>
 @@code:convert@@
 @@out:convert@@
-<p>Types never change by themselves, so you ask for it: <code>/as:int\</code>, <code>/as:dec\</code> and <code>/as:text\</code> turn a value into a whole number, a decimal or a text. A decimal becomes a whole number by dropping everything after the point (3.9 becomes 3). couqs has no rounding: if you need it, do it yourself, for example by adding 0.6 first. A text becomes a number only if it is one: <code>"abc"</code> stops the program with an error. A boolean can only become a text, and a list cannot be converted.</p>
+<p>Types never change by themselves, so you ask for it: <code>/as:int\</code>, <code>/as:dec\</code> and <code>/as:text\</code> turn a value into a whole number, a decimal or a text. A decimal becomes a whole number by dropping everything after the point (3.9 becomes 3). couqs has no rounding: if you need it, do it yourself, for example by adding 0.7 first. A text becomes a number only if it is one: <code>"abc"</code> stops the program with an error. A boolean can only become a text, and a list cannot be converted.</p>
 
 <h2 id="if">Deciding</h2>
 @@code:if@@
@@ -407,6 +407,9 @@ EN_LEARN = r"""
 @@out:comment@@
 <p>A comment starts with <code>'#'</code> and ends with the next <code>'#'</code>. It can span lines. Layout rules: four spaces per level, no tabs, no spaces at the end of a line, and a closing bracket lines up with the line that opened it.</p>
 
+<h2 id="speed">Speed: the interpreter and the compiler</h2>
+<p><code>chyls file.cqs --run</code> chooses an engine by itself. A program that has a loop and uses only numbers, booleans and functions (including <code>/range\</code>, <code>/repeat\</code>, <code>/each\</code> and <code>/fold\</code> over ranges) is compiled to machine code first. Everything else runs in the interpreter. You can force one: <code>--jit</code> compiles or stops with a message when the program is not supported yet, <code>--interp</code> always uses the interpreter. Both engines print the same output and give the same errors.</p>
+
 <h2 id="errors">Errors</h2>
 <p>couqs shows every error it finds in a phase at once, and runs nothing until the file is clean. The phases are: characters and indentation, then structure, then types and names.</p>
 @@code:err_indent@@
@@ -458,7 +461,7 @@ EN_ABOUT = r"""
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/about\</p>
 <h1>About couqs.</h1>
-<p><span class="stamp">born 14 December 2026</span><span class="stamp">v0.6</span><span class="stamp">built on Rust</span></p>
+<p><span class="stamp">born 14 December 2026</span><span class="stamp">v0.7</span><span class="stamp">built on Rust</span></p>
 <p class="lead">couqs was born on 14 December 2026, from one idea: a language whose syntax is short, but which insists.</p>
 
 <h2>Why</h2>
@@ -474,7 +477,7 @@ EN_ABOUT = r"""
 </ul>
 
 <h2>What it is not, yet</h2>
-<p>couqs is not as fast as Rust, C or C++ today. Version 0.6 is an interpreter. The strict rules make a native compiler possible, and that is the direction, but it is not built. The plan is on the <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
+<p>couqs is not as fast as Rust, C or C++ today. Version 0.7 compiles programs made of numbers and loops to machine code, and runs everything else in an interpreter. The strict rules make full compilation possible, and that is the direction, but texts and lists are not compiled yet. The plan is on the <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
 
 <h2>Open source</h2>
 <p>The code is on GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Bugs, questions and ideas go in <a href="https://github.com/MISYI-qh/couqs/issues">Issues</a>.</p>
@@ -563,7 +566,7 @@ EN_LLMS = """# couqs
 
 > couqs (files end in .cqs) is a strict programming language with a small syntax, built on Rust. Born 14 December 2026. Made by Misyi (https://misyi.my.id), founded by Faqih Musyaffa. Copyright 2026 Faqih Musyaffa, Apache License 2.0.
 
-couqs 0.6 is an interpreter. Every command takes data first, then the command: `{ 5^ } { 3^ } /+\\ /print\\`. Indentation is exactly 4 spaces. Types never mix. A name can be created once. Errors say where, what, why, what is missing and how to fix it.
+couqs 0.7 is an interpreter. Every command takes data first, then the command: `{ 5^ } { 3^ } /+\\ /print\\`. Indentation is exactly 4 spaces. Types never mix. A name can be created once. Errors say where, what, why, what is missing and how to fix it.
 
 - [Install](https://www.couqs.my.id/install/): install scripts, downloads, editor plugins
 - [Learn](https://www.couqs.my.id/learn/): how to use the language, with a command reference
@@ -579,7 +582,7 @@ couqs 0.6 is an interpreter. Every command takes data first, then the command: `
 ID_HOME = r"""
 <section class="hero"><div class="wrap cols">
   <div>
-    <p class="tag">couqs.cqs · v0.6</p>
+    <p class="tag">couqs.cqs · v0.7</p>
     <h1>Sintaks kecil.<br><span class="red">Tanpa menebak.</span></h1>
     <p class="lead">couqs adalah bahasa pemrograman yang dibangun di atas Rust. Sintaksnya pendek dan aturannya ketat: kalau tidak cocok, tidak jalan, dan error-nya memberi tahu kenapa.</p>
     @@cmd:install_unix@@
@@ -601,7 +604,7 @@ ID_HOME = r"""
     <li><b>Ringan, hemat</b><span>Nilai tidak berubah dan nama tidak berulang, jadi kompiler bisa tahu berapa lama setiap nilai hidup. Tidak perlu garbage collector.</span></li>
     <li><b>Singkat</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. Satu bentuk, tanpa basa-basi.</span></li>
   </ul>
-  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.6 adalah penerjemah (interpreter), dan kompiler native yang membawanya ke sana belum dibuat.</p>
+  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.7 mengompilasi program berisi angka dan perulangan menjadi kode mesin, tapi teks dan daftar masih berjalan di penerjemah, jadi targetnya belum tercapai.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -647,8 +650,8 @@ ID_HOME = r"""
   <div>
     <p class="tag">/status\</p>
     <h2>Jujur soal 0.1.</h2>
-    <p>couqs 0.6 adalah penerjemah (interpreter) yang ditulis dengan Rust. Sengaja kecil, dan cukup lengkap untuk belajar bahasanya, menulis program sungguhan, dan melanggar aturan untuk melihat error-nya.</p>
-    <p>Kompiler native direncanakan, belum dibuat. Lebih baik kami bilang begitu daripada menjanjikan kecepatan yang belum ada.</p>
+    <p>couqs 0.7 berjalan dengan dua mesin, keduanya ditulis dengan Rust. Penerjemah (interpreter) menjalankan semua program. Kompiler ke kode mesin menjalankan program yang terdiri dari angka dan perulangan: perulangan 3 juta putaran memakan sekitar 8 milidetik setelah dikompilasi, dibanding 1,3 detik di penerjemah.</p>
+    <p>Teks dan daftar belum dikompilasi, jadi program yang memakainya masih berjalan di penerjemah. Setara Rust adalah tujuan, bukan klaim, dan lebih baik kami bilang begitu daripada menjanjikan kecepatan yang belum ada.</p>
     <p><a href="@@u:about@@">Tentang couqs</a> · <a href="@@u:learn@@">Belajar bahasanya</a></p>
   </div>
 </div></section>
@@ -719,7 +722,7 @@ ID_LEARN = r"""
 <li><a href="#first">Program pertama</a></li><li><a href="#data">Data, lalu perintah</a></li><li><a href="#values">Nilai</a></li>
 <li><a href="#names">Nama</a></li><li><a href="#math">Hitung dan banding</a></li><li><a href="#convert">Mengubah tipe</a></li><li><a href="#if">Memutuskan</a></li>
 <li><a href="#loop">Mengulang</a></li><li><a href="#repeat">Menghitung</a></li><li><a href="#text">Teks</a></li><li><a href="#lists">Daftar</a></li><li><a href="#fold">Melipat</a></li><li><a href="#library">Pustaka</a></li><li><a href="#functions">Fungsi</a></li>
-<li><a href="#io">Masukan dan keluaran</a></li><li><a href="#format">Komentar dan tata letak</a></li><li><a href="#errors">Error</a></li><li><a href="#reference">Referensi</a></li></ol></nav>
+<li><a href="#io">Masukan dan keluaran</a></li><li><a href="#format">Komentar dan tata letak</a></li><li><a href="#speed">Kecepatan</a></li><li><a href="#errors">Error</a></li><li><a href="#reference">Referensi</a></li></ol></nav>
 
 <h2 id="first">Program pertama</h2>
 @@code:hello@@
@@ -769,7 +772,7 @@ ID_LEARN = r"""
 <h2 id="convert">Mengubah tipe</h2>
 @@code:convert@@
 @@out:convert@@
-<p>Tipe tidak pernah berubah sendiri, jadi kamu memintanya: <code>/as:int\</code>, <code>/as:dec\</code>, dan <code>/as:text\</code> mengubah nilai menjadi bilangan bulat, desimal, atau teks. Desimal menjadi bilangan bulat dengan membuang semua yang ada di belakang koma (3.9 menjadi 3). couqs tidak punya pembulatan: kalau butuh, hitung sendiri, misalnya tambahkan 0.6 dulu. Teks menjadi angka hanya kalau memang berisi angka: <code>"abc"</code> menghentikan program dengan error. Benar/salah hanya bisa menjadi teks, dan daftar tidak bisa diubah.</p>
+<p>Tipe tidak pernah berubah sendiri, jadi kamu memintanya: <code>/as:int\</code>, <code>/as:dec\</code>, dan <code>/as:text\</code> mengubah nilai menjadi bilangan bulat, desimal, atau teks. Desimal menjadi bilangan bulat dengan membuang semua yang ada di belakang koma (3.9 menjadi 3). couqs tidak punya pembulatan: kalau butuh, hitung sendiri, misalnya tambahkan 0.7 dulu. Teks menjadi angka hanya kalau memang berisi angka: <code>"abc"</code> menghentikan program dengan error. Benar/salah hanya bisa menjadi teks, dan daftar tidak bisa diubah.</p>
 
 <h2 id="if">Memutuskan</h2>
 @@code:if@@
@@ -839,6 +842,9 @@ ID_LEARN = r"""
 @@out:comment@@
 <p>Komentar dimulai dengan <code>'#'</code> dan berakhir di <code>'#'</code> berikutnya. Boleh lebih dari satu baris. Aturan tata letak: empat spasi per tingkat, tanpa tab, tanpa spasi di akhir baris, dan kurung penutup sejajar dengan baris yang membukanya.</p>
 
+<h2 id="speed">Kecepatan: penerjemah dan kompiler</h2>
+<p><code>chyls file.cqs --run</code> memilih mesinnya sendiri. Program yang punya perulangan dan hanya memakai angka, benar/salah, dan fungsi (termasuk <code>/range\</code>, <code>/repeat\</code>, <code>/each\</code>, dan <code>/fold\</code> pada range) dikompilasi dulu menjadi kode mesin. Sisanya berjalan di penerjemah. Kamu bisa memaksa salah satu: <code>--jit</code> mengompilasi atau berhenti dengan pesan kalau programnya belum didukung, <code>--interp</code> selalu memakai penerjemah. Kedua mesin mencetak keluaran yang sama dan memberi error yang sama.</p>
+
 <h2 id="errors">Error</h2>
 <p>couqs menampilkan semua error yang ditemukan dalam satu tahap sekaligus, dan tidak menjalankan apa pun sampai filenya bersih. Tahapnya: karakter dan indentasi, lalu struktur, lalu tipe dan nama.</p>
 @@code:err_indent@@
@@ -890,7 +896,7 @@ ID_ABOUT = r"""
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/tentang\</p>
 <h1>Tentang couqs.</h1>
-<p><span class="stamp">lahir 14 Desember 2026</span><span class="stamp">v0.6</span><span class="stamp">dibangun di atas Rust</span></p>
+<p><span class="stamp">lahir 14 Desember 2026</span><span class="stamp">v0.7</span><span class="stamp">dibangun di atas Rust</span></p>
 <p class="lead">couqs lahir pada 14 Desember 2026, dari satu gagasan: bahasa yang sintaksnya pendek, tapi tegas.</p>
 
 <h2>Kenapa</h2>
@@ -906,7 +912,7 @@ ID_ABOUT = r"""
 </ul>
 
 <h2>Yang belum</h2>
-<p>couqs belum secepat Rust, C, atau C++. Versi 0.6 adalah penerjemah (interpreter). Aturannya yang ketat memungkinkan kompiler native, dan itu arahnya, tapi belum dibuat. Rencananya ada di <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
+<p>couqs belum secepat Rust, C, atau C++. Versi 0.7 mengompilasi program berisi angka dan perulangan menjadi kode mesin, dan menjalankan sisanya di penerjemah. Aturannya yang ketat memungkinkan kompilasi penuh, dan itu arahnya, tapi teks dan daftar belum dikompilasi. Rencananya ada di <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
 
 <h2>Sumber terbuka</h2>
 <p>Kodenya ada di GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Bug, pertanyaan, dan gagasan ditulis di <a href="https://github.com/MISYI-qh/couqs/issues">Issues</a>.</p>
