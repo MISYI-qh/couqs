@@ -4,8 +4,7 @@
 // what lets /loop\ re-evaluate its condition block on every round.
 
 use crate::error::{mk, CqsError, Span};
-use crate::parser::{Atom, Block, Command, DataBlock, Item};
-use std::collections::{HashMap, HashSet};
+use crate::parser::Command;
 use std::io::{self, Write};
 
 #[derive(Clone, Debug)]
@@ -18,7 +17,7 @@ pub enum Val {
 }
 
 impl Val {
-    fn show(&self) -> String {
+    pub fn show(&self) -> String {
         match self {
             Val::Int(v) => v.to_string(),
             Val::Float(v) => format!("{:?}", v),
@@ -38,20 +37,11 @@ impl Val {
     }
 }
 
-enum RPend<'a> {
-    Blk(&'a DataBlock),
+pub enum RPend {
     Val(Val),
 }
 
-struct FuncDef<'a> {
-    params: Vec<String>,
-    body: &'a [Item],
-}
-
-struct Interp<'a> {
-    env: HashMap<String, Val>,
-    funcs: HashMap<String, FuncDef<'a>>,
-    ret: Option<Val>,
+pub struct Runtime {
     rng: u64,
 }
 
@@ -66,12 +56,6 @@ fn one(v: &[Val]) -> Val {
     }
 }
 
-fn body_of(c: &Command) -> &[Item] {
-    match &c.body {
-        Some(b) => b.as_slice(),
-        None => &[],
-    }
-}
 
 
 
@@ -182,14 +166,9 @@ fn compare(op: &str, a: Val, b: Val) -> bool {
     }
 }
 
-impl<'a> Interp<'a> {
-    fn new() -> Interp<'a> {
-        Interp {
-            env: HashMap::new(),
-            funcs: HashMap::new(),
-            ret: None,
-            rng: seed_rng(),
-        }
+impl Runtime {
+    pub fn new() -> Runtime {
+        Runtime { rng: seed_rng() }
     }
 
     fn next_u64(&mut self) -> u64 {
@@ -207,94 +186,10 @@ impl<'a> Interp<'a> {
         (lo as i128 + r as i128) as i64
     }
 
-    fn eval(&mut self, p: &RPend<'a>) -> Result<Vec<Val>, CqsError> {
-        match p {
-            RPend::Val(v) => Ok(vec![v.clone()]),
-            RPend::Blk(db) => {
-                let d: &'a DataBlock = *db;
-                self.eval_block(d)
-            }
-        }
-    }
-
-    fn eval_block(&mut self, db: &'a DataBlock) -> Result<Vec<Val>, CqsError> {
-        match &db.block {
-            Block::Atoms(atoms) => {
-                let mut out: Vec<Val> = Vec::new();
-                for a in atoms {
-                    match &a.atom {
-                        Atom::Int(v) => out.push(Val::Int(*v)),
-                        Atom::Float(v) => out.push(Val::Float(*v)),
-                        Atom::Bool(v) => out.push(Val::Bool(*v)),
-                        Atom::Text(s) => out.push(Val::Text(s.clone())),
-                        Atom::ListEx(_) => out.push(Val::List(Vec::new())),
-                        Atom::Name(n) => {
-                            if let Some(v) = self.env.get(n) {
-                                out.push(v.clone());
-                            }
-                        }
-                    }
-                }
-                Ok(out)
-            }
-            Block::Chain(items) => {
-                let left = self.run_items(items)?;
-                match left.get(0) {
-                    Some(p) => self.eval(p),
-                    None => Ok(Vec::new()),
-                }
-            }
-        }
-    }
-
-    fn run_items(&mut self, items: &'a [Item]) -> Result<Vec<RPend<'a>>, CqsError> {
-        let mut pend: Vec<RPend<'a>> = Vec::new();
-        for it in items {
-            match it {
-                Item::Data(db) => pend.push(RPend::Blk(db)),
-                Item::Cmd(c) => {
-                    pend = self.exec(c, pend)?;
-                }
-            }
-        }
-        Ok(pend)
-    }
-
-    fn exec(&mut self, c: &'a Command, pend: Vec<RPend<'a>>) -> Result<Vec<RPend<'a>>, CqsError> {
+    /// Runs one built-in command on the values of its data blocks.
+    pub fn builtin(&mut self, c: &Command, args: Vec<Vec<Val>>) -> Result<Option<Val>, CqsError> {
         let name = c.name.as_str();
-
-        if name == "loop" {
-            return self.exec_loop(c, pend);
-        }
-        if name.starts_with("def:") {
-            return self.exec_def(c, pend);
-        }
-        if name.starts_with("fold:") {
-            return self.exec_fold(c, pend);
-        }
-        if name.starts_with("repeat:") || name.starts_with("each:") {
-            return self.exec_counted(c, pend);
-        }
-        if name == "drop" {
-            if let Some(RPend::Blk(db)) = pend.get(0) {
-                if let Block::Atoms(atoms) = &db.block {
-                    for a in atoms {
-                        if let Atom::Name(n) = &a.atom {
-                            self.env.remove(n);
-                        }
-                    }
-                }
-            }
-            return Ok(Vec::new());
-        }
-
-        let mut args: Vec<Vec<Val>> = Vec::new();
-        for p in &pend {
-            let v = self.eval(p)?;
-            args.push(v);
-        }
-
-        let out: Vec<RPend<'a>> = match name {
+        let out: Vec<RPend> = match name {
             "print" => {
                 print!("{}", one(&args[0]).show());
                 let _ = io::stdout().flush();
@@ -656,158 +551,10 @@ impl<'a> Interp<'a> {
                     }
                 }
             }
-            "if" => {
-                let cond = matches!(one(&args[0]), Val::Bool(true));
-                if cond {
-                    let before: HashSet<String> = self.env.keys().cloned().collect();
-                    self.run_items(body_of(c))?;
-                    self.env.retain(|k, _| before.contains(k));
-                }
-                Vec::new()
-            }
-            "out" => {
-                self.ret = Some(one(&args[0]));
-                Vec::new()
-            }
-            n if n.starts_with('`') && n.ends_with("<-") => {
-                let base = n[..n.len() - 2].to_string();
-                self.env.insert(base, one(&args[0]));
-                Vec::new()
-            }
-            n if n.starts_with('`') => {
-                let (params, body) = match self.funcs.get(n) {
-                    Some(f) => (f.params.clone(), f.body),
-                    None => {
-                        return Err(rt(
-                            "E907",
-                            &c.span,
-                            "an unknown function at runtime",
-                            "the checker let an undefined function through",
-                            "report this as a bug",
-                        ));
-                    }
-                };
-                let mut local: HashMap<String, Val> = HashMap::new();
-                for (i, p) in params.iter().enumerate() {
-                    local.insert(p.clone(), one(&args[i]));
-                }
-                let saved = std::mem::replace(&mut self.env, local);
-                self.ret = None;
-                let r = self.run_items(body);
-                self.env = saved;
-                r?;
-                let v = match self.ret.take() {
-                    Some(v) => v,
-                    None => Val::Int(0),
-                };
-                vec![RPend::Val(v)]
-            }
             _ => {
-                return Err(rt(
-                    "E907",
-                    &c.span,
-                    "an unknown command at runtime",
-                    "the checker let an unknown command through",
-                    "report this as a bug",
-                ));
+                return Err(rt("E907", &c.span, "an unknown command at runtime", "the checker let an unknown command through", "report this as a bug"));
             }
         };
-        Ok(out)
+        Ok(out.into_iter().next().map(|RPend::Val(v)| v))
     }
-
-    fn exec_def(&mut self, c: &'a Command, pend: Vec<RPend<'a>>) -> Result<Vec<RPend<'a>>, CqsError> {
-        let fname = c.name[4..].to_string();
-        let mut params: Vec<String> = Vec::new();
-        for p in &pend {
-            if let RPend::Blk(db) = p {
-                if let Block::Atoms(atoms) = &db.block {
-                    if let Some(first) = atoms.get(0) {
-                        if let Atom::Name(n) = &first.atom {
-                            params.push(n.clone());
-                        }
-                    }
-                }
-            }
-        }
-        self.funcs.insert(fname, FuncDef { params, body: body_of(c) });
-        Ok(Vec::new())
-    }
-
-
-
-    fn exec_fold(&mut self, c: &'a Command, pend: Vec<RPend<'a>>) -> Result<Vec<RPend<'a>>, CqsError> {
-        let parts: Vec<String> = c.name[5..].split(':').map(|s| s.to_string()).collect();
-        let list_vals = self.eval(&pend[0])?;
-        let items = match one(&list_vals) {
-            Val::List(v) => v,
-            _ => Vec::new(),
-        };
-        let start = self.eval(&pend[1])?;
-        let mut acc = one(&start);
-        let body = body_of(c);
-        for item in items {
-            self.env.insert(parts[0].clone(), acc.clone());
-            self.env.insert(parts[1].clone(), item);
-            self.ret = None;
-            self.run_items(body)?;
-            if let Some(v) = self.ret.take() {
-                acc = v;
-            }
-        }
-        self.env.remove(&parts[0]);
-        self.env.remove(&parts[1]);
-        Ok(vec![RPend::Val(acc)])
-    }
-
-    fn exec_counted(&mut self, c: &'a Command, pend: Vec<RPend<'a>>) -> Result<Vec<RPend<'a>>, CqsError> {
-        let repeat = c.name.starts_with("repeat:");
-        let var = if repeat { c.name[7..].to_string() } else { c.name[5..].to_string() };
-        let vals = self.eval(&pend[0])?;
-        let body = body_of(c);
-        match one(&vals) {
-            Val::Int(n) if repeat => {
-                let mut i: i64 = 0;
-                while i < n {
-                    self.env.insert(var.clone(), Val::Int(i));
-                    self.run_items(body)?;
-                    i += 1;
-                }
-            }
-            Val::List(items) if !repeat => {
-                for item in items {
-                    self.env.insert(var.clone(), item);
-                    self.run_items(body)?;
-                }
-            }
-            _ => {}
-        }
-        self.env.remove(&var);
-        Ok(Vec::new())
-    }
-
-    fn exec_loop(&mut self, c: &'a Command, pend: Vec<RPend<'a>>) -> Result<Vec<RPend<'a>>, CqsError> {
-        let maxv = self.eval(&pend[1])?;
-        let max = match one(&maxv) {
-            Val::Int(m) => m,
-            _ => 0,
-        };
-        let body = body_of(c);
-        let mut count: i64 = 0;
-        while count < max {
-            let cv = self.eval(&pend[0])?;
-            if !matches!(one(&cv), Val::Bool(true)) {
-                break;
-            }
-            self.run_items(body)?;
-            count += 1;
-        }
-        Ok(Vec::new())
-    }
-}
-
-pub fn run(items: &[Item]) -> Result<(), CqsError> {
-    let mut it = Interp::new();
-    it.run_items(items)?;
-    let _ = io::stdout().flush();
-    Ok(())
 }

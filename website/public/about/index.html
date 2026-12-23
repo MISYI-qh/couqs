@@ -48,11 +48,11 @@
 <li><b>Strict, not forgiving.</b> Exact indentation, no mixed types, no names reused, no loops without a limit.</li>
 <li><b>Errors are part of the language.</b> Every error says where, what, why, what is missing and how to fix it.</li>
 <li><b>Small core, grown slowly.</b> Things are added when the language needs them, not before.</li>
-<li><b>Built on Rust, aiming at Rust's level.</b> The checker, the interpreter and the language server are written in Rust, with no libraries and no unsafe code. The goal is a language as safe, fast, light and memory-frugal as Rust, with a shorter syntax.</li>
+<li><b>Built on Rust, aiming at Rust's level.</b> The checker, the compiler and the language server are written in Rust. The compiler uses the Cranelift library. The goal is a language as safe, fast, light and memory-frugal as Rust, with a shorter syntax.</li>
 </ul>
 
 <h2>What it is not, yet</h2>
-<p>couqs is not as fast as Rust, C or C++ today. Version 0.7 compiles programs made of numbers and loops to machine code, and runs everything else in an interpreter. The strict rules make full compilation possible, and that is the direction, but texts and lists are not compiled yet. The plan is on the <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
+<p>couqs is not as fast as Rust, C or C++ today. Version 0.9 compiles every program to machine code, but commands on texts and lists still call a run-time library. The plan is on the <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
 
 <h2>Open source</h2>
 <p>The code is on GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Bugs, questions and ideas go in <a href="https://github.com/MISYI-qh/couqs/issues">Issues</a>.</p>

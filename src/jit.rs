@@ -1,13 +1,12 @@
-// couqs JIT compiler: turns a checked program into machine code (Cranelift).
+// couqs compiler: turns a checked program into machine code (Cranelift).
 //
-// Stage 1 covers the numeric core: whole numbers, decimals and booleans,
-// arithmetic, comparisons, names, /if\, /repeat, /each and /fold over ranges,
-// functions, /print\ and /nl\. A program that uses anything else (texts that
-// are built at run time, lists, input, files...) is reported as `Unsupported`
-// and the caller runs it with the interpreter instead.
+// Numbers and booleans live in machine registers. Texts and lists live in a
+// table (the generated code passes their positions around) and the commands on
+// them call into the run-time library.
 
-use crate::error::{mk, render, Span};
+use crate::error::{mk, render, CqsError, Span};
 use crate::parser::{Atom, Block, Command, DataBlock, Item};
+use crate::runtime::{Runtime, Val};
 use cranelift_codegen::ir::condcodes::{FloatCC, IntCC};
 use cranelift_codegen::ir::{self, types, AbiParam, InstBuilder, Value};
 use cranelift_codegen::settings::{self, Configurable};
@@ -80,89 +79,129 @@ extern "C" fn rt_print_bool(v: i64) {
     emit(if v != 0 { b"?1" } else { b"?0" });
 }
 
-// Texts live in a table and the generated code passes their positions around.
-// Loops cut the table back after every round, so memory does not pile up.
+// Texts and lists live in a table. Loops cut it back after every round.
 thread_local! {
-    static TEXTS: RefCell<Vec<String>> = RefCell::new(Vec::new());
+    static TABLE: RefCell<Vec<Val>> = RefCell::new(Vec::new());
+    static ARGS: RefCell<Vec<Vec<Val>>> = RefCell::new(Vec::new());
+    static RUNTIME: RefCell<Runtime> = RefCell::new(Runtime::new());
 }
 
-fn keep(s: String) -> i64 {
-    TEXTS.with(|t| {
+fn keep(v: Val) -> i64 {
+    TABLE.with(|t| {
         let mut t = t.borrow_mut();
-        t.push(s);
+        t.push(v);
         (t.len() - 1) as i64
     })
 }
 
-fn text(h: i64) -> String {
-    TEXTS.with(|t| t.borrow()[h as usize].clone())
+fn get(h: i64) -> Val {
+    TABLE.with(|t| t.borrow()[h as usize].clone())
+}
+
+// the 64 bits that stand for a value in the generated code
+fn bits(v: Val) -> i64 {
+    match v {
+        Val::Int(x) => x,
+        Val::Float(f) => f.to_bits() as i64,
+        Val::Bool(b) => b as i64,
+        other => keep(other),
+    }
 }
 
 extern "C" fn rt_text_lit(ptr: i64, len: i64) -> i64 {
     let bytes = unsafe { std::slice::from_raw_parts(ptr as *const u8, len as usize) };
-    keep(String::from_utf8_lossy(bytes).into_owned())
+    keep(Val::Text(String::from_utf8_lossy(bytes).into_owned()))
 }
 
-extern "C" fn rt_print_text(h: i64) {
-    TEXTS.with(|t| emit(t.borrow()[h as usize].as_bytes()));
+extern "C" fn rt_empty_list() -> i64 {
+    keep(Val::List(Vec::new()))
 }
 
-extern "C" fn rt_join2(a: i64, b: i64) -> i64 {
-    keep(text(a) + &text(b))
+extern "C" fn rt_range(lo: i64, hi: i64) -> i64 {
+    keep(Val::List((lo..=hi).map(Val::Int).collect()))
 }
 
-extern "C" fn rt_text_eq(a: i64, b: i64) -> i64 {
-    TEXTS.with(|t| {
-        let t = t.borrow();
-        (t[a as usize] == t[b as usize]) as i64
+extern "C" fn rt_print_value(h: i64) {
+    TABLE.with(|t| emit(t.borrow()[h as usize].show().as_bytes()));
+}
+
+extern "C" fn rt_list_len(h: i64) -> i64 {
+    TABLE.with(|t| match &t.borrow()[h as usize] {
+        Val::List(v) => v.len() as i64,
+        _ => 0,
     })
 }
 
-extern "C" fn rt_has(a: i64, b: i64) -> i64 {
-    text(a).contains(text(b).as_str()) as i64
+extern "C" fn rt_list_get(h: i64, k: i64) -> i64 {
+    let item = TABLE.with(|t| match &t.borrow()[h as usize] {
+        Val::List(v) => v[k as usize].clone(),
+        _ => Val::Int(0),
+    });
+    bits(item)
 }
 
-extern "C" fn rt_len(h: i64) -> i64 {
-    TEXTS.with(|t| t.borrow()[h as usize].chars().count() as i64)
+extern "C" fn rt_arg() {
+    ARGS.with(|a| a.borrow_mut().push(Vec::new()));
 }
 
-extern "C" fn rt_up(h: i64) -> i64 {
-    keep(text(h).to_uppercase())
+fn push(v: Val) {
+    ARGS.with(|a| {
+        if let Some(last) = a.borrow_mut().last_mut() {
+            last.push(v);
+        }
+    });
 }
 
-extern "C" fn rt_low(h: i64) -> i64 {
-    keep(text(h).to_lowercase())
+extern "C" fn rt_push_int(v: i64) {
+    push(Val::Int(v));
 }
 
-extern "C" fn rt_trim(h: i64) -> i64 {
-    keep(text(h).trim().to_string())
+extern "C" fn rt_push_float(v: f64) {
+    push(Val::Float(v));
 }
 
-extern "C" fn rt_int_text(v: i64) -> i64 {
-    keep(v.to_string())
+extern "C" fn rt_push_bool(v: i64) {
+    push(Val::Bool(v != 0));
 }
 
-extern "C" fn rt_float_text(v: f64) -> i64 {
-    keep(format!("{:?}", v))
+extern "C" fn rt_push_table(h: i64) {
+    push(get(h));
 }
 
-extern "C" fn rt_bool_text(v: i64) -> i64 {
-    keep(if v != 0 { "?1" } else { "?0" }.to_string())
+extern "C" fn rt_builtin(cmd: *const Command) -> i64 {
+    let c = unsafe { &*cmd };
+    let args = ARGS.with(|a| std::mem::take(&mut *a.borrow_mut()));
+    // these write to the screen on their own or wait, so buffered output goes first
+    if c.name == "read" || c.name == "time.sleep" {
+        flush_out();
+    }
+    match RUNTIME.with(|r| r.borrow_mut().builtin(c, args)) {
+        Ok(v) => v.map_or(0, bits),
+        Err(e) => die(&e),
+    }
 }
 
 extern "C" fn rt_mark() -> i64 {
-    TEXTS.with(|t| t.borrow().len() as i64)
+    TABLE.with(|t| t.borrow().len() as i64)
 }
 
 extern "C" fn rt_release(mark: i64) {
-    TEXTS.with(|t| t.borrow_mut().truncate(mark as usize));
+    TABLE.with(|t| t.borrow_mut().truncate(mark as usize));
 }
 
-// like rt_release, but the text carried by /fold survives
+// like rt_release, but the value carried by /fold survives
 extern "C" fn rt_release_keep(mark: i64, h: i64) -> i64 {
-    let s = text(h);
+    let v = get(h);
     rt_release(mark);
-    keep(s)
+    keep(v)
+}
+
+fn die(err: &CqsError) -> ! {
+    flush_out();
+    let (file, lines) = SRC.with(|s| s.borrow().clone().unwrap_or((String::from("program.cqs"), Vec::new())));
+    eprintln!();
+    eprint!("{}", render(&file, &lines, err));
+    std::process::exit(1);
 }
 
 extern "C" fn rt_nl() {
@@ -172,11 +211,7 @@ extern "C" fn rt_nl() {
 fn fail_with(code: &str, wrong: &str, why: &str, fix: &str, line: i64, col: i64, len: i64) {
     let span = Span::new(line as usize, col as usize, len as usize);
     let err = mk(code, &span, wrong, why, "a valid value", fix);
-    flush_out();
-    let (file, lines) = SRC.with(|s| s.borrow().clone().unwrap_or((String::from("program.cqs"), Vec::new())));
-    eprintln!();
-    eprint!("{}", render(&file, &lines, &err));
-    std::process::exit(1);
+    die(&err);
 }
 
 extern "C" fn rt_fail(code: i64, line: i64, col: i64, len: i64) {
@@ -246,11 +281,49 @@ extern "C" fn rt_range_check(lo: i64, hi: i64, line: i64, col: i64, len: i64) {
 // ------------------------------------------------------------------
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum T {
+enum Base {
     Int,
     Float,
     Bool,
     Text,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum T {
+    One(Base),
+    /// a list, nested this many times
+    List(Base, u8),
+}
+
+const INT: T = T::One(Base::Int);
+const FLOAT: T = T::One(Base::Float);
+const BOOL: T = T::One(Base::Bool);
+const TEXT: T = T::One(Base::Text);
+
+fn list_of(t: T) -> T {
+    match t {
+        T::One(b) => T::List(b, 1),
+        T::List(b, d) => T::List(b, d + 1),
+    }
+}
+
+fn item_of(t: T) -> R<T> {
+    match t {
+        T::List(b, 1) => Ok(T::One(b)),
+        T::List(b, d) => Ok(T::List(b, d - 1)),
+        _ => unsup("an item of something that is not a list"),
+    }
+}
+
+fn atom_type(a: &Atom) -> Option<T> {
+    match a {
+        Atom::Int(_) => Some(INT),
+        Atom::Float(_) => Some(FLOAT),
+        Atom::Bool(_) => Some(BOOL),
+        Atom::Text(_) => Some(TEXT),
+        Atom::ListEx(inner) => atom_type(inner).map(list_of),
+        Atom::Name(_) => None,
+    }
 }
 
 #[derive(Clone)]
@@ -259,6 +332,7 @@ enum JV {
     Float(Value),
     Bool(Value),
     Text(Value),
+    List(T, Value),
     /// a name that has no value here (parameter blocks of /def)
     Nothing,
     Range(Value, Value),
@@ -267,43 +341,42 @@ enum JV {
 impl JV {
     fn ty(&self) -> Option<T> {
         match self {
-            JV::Int(_) => Some(T::Int),
-            JV::Float(_) => Some(T::Float),
-            JV::Bool(_) => Some(T::Bool),
-            JV::Text(_) => Some(T::Text),
-            _ => None,
-        }
-    }
-    fn val(&self) -> Option<Value> {
-        match self {
-            JV::Int(v) | JV::Float(v) | JV::Bool(v) | JV::Text(v) => Some(*v),
-            _ => None,
+            JV::Int(_) => Some(INT),
+            JV::Float(_) => Some(FLOAT),
+            JV::Bool(_) => Some(BOOL),
+            JV::Text(_) => Some(TEXT),
+            JV::List(t, _) => Some(*t),
+            JV::Range(_, _) => Some(T::List(Base::Int, 1)),
+            JV::Nothing => None,
         }
     }
     fn of(t: T, v: Value) -> JV {
         match t {
-            T::Int => JV::Int(v),
-            T::Float => JV::Float(v),
-            T::Bool => JV::Bool(v),
-            T::Text => JV::Text(v),
+            T::One(Base::Int) => JV::Int(v),
+            T::One(Base::Float) => JV::Float(v),
+            T::One(Base::Bool) => JV::Bool(v),
+            T::One(Base::Text) => JV::Text(v),
+            T::List(_, _) => JV::List(t, v),
         }
     }
 }
 
 fn clif_ty(t: T) -> ir::Type {
     match t {
-        T::Float => types::F64,
+        T::One(Base::Float) => types::F64,
         _ => types::I64,
     }
 }
 
-struct Blk {
+struct Blk<'i> {
     vals: Vec<JV>,
     names: Vec<Option<String>>,
+    /// the condition of /loop\\ is evaluated again on every round
+    lazy: Option<&'i DataBlock>,
 }
 
-fn blk(v: JV) -> Blk {
-    Blk { vals: vec![v], names: vec![None] }
+fn blk<'i>(v: JV) -> Blk<'i> {
+    Blk { vals: vec![v], names: vec![None], lazy: None }
 }
 
 fn one(b: &Blk) -> R<JV> {
@@ -352,6 +425,50 @@ impl<'a, 'f> Lower<'a, 'f> {
     fn call1(&mut self, name: &str, args: &[Value]) -> Value {
         let i = self.call_rt(name, args);
         self.b.inst_results(i)[0]
+    }
+
+    /// A value of type `t` from the 64 bits the run time returns.
+    fn from_bits(&mut self, t: T, v: Value) -> JV {
+        if t == FLOAT {
+            let f = self.b.ins().bitcast(types::F64, ir::MemFlags::new(), v);
+            JV::Float(f)
+        } else {
+            JV::of(t, v)
+        }
+    }
+
+    /// The register that carries a value; ranges become real lists here.
+    fn raw(&mut self, v: &JV) -> R<Value> {
+        match v {
+            JV::Int(x) | JV::Float(x) | JV::Bool(x) | JV::Text(x) | JV::List(_, x) => Ok(*x),
+            JV::Range(lo, hi) => Ok(self.call1("rt_range", &[*lo, *hi])),
+            JV::Nothing => unsup("a name without a value"),
+        }
+    }
+
+    fn push_arg(&mut self, v: &JV) -> R<()> {
+        let x = self.raw(v)?;
+        match v.ty() {
+            Some(t) if t == INT => self.call_rt("rt_push_int", &[x]),
+            Some(t) if t == FLOAT => self.call_rt("rt_push_float", &[x]),
+            Some(t) if t == BOOL => self.call_rt("rt_push_bool", &[x]),
+            _ => self.call_rt("rt_push_table", &[x]),
+        };
+        Ok(())
+    }
+
+    /// Calls a built-in command of the run-time library.
+    fn builtin(&mut self, c: &Command, pend: &[Blk], ret: Option<T>) -> R<Option<JV>> {
+        for b in pend {
+            self.call_rt("rt_arg", &[]);
+            for v in &b.vals {
+                self.push_arg(v)?;
+            }
+        }
+        let cmd: &'static Command = Box::leak(Box::new(Command { name: c.name.clone(), span: c.span.clone(), body: None }));
+        let p = self.iconst(cmd as *const Command as i64);
+        let r = self.call1("rt_builtin", &[p]);
+        Ok(ret.map(|t| self.from_bits(t, r)))
     }
 
     fn literal(&mut self, s: &str) -> Value {
@@ -435,7 +552,6 @@ impl<'a, 'f> Lower<'a, 'f> {
                 };
                 Ok(JV::Float(r))
             }
-            (JV::Text(x), JV::Text(y)) if op == "+" => Ok(JV::Text(self.call1("rt_join2", &[x, y]))),
             _ => unsup("arithmetic on these values"),
         }
     }
@@ -458,9 +574,6 @@ impl<'a, 'f> Lower<'a, 'f> {
                 };
                 self.b.ins().fcmp(cc, x, y)
             }
-            (JV::Text(x), JV::Text(y)) if op == "=" => {
-                return Ok(JV::Bool(self.call1("rt_text_eq", &[x, y])));
-            }
             _ => return unsup("comparing these values"),
         };
         let v = self.b.ins().uextend(types::I64, c8);
@@ -478,16 +591,15 @@ impl<'a, 'f> Lower<'a, 'f> {
             JV::Bool(x) => {
                 self.call_rt("rt_print_bool", &[*x]);
             }
-            JV::Text(h) => {
-                self.call_rt("rt_print_text", &[*h]);
+            _ => {
+                let h = self.raw(v)?;
+                self.call_rt("rt_print_value", &[h]);
             }
-            JV::Nothing => return unsup("printing nothing"),
-            JV::Range(_, _) => return unsup("printing a range"),
         }
         Ok(())
     }
 
-    fn eval_block(&mut self, db: &DataBlock) -> R<Blk> {
+    fn eval_block<'i>(&mut self, db: &'i DataBlock) -> R<Blk<'i>> {
         match &db.block {
             Block::Atoms(atoms) => {
                 let mut vals = Vec::new();
@@ -520,10 +632,15 @@ impl<'a, 'f> Lower<'a, 'f> {
                             vals.push(v);
                             names.push(Some(n.clone()));
                         }
-                        Atom::ListEx(_) => return unsup("lists"),
+                        Atom::ListEx(_) => {
+                            let t = atom_type(&a.atom).map_or_else(|| unsup("a list type"), Ok)?;
+                            let h = self.call1("rt_empty_list", &[]);
+                            vals.push(JV::List(t, h));
+                            names.push(None);
+                        }
                     }
                 }
-                Ok(Blk { vals, names })
+                Ok(Blk { vals, names, lazy: None })
             }
             Block::Chain(items) => {
                 let left = self.lower_items(items)?;
@@ -535,12 +652,18 @@ impl<'a, 'f> Lower<'a, 'f> {
         }
     }
 
-    fn lower_items(&mut self, items: &[Item]) -> R<Vec<Blk>> {
-        let mut pend: Vec<Blk> = Vec::new();
-        for it in items {
+    fn lower_items<'i>(&mut self, items: &'i [Item]) -> R<Vec<Blk<'i>>> {
+        let mut pend: Vec<Blk<'i>> = Vec::new();
+        for (i, it) in items.iter().enumerate() {
             match it {
                 Item::Data(db) => {
-                    let b = self.eval_block(db)?;
+                    let is_condition = matches!(items.get(i + 1), Some(Item::Data(_)))
+                        && matches!(items.get(i + 2), Some(Item::Cmd(c)) if c.name == "loop");
+                    let b = if is_condition {
+                        Blk { vals: Vec::new(), names: Vec::new(), lazy: Some(db) }
+                    } else {
+                        self.eval_block(db)?
+                    };
                     pend.push(b);
                 }
                 Item::Cmd(c) => {
@@ -559,7 +682,7 @@ impl<'a, 'f> Lower<'a, 'f> {
         self.b.ins().select(le, c1, zero)
     }
 
-    fn lower_cmd(&mut self, c: &Command, pend: Vec<Blk>) -> R<Vec<Blk>> {
+    fn lower_cmd<'i>(&mut self, c: &Command, pend: Vec<Blk<'i>>) -> R<Vec<Blk<'i>>> {
         let name = c.name.as_str();
         let span = c.span.clone();
         match name {
@@ -575,11 +698,19 @@ impl<'a, 'f> Lower<'a, 'f> {
             "+" | "-" | "*" | "%" => {
                 let a = one(&pend[0])?;
                 let b = one(&pend[1])?;
+                if a.ty() == Some(TEXT) {
+                    let r = self.builtin(c, &pend, Some(TEXT))?;
+                    return Ok(r.map(blk).into_iter().collect());
+                }
                 Ok(vec![blk(self.arith(name, a, b, &span)?)])
             }
             "=" | ">>" | "<<" => {
                 let a = one(&pend[0])?;
                 let b = one(&pend[1])?;
+                if !matches!(a.ty(), Some(t) if t == INT || t == FLOAT || t == BOOL) {
+                    let r = self.builtin(c, &pend, Some(BOOL))?;
+                    return Ok(r.map(blk).into_iter().collect());
+                }
                 Ok(vec![blk(self.compare(name, a, b)?)])
             }
             "!" => match one(&pend[0])? {
@@ -589,28 +720,26 @@ impl<'a, 'f> Lower<'a, 'f> {
                 }
                 _ => unsup("!"),
             },
-            "as:int" => match one(&pend[0])? {
-                JV::Int(v) => Ok(vec![blk(JV::Int(v))]),
-                JV::Float(f) => {
-                    let a = self.b.ins().fabs(f);
-                    let lim = self.b.ins().f64const(9.2e18);
-                    let big = self.b.ins().fcmp(FloatCC::GreaterThanOrEqual, a, lim);
-                    let nan = self.b.ins().fcmp(FloatCC::Unordered, f, f);
-                    let bad = self.b.ins().bor(big, nan);
-                    self.fail_if(bad, 903, &span);
-                    let r = self.b.ins().fcvt_to_sint_sat(types::I64, f);
-                    Ok(vec![blk(JV::Int(r))])
+            "as:int" | "as:dec" if one(&pend[0])?.ty() != Some(TEXT) => {
+                let v = one(&pend[0])?;
+                match (name, v) {
+                    ("as:int", JV::Float(f)) => {
+                        let a = self.b.ins().fabs(f);
+                        let lim = self.b.ins().f64const(9.2e18);
+                        let big = self.b.ins().fcmp(FloatCC::GreaterThanOrEqual, a, lim);
+                        let nan = self.b.ins().fcmp(FloatCC::Unordered, f, f);
+                        let bad = self.b.ins().bor(big, nan);
+                        self.fail_if(bad, 903, &span);
+                        let r = self.b.ins().fcvt_to_sint_sat(types::I64, f);
+                        Ok(vec![blk(JV::Int(r))])
+                    }
+                    ("as:dec", JV::Int(x)) => {
+                        let r = self.b.ins().fcvt_from_sint(types::F64, x);
+                        Ok(vec![blk(JV::Float(r))])
+                    }
+                    (_, v) => Ok(vec![blk(v)]),
                 }
-                _ => unsup("as:int on texts"),
-            },
-            "as:dec" => match one(&pend[0])? {
-                JV::Float(f) => Ok(vec![blk(JV::Float(f))]),
-                JV::Int(v) => {
-                    let r = self.b.ins().fcvt_from_sint(types::F64, v);
-                    Ok(vec![blk(JV::Float(r))])
-                }
-                _ => unsup("as:dec on texts"),
-            },
+            }
             "abs" => match one(&pend[0])? {
                 JV::Float(f) => {
                     let r = self.b.ins().fabs(f);
@@ -678,26 +807,26 @@ impl<'a, 'f> Lower<'a, 'f> {
                     _ => unsup("range"),
                 }
             }
-            "len" | "up" | "low" | "trim" => match one(&pend[0])? {
-                JV::Text(h) => {
-                    let r = self.call1(&format!("rt_{}", name), &[h]);
-                    Ok(vec![blk(if name == "len" { JV::Int(r) } else { JV::Text(r) })])
-                }
-                _ => unsup(name),
-            },
-            "has" => match (one(&pend[0])?, one(&pend[1])?) {
-                (JV::Text(a), JV::Text(b)) => Ok(vec![blk(JV::Bool(self.call1("rt_has", &[a, b])))]),
-                _ => unsup("has"),
-            },
-            "as:text" => {
-                let r = match one(&pend[0])? {
-                    JV::Int(v) => self.call1("rt_int_text", &[v]),
-                    JV::Float(v) => self.call1("rt_float_text", &[v]),
-                    JV::Bool(v) => self.call1("rt_bool_text", &[v]),
-                    JV::Text(h) => h,
-                    _ => return unsup("as:text"),
+            "as:int" | "as:dec" | "as:text" | "len" | "up" | "low" | "trim" | "has" | "part" | "split" | "join" | "add"
+            | "list" | "at" | "read" | "time.now" | "time.sleep" | "random.int" | "file.read" | "file.write" => {
+                let first = pend.get(0).and_then(|b| b.vals.get(0)).and_then(|v| v.ty());
+                let ret = match name {
+                    "as:int" | "len" | "time.now" | "random.int" => Some(INT),
+                    "as:dec" => Some(FLOAT),
+                    "as:text" | "up" | "low" | "trim" | "join" | "file.read" => Some(TEXT),
+                    "has" => Some(BOOL),
+                    "split" => Some(list_of(TEXT)),
+                    "part" | "add" => first,
+                    "list" => first.map(list_of),
+                    "at" => match first {
+                        Some(t) => Some(item_of(t)?),
+                        None => return unsup("/at\\ without a list"),
+                    },
+                    "read" => pend.get(1).and_then(|b| b.vals.get(0)).and_then(|v| v.ty()),
+                    _ => None,
                 };
-                Ok(vec![blk(JV::Text(r))])
+                let r = self.builtin(c, &pend, ret)?;
+                Ok(r.map(blk).into_iter().collect())
             }
             "drop" => {
                 for n in pend[0].names.iter().flatten() {
@@ -711,7 +840,7 @@ impl<'a, 'f> Lower<'a, 'f> {
                 }
                 let v = one(&pend[0])?;
                 if v.ty().is_none() {
-                    return unsup("returning a list or range");
+                    return unsup("returning nothing");
                 }
                 self.out = Some(v);
                 Ok(vec![])
@@ -719,6 +848,7 @@ impl<'a, 'f> Lower<'a, 'f> {
             "if" => self.lower_if(c, pend),
             n if n.starts_with("def:") => Ok(vec![]),
             n if n.starts_with("repeat:") => self.lower_repeat(c, pend),
+            "loop" => self.lower_loop(c, pend),
             n if n.starts_with("each:") => self.lower_each(c, pend),
             n if n.starts_with("fold:") => self.lower_fold(c, pend),
             n if n.starts_with('`') && n.ends_with("<-") => {
@@ -740,7 +870,7 @@ impl<'a, 'f> Lower<'a, 'f> {
         Ok(())
     }
 
-    fn lower_if(&mut self, c: &Command, pend: Vec<Blk>) -> R<Vec<Blk>> {
+    fn lower_if<'i>(&mut self, c: &Command, pend: Vec<Blk<'i>>) -> R<Vec<Blk<'i>>> {
         let cv = match one(&pend[0])? {
             JV::Bool(v) => v,
             _ => return unsup("if"),
@@ -760,7 +890,65 @@ impl<'a, 'f> Lower<'a, 'f> {
         Ok(vec![])
     }
 
-    fn lower_repeat(&mut self, c: &Command, pend: Vec<Blk>) -> R<Vec<Blk>> {
+    fn lower_loop<'i>(&mut self, c: &Command, pend: Vec<Blk<'i>>) -> R<Vec<Blk<'i>>> {
+        let max = match one(&pend[1])? {
+            JV::Int(v) => v,
+            _ => return unsup("loop limit"),
+        };
+        let head = self.b.create_block();
+        let test = self.b.create_block();
+        let body_b = self.b.create_block();
+        let done = self.b.create_block();
+        self.b.append_block_param(head, types::I64);
+        let zero = self.iconst(0);
+        self.b.ins().jump(head, &[zero]);
+        self.b.switch_to_block(head);
+        let k = self.b.block_params(head)[0];
+        let more = self.b.ins().icmp(IntCC::SignedLessThan, k, max);
+        self.b.ins().brif(more, test, &[], done, &[]);
+        self.b.switch_to_block(test);
+        let mark = self.call1("rt_mark", &[]);
+        let cond = match pend[0].lazy {
+            Some(db) => one(&self.eval_block(db)?)?,
+            None => one(&pend[0])?,
+        };
+        let cv = match cond {
+            JV::Bool(v) => v,
+            _ => return unsup("loop condition"),
+        };
+        self.b.ins().brif(cv, body_b, &[], done, &[]);
+        self.b.switch_to_block(body_b);
+        let saved = self.env.clone();
+        self.lower_body(c)?;
+        self.env = saved;
+        self.call_rt("rt_release", &[mark]);
+        let k2 = self.b.ins().iadd_imm(k, 1);
+        self.b.ins().jump(head, &[k2]);
+        self.b.switch_to_block(done);
+        Ok(vec![])
+    }
+
+    /// The list that /each and /fold go through: how many items, and how to get one.
+    fn source(&mut self, v: JV) -> R<(T, Value, JV)> {
+        match v {
+            JV::Range(lo, hi) => Ok((INT, self.count_of_range(lo, hi), JV::Range(lo, hi))),
+            JV::List(t, h) => Ok((item_of(t)?, self.call1("rt_list_len", &[h]), JV::List(t, h))),
+            _ => unsup("going through something that is not a list"),
+        }
+    }
+
+    fn item(&mut self, t: T, src: &JV, k: Value) -> R<JV> {
+        match src {
+            JV::Range(lo, _) => Ok(JV::Int(self.b.ins().iadd(*lo, k))),
+            JV::List(_, h) => {
+                let bits = self.call1("rt_list_get", &[*h, k]);
+                Ok(self.from_bits(t, bits))
+            }
+            _ => unsup("an item"),
+        }
+    }
+
+    fn lower_repeat<'i>(&mut self, c: &Command, pend: Vec<Blk<'i>>) -> R<Vec<Blk<'i>>> {
         let n = match one(&pend[0])? {
             JV::Int(v) => v,
             _ => return unsup("repeat"),
@@ -789,13 +977,9 @@ impl<'a, 'f> Lower<'a, 'f> {
         Ok(vec![])
     }
 
-    fn lower_each(&mut self, c: &Command, pend: Vec<Blk>) -> R<Vec<Blk>> {
-        let (lo, hi) = match one(&pend[0])? {
-            JV::Range(lo, hi) => (lo, hi),
-            _ => return unsup("each over something that is not a range"),
-        };
+    fn lower_each<'i>(&mut self, c: &Command, pend: Vec<Blk<'i>>) -> R<Vec<Blk<'i>>> {
+        let (et, count, src) = self.source(one(&pend[0])?)?;
         let var = c.name[5..].to_string();
-        let count = self.count_of_range(lo, hi);
         let head = self.b.create_block();
         let body_b = self.b.create_block();
         let done = self.b.create_block();
@@ -807,10 +991,10 @@ impl<'a, 'f> Lower<'a, 'f> {
         let cond = self.b.ins().icmp(IntCC::SignedLessThan, k, count);
         self.b.ins().brif(cond, body_b, &[], done, &[]);
         self.b.switch_to_block(body_b);
-        let x = self.b.ins().iadd(lo, k);
         let saved = self.env.clone();
-        self.env.insert(var, JV::Int(x));
         let mark = self.call1("rt_mark", &[]);
+        let x = self.item(et, &src, k)?;
+        self.env.insert(var, x);
         self.lower_body(c)?;
         self.call_rt("rt_release", &[mark]);
         self.env = saved;
@@ -820,25 +1004,21 @@ impl<'a, 'f> Lower<'a, 'f> {
         Ok(vec![])
     }
 
-    fn lower_fold(&mut self, c: &Command, pend: Vec<Blk>) -> R<Vec<Blk>> {
-        let (lo, hi) = match one(&pend[0])? {
-            JV::Range(lo, hi) => (lo, hi),
-            _ => return unsup("fold over something that is not a range"),
-        };
+    fn lower_fold<'i>(&mut self, c: &Command, pend: Vec<Blk<'i>>) -> R<Vec<Blk<'i>>> {
+        let (et, count, src) = self.source(one(&pend[0])?)?;
         let start = one(&pend[1])?;
         let t = match start.ty() {
             Some(t) => t,
-            None => return unsup("fold with a start value that is not a number"),
+            None => return unsup("fold without a start value"),
         };
         let parts: Vec<String> = c.name[5..].split(':').map(|s| s.to_string()).collect();
-        let count = self.count_of_range(lo, hi);
         let head = self.b.create_block();
         let body_b = self.b.create_block();
         let done = self.b.create_block();
         self.b.append_block_param(head, types::I64);
         self.b.append_block_param(head, clif_ty(t));
         let zero = self.iconst(0);
-        let sv = start.val().unwrap();
+        let sv = self.raw(&start)?;
         let mark = self.call1("rt_mark", &[]);
         self.b.ins().jump(head, &[zero, sv]);
         self.b.switch_to_block(head);
@@ -847,17 +1027,17 @@ impl<'a, 'f> Lower<'a, 'f> {
         let cond = self.b.ins().icmp(IntCC::SignedLessThan, k, count);
         self.b.ins().brif(cond, body_b, &[], done, &[]);
         self.b.switch_to_block(body_b);
-        let x = self.b.ins().iadd(lo, k);
+        let x = self.item(et, &src, k)?;
         let saved = self.env.clone();
         let saved_out = self.out.take();
         self.env.insert(parts[0].clone(), JV::of(t, acc));
-        self.env.insert(parts[1].clone(), JV::Int(x));
+        self.env.insert(parts[1].clone(), x);
         self.lower_body(c)?;
         let new_acc = match self.out.take() {
-            Some(v) if v.ty() == Some(t) => v.val().unwrap(),
+            Some(v) if v.ty() == Some(t) => self.raw(&v)?,
             _ => return unsup("a fold body without a usable /out\\"),
         };
-        let new_acc = if t == T::Text {
+        let new_acc = if !matches!(t, T::One(Base::Int | Base::Float | Base::Bool)) {
             self.call1("rt_release_keep", &[mark, new_acc])
         } else {
             self.call_rt("rt_release", &[mark]);
@@ -871,7 +1051,7 @@ impl<'a, 'f> Lower<'a, 'f> {
         Ok(vec![blk(JV::of(t, acc))])
     }
 
-    fn lower_call(&mut self, c: &Command, pend: Vec<Blk>) -> R<Vec<Blk>> {
+    fn lower_call<'i>(&mut self, c: &Command, pend: Vec<Blk<'i>>) -> R<Vec<Blk<'i>>> {
         let info = match self.funcs.get(c.name.as_str()) {
             Some(i) => i.clone(),
             None => return unsup("a function that is not compiled"),
@@ -880,9 +1060,9 @@ impl<'a, 'f> Lower<'a, 'f> {
         for (i, b) in pend.iter().enumerate() {
             let v = one(b)?;
             if v.ty() != Some(info.params[i]) {
-                return unsup("a function argument that is not a number");
+                return unsup("a function argument of another type");
             }
-            args.push(v.val().unwrap());
+            args.push(self.raw(&v)?);
         }
         let fr = self.module.declare_func_in_func(info.id, self.b.func);
         let inst = self.b.ins().call(fr, &args);
@@ -894,20 +1074,6 @@ impl<'a, 'f> Lower<'a, 'f> {
 // ------------------------------------------------------------------
 // driver
 // ------------------------------------------------------------------
-
-/// True when the program has a loop or a fold: only then is the time spent
-/// compiling worth it (a tiny program starts faster in the interpreter).
-pub fn worth_it(items: &[Item]) -> bool {
-    items.iter().any(|it| match it {
-        Item::Cmd(c) => {
-            c.name.starts_with("repeat:")
-                || c.name.starts_with("each:")
-                || c.name.starts_with("fold:")
-                || c.body.as_ref().map_or(false, |b| worth_it(b))
-        }
-        _ => false,
-    })
-}
 
 pub struct Compiled {
     _module: JITModule,
@@ -941,40 +1107,32 @@ pub fn run_to_string(items: &[Item]) -> R<String> {
 }
 
 fn literal_type(db: &DataBlock) -> Option<T> {
-    if let Block::Atoms(atoms) = &db.block {
-        if atoms.len() == 1 {
-            return match atoms[0].atom {
-                Atom::Int(_) => Some(T::Int),
-                Atom::Float(_) => Some(T::Float),
-                Atom::Bool(_) => Some(T::Bool),
-                Atom::Text(_) => Some(T::Text),
-                _ => None,
-            };
-        }
+    match &db.block {
+        Block::Atoms(atoms) if atoms.len() == 1 => atom_type(&atoms[0].atom),
+        _ => None,
     }
-    None
 }
 
 const RT: &[(&str, &[ir::Type], Option<ir::Type>)] = &[
     ("rt_print_int", &[types::I64], None),
     ("rt_print_float", &[types::F64], None),
     ("rt_print_bool", &[types::I64], None),
-    ("rt_print_text", &[types::I64], None),
     ("rt_nl", &[], None),
     ("rt_text_lit", &[types::I64, types::I64], Some(types::I64)),
-    ("rt_join2", &[types::I64, types::I64], Some(types::I64)),
-    ("rt_text_eq", &[types::I64, types::I64], Some(types::I64)),
-    ("rt_has", &[types::I64, types::I64], Some(types::I64)),
-    ("rt_len", &[types::I64], Some(types::I64)),
-    ("rt_up", &[types::I64], Some(types::I64)),
-    ("rt_low", &[types::I64], Some(types::I64)),
-    ("rt_trim", &[types::I64], Some(types::I64)),
-    ("rt_int_text", &[types::I64], Some(types::I64)),
-    ("rt_bool_text", &[types::I64], Some(types::I64)),
+    ("rt_empty_list", &[], Some(types::I64)),
+    ("rt_range", &[types::I64, types::I64], Some(types::I64)),
+    ("rt_print_value", &[types::I64], None),
+    ("rt_list_len", &[types::I64], Some(types::I64)),
+    ("rt_list_get", &[types::I64, types::I64], Some(types::I64)),
+    ("rt_arg", &[], None),
+    ("rt_push_int", &[types::I64], None),
+    ("rt_push_float", &[types::F64], None),
+    ("rt_push_bool", &[types::I64], None),
+    ("rt_push_table", &[types::I64], None),
+    ("rt_builtin", &[types::I64], Some(types::I64)),
     ("rt_mark", &[], Some(types::I64)),
     ("rt_release", &[types::I64], None),
     ("rt_release_keep", &[types::I64, types::I64], Some(types::I64)),
-    ("rt_float_text", &[types::F64], Some(types::I64)),
     ("rt_fail", &[types::I64, types::I64, types::I64, types::I64], None),
     ("rt_pow_int", &[types::I64, types::I64, types::I64, types::I64, types::I64], Some(types::I64)),
     ("rt_pow_float", &[types::F64, types::F64, types::I64, types::I64, types::I64], Some(types::F64)),
@@ -993,7 +1151,8 @@ pub fn compile(items: &[Item], file: &str, lines: &[String]) -> R<Compiled> {
 }
 
 fn compile_inner(items: &[Item]) -> R<Compiled> {
-    TEXTS.with(|t| t.borrow_mut().clear());
+    TABLE.with(|t| t.borrow_mut().clear());
+    ARGS.with(|a| a.borrow_mut().clear());
     let mut flags = settings::builder();
     flags.set("opt_level", "speed").map_err(|e| JitError::Internal(e.to_string()))?;
     let isa = cranelift_native::builder()
@@ -1004,22 +1163,22 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     jb.symbol("rt_print_int", rt_print_int as *const u8);
     jb.symbol("rt_print_float", rt_print_float as *const u8);
     jb.symbol("rt_print_bool", rt_print_bool as *const u8);
-    jb.symbol("rt_print_text", rt_print_text as *const u8);
     jb.symbol("rt_nl", rt_nl as *const u8);
     jb.symbol("rt_text_lit", rt_text_lit as *const u8);
-    jb.symbol("rt_join2", rt_join2 as *const u8);
-    jb.symbol("rt_text_eq", rt_text_eq as *const u8);
-    jb.symbol("rt_has", rt_has as *const u8);
-    jb.symbol("rt_len", rt_len as *const u8);
-    jb.symbol("rt_up", rt_up as *const u8);
-    jb.symbol("rt_low", rt_low as *const u8);
-    jb.symbol("rt_trim", rt_trim as *const u8);
-    jb.symbol("rt_int_text", rt_int_text as *const u8);
-    jb.symbol("rt_bool_text", rt_bool_text as *const u8);
+    jb.symbol("rt_empty_list", rt_empty_list as *const u8);
+    jb.symbol("rt_range", rt_range as *const u8);
+    jb.symbol("rt_print_value", rt_print_value as *const u8);
+    jb.symbol("rt_list_len", rt_list_len as *const u8);
+    jb.symbol("rt_list_get", rt_list_get as *const u8);
+    jb.symbol("rt_arg", rt_arg as *const u8);
+    jb.symbol("rt_push_int", rt_push_int as *const u8);
+    jb.symbol("rt_push_float", rt_push_float as *const u8);
+    jb.symbol("rt_push_bool", rt_push_bool as *const u8);
+    jb.symbol("rt_push_table", rt_push_table as *const u8);
+    jb.symbol("rt_builtin", rt_builtin as *const u8);
     jb.symbol("rt_mark", rt_mark as *const u8);
     jb.symbol("rt_release", rt_release as *const u8);
     jb.symbol("rt_release_keep", rt_release_keep as *const u8);
-    jb.symbol("rt_float_text", rt_float_text as *const u8);
     jb.symbol("rt_fail", rt_fail as *const u8);
     jb.symbol("rt_pow_int", rt_pow_int as *const u8);
     jb.symbol("rt_pow_float", rt_pow_float as *const u8);
@@ -1056,12 +1215,9 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
                         if let Block::Atoms(atoms) = &db.block {
                             if atoms.len() == 2 {
                                 if let Atom::Name(n) = &atoms[0].atom {
-                                    let t = match atoms[1].atom {
-                                        Atom::Int(_) => T::Int,
-                                        Atom::Float(_) => T::Float,
-                                        Atom::Bool(_) => T::Bool,
-                                        Atom::Text(_) => T::Text,
-                                        _ => return unsup("a function parameter that is not a number"),
+                                    let t = match atom_type(&atoms[1].atom) {
+                                        Some(t) => t,
+                                        None => return unsup("a function parameter without a type"),
                                     };
                                     params.push((n.clone(), t));
                                     continue;
@@ -1075,7 +1231,7 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
                 let ret = match (body.len().checked_sub(2).map(|i| &body[i]), body.last()) {
                     (Some(Item::Data(ex)), Some(Item::Cmd(o))) if o.name == "out" => match literal_type(ex) {
                         Some(t) => t,
-                        None => return unsup("a function that does not return a number"),
+                        None => return unsup("a function without a result type"),
                     },
                     _ => return unsup("a function body without /out\\"),
                 };
@@ -1106,7 +1262,7 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
                         return unsup("unused data in a function");
                     }
                     let v = match lw.out.take() {
-                        Some(v) if v.ty() == Some(ret) => v.val().unwrap(),
+                        Some(v) if v.ty() == Some(ret) => lw.raw(&v)?,
                         _ => return unsup("a function result of another type"),
                     };
                     lw.b.ins().return_(&[v]);

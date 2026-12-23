@@ -6,10 +6,9 @@
 // Every error found in a phase is shown at once, and the program does not
 // run at all until the file has no errors.
 
-use couqs::{analyze, error, interp};
+use couqs::{analyze, error, jit};
 use std::env;
 use std::fs;
-use std::io::Write;
 use std::process;
 
 fn help() {
@@ -18,8 +17,6 @@ fn help() {
     println!("usage:");
     println!("  chyls <file.cqs> --run    check the file, then run it");
     println!("  chyls <file.cqs>          check only");
-    println!("  chyls <file.cqs> --run --jit      compile to machine code (error if the program is not supported yet)");
-    println!("  chyls <file.cqs> --run --interp   use the interpreter only");
     println!("  chyls --version           show the version");
 }
 
@@ -27,16 +24,11 @@ fn main() {
     let args: Vec<String> = env::args().collect();
     let mut file: Option<String> = None;
     let mut run = false;
-    let mut engine = String::from("auto");
 
     for a in args.iter().skip(1) {
         let flag = a.trim_start_matches('.').trim_end_matches('.');
         if flag == "--run" {
             run = true;
-        } else if a == "--jit" {
-            engine = String::from("jit");
-        } else if a == "--interp" {
-            engine = String::from("interp");
         } else if a == "--help" || a == "-h" {
             help();
             return;
@@ -80,39 +72,12 @@ fn main() {
     let items = program.unwrap_or_default();
 
     if run {
-        #[cfg(feature = "jit")]
-        {
-            if engine == "jit" || (engine == "auto" && couqs::jit::worth_it(&items)) {
-                match couqs::jit::compile(&items, &path, &lines) {
-                    Ok(compiled) => {
-                        compiled.run();
-                        return;
-                    }
-                    Err(couqs::jit::JitError::Unsupported(why)) => {
-                        if engine == "jit" {
-                            eprintln!("--jit: this program uses something the compiler does not support yet ({})", why);
-                            process::exit(3);
-                        }
-                    }
-                    Err(couqs::jit::JitError::Internal(why)) => {
-                        if engine == "jit" {
-                            eprintln!("--jit failed: {}", why);
-                            process::exit(3);
-                        }
-                    }
-                }
+        match jit::compile(&items, &path, &lines) {
+            Ok(compiled) => compiled.run(),
+            Err(jit::JitError::Unsupported(why)) | Err(jit::JitError::Internal(why)) => {
+                eprintln!("the compiler failed: {}", why);
+                process::exit(3);
             }
-        }
-        #[cfg(not(feature = "jit"))]
-        {
-            let _ = &engine;
-        }
-        let result = interp::run(&items);
-        let _ = std::io::stdout().flush();
-        if let Err(e) = result {
-            eprintln!();
-            eprint!("{}", error::render(&path, &lines, &e));
-            process::exit(1);
         }
     } else {
         println!("OK: {} has no errors.", path);

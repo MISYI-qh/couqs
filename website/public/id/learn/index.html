@@ -192,9 +192,8 @@ a-b-c
 <div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>hi</code></pre></div>
 <p>Komentar dimulai dengan <code>'#'</code> dan berakhir di <code>'#'</code> berikutnya. Boleh lebih dari satu baris. Aturan tata letak: empat spasi per tingkat, tanpa tab, tanpa spasi di akhir baris, dan kurung penutup sejajar dengan baris yang membukanya.</p>
 
-<h2 id="speed">Kecepatan: penerjemah dan kompiler</h2>
-<p><code>chyls file.cqs --run</code> memilih mesinnya sendiri. Program yang punya perulangan dan hanya memakai angka, benar/salah, dan fungsi (termasuk <code>/range\</code>, <code>/repeat\</code>, <code>/each\</code>, dan <code>/fold\</code> pada range) dikompilasi dulu menjadi kode mesin. Sisanya berjalan di penerjemah. Kamu bisa memaksa salah satu: <code>--jit</code> mengompilasi atau berhenti dengan pesan kalau programnya belum didukung, <code>--interp</code> selalu memakai penerjemah. Kedua mesin mencetak keluaran yang sama dan memberi error yang sama.</p>
-
+<h2 id="speed">Kecepatan: kompiler</h2>
+<p><code>chyls file.cqs --run</code> memeriksa program, mengompilasi seluruhnya menjadi kode mesin, lalu menjalankannya. Tidak ada penerjemah dan tidak perlu memilih mesin.</p>
 <h2 id="errors">Error</h2>
 <p>couqs menampilkan semua error yang ditemukan dalam satu tahap sekaligus, dan tidak menjalankan apa pun sampai filenya bersih. Tahapnya: karakter dan indentasi, lalu struktur, lalu tipe dan nama.</p>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">  <span class="p">{</span> <span class="s">&quot;hi&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>

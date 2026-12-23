@@ -4,7 +4,7 @@ A strict programming language with a small syntax. The syntax is strange on purp
 
 Written in Rust, std only (no dependencies).
 
-> Status: early version (0.8). The interpreter, the checker and the language server compile and pass the tests on Linux (Rust 1.75). It is an interpreter for now, not a native compiler yet (see `docs/ROADMAP.md`).
+> Status: early version (0.9). Every program is compiled to machine code before it runs; there is no interpreter. Tested on Linux (Rust 1.75).
 
 ## Install
 
@@ -110,7 +110,7 @@ FIX     : ...
 
 ## Speed
 
-`chyls file.cqs --run` picks an engine by itself: programs made of numbers, booleans, texts, functions and loops are compiled to machine code (Cranelift); everything else runs in the interpreter. `--jit` and `--interp` force one. A loop of 3 million rounds: about 8 ms compiled, 1.3 s interpreted. Texts are compiled too (join, compare, print, `/len\`, `/has\`, `/up\`, `/low\`, `/trim\`, `/as:text\`); lists, `/part\`, `/split\` and `/join\` are not compiled yet.
+`chyls file.cqs --run` compiles the whole program to machine code (Cranelift), then runs it. Numbers and booleans work directly in machine registers. Commands on texts, lists, input and files call the run-time library, so they are slower than pure number code. Standalone executables are not supported yet.
 
 ## Editors
 
@@ -122,7 +122,8 @@ Colors for VS Code, Acode, Neovim, Helix, Zed, Emacs, Sublime Text and more, plu
 src/lexer.rs            characters -> tokens, tab/space rules, indentation
 src/parser.rs           tokens -> syntax tree
 src/checker.rs          types, names, arity, unused results (all errors of a phase at once)
-src/interp.rs           runs a checked program
+src/jit.rs              compiles a checked program to machine code
+src/runtime.rs          values and commands the compiled code calls
 src/error.rs            error type and the /ERROR ... \END/ format
 src/bin/chyls-lsp.rs      language server (live errors in editors)
 editors/vscode          VS Code extension (colors + language server client)
