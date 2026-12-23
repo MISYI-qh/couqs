@@ -15,7 +15,7 @@ fn run(example: &str, engine: &str) -> (String, i32) {
 
 #[test]
 fn compiled_programs_print_what_the_interpreter_prints() {
-    for name in ["hello", "func", "math", "vars", "compute"] {
+    for name in ["hello", "func", "math", "vars", "compute", "words"] {
         let (jit, code) = run(name, "--jit");
         assert_eq!(code, 0, "{} should compile", name);
         let (int, _) = run(name, "--interp");

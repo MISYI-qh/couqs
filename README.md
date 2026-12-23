@@ -4,7 +4,7 @@ A strict programming language with a small syntax. The syntax is strange on purp
 
 Written in Rust, std only (no dependencies).
 
-> Status: early version (0.7). The interpreter, the checker and the language server compile and pass the tests on Linux (Rust 1.75). It is an interpreter for now, not a native compiler yet (see `docs/ROADMAP.md`).
+> Status: early version (0.8). The interpreter, the checker and the language server compile and pass the tests on Linux (Rust 1.75). It is an interpreter for now, not a native compiler yet (see `docs/ROADMAP.md`).
 
 ## Install
 
@@ -110,7 +110,7 @@ FIX     : ...
 
 ## Speed
 
-`chyls file.cqs --run` picks an engine by itself: programs made of numbers, booleans, functions and loops are compiled to machine code (Cranelift); everything else runs in the interpreter. `--jit` and `--interp` force one. A loop of 3 million rounds: about 8 ms compiled, 1.3 s interpreted. Texts and lists are not compiled yet.
+`chyls file.cqs --run` picks an engine by itself: programs made of numbers, booleans, texts, functions and loops are compiled to machine code (Cranelift); everything else runs in the interpreter. `--jit` and `--interp` force one. A loop of 3 million rounds: about 8 ms compiled, 1.3 s interpreted. Texts are compiled too (join, compare, print, `/len\`, `/has\`, `/up\`, `/low\`, `/trim\`, `/as:text\`); lists, `/part\`, `/split\` and `/join\` are not compiled yet.
 
 ## Editors
 

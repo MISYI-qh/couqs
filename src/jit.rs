@@ -80,9 +80,89 @@ extern "C" fn rt_print_bool(v: i64) {
     emit(if v != 0 { b"?1" } else { b"?0" });
 }
 
-extern "C" fn rt_print_text(ptr: i64, len: i64) {
+// Texts live in a table and the generated code passes their positions around.
+// Loops cut the table back after every round, so memory does not pile up.
+thread_local! {
+    static TEXTS: RefCell<Vec<String>> = RefCell::new(Vec::new());
+}
+
+fn keep(s: String) -> i64 {
+    TEXTS.with(|t| {
+        let mut t = t.borrow_mut();
+        t.push(s);
+        (t.len() - 1) as i64
+    })
+}
+
+fn text(h: i64) -> String {
+    TEXTS.with(|t| t.borrow()[h as usize].clone())
+}
+
+extern "C" fn rt_text_lit(ptr: i64, len: i64) -> i64 {
     let bytes = unsafe { std::slice::from_raw_parts(ptr as *const u8, len as usize) };
-    emit(bytes);
+    keep(String::from_utf8_lossy(bytes).into_owned())
+}
+
+extern "C" fn rt_print_text(h: i64) {
+    TEXTS.with(|t| emit(t.borrow()[h as usize].as_bytes()));
+}
+
+extern "C" fn rt_join2(a: i64, b: i64) -> i64 {
+    keep(text(a) + &text(b))
+}
+
+extern "C" fn rt_text_eq(a: i64, b: i64) -> i64 {
+    TEXTS.with(|t| {
+        let t = t.borrow();
+        (t[a as usize] == t[b as usize]) as i64
+    })
+}
+
+extern "C" fn rt_has(a: i64, b: i64) -> i64 {
+    text(a).contains(text(b).as_str()) as i64
+}
+
+extern "C" fn rt_len(h: i64) -> i64 {
+    TEXTS.with(|t| t.borrow()[h as usize].chars().count() as i64)
+}
+
+extern "C" fn rt_up(h: i64) -> i64 {
+    keep(text(h).to_uppercase())
+}
+
+extern "C" fn rt_low(h: i64) -> i64 {
+    keep(text(h).to_lowercase())
+}
+
+extern "C" fn rt_trim(h: i64) -> i64 {
+    keep(text(h).trim().to_string())
+}
+
+extern "C" fn rt_int_text(v: i64) -> i64 {
+    keep(v.to_string())
+}
+
+extern "C" fn rt_float_text(v: f64) -> i64 {
+    keep(format!("{:?}", v))
+}
+
+extern "C" fn rt_bool_text(v: i64) -> i64 {
+    keep(if v != 0 { "?1" } else { "?0" }.to_string())
+}
+
+extern "C" fn rt_mark() -> i64 {
+    TEXTS.with(|t| t.borrow().len() as i64)
+}
+
+extern "C" fn rt_release(mark: i64) {
+    TEXTS.with(|t| t.borrow_mut().truncate(mark as usize));
+}
+
+// like rt_release, but the text carried by /fold survives
+extern "C" fn rt_release_keep(mark: i64, h: i64) -> i64 {
+    let s = text(h);
+    rt_release(mark);
+    keep(s)
 }
 
 extern "C" fn rt_nl() {
@@ -170,6 +250,7 @@ enum T {
     Int,
     Float,
     Bool,
+    Text,
 }
 
 #[derive(Clone)]
@@ -177,7 +258,9 @@ enum JV {
     Int(Value),
     Float(Value),
     Bool(Value),
-    Text(String),
+    Text(Value),
+    /// a name that has no value here (parameter blocks of /def)
+    Nothing,
     Range(Value, Value),
 }
 
@@ -187,12 +270,13 @@ impl JV {
             JV::Int(_) => Some(T::Int),
             JV::Float(_) => Some(T::Float),
             JV::Bool(_) => Some(T::Bool),
+            JV::Text(_) => Some(T::Text),
             _ => None,
         }
     }
     fn val(&self) -> Option<Value> {
         match self {
-            JV::Int(v) | JV::Float(v) | JV::Bool(v) => Some(*v),
+            JV::Int(v) | JV::Float(v) | JV::Bool(v) | JV::Text(v) => Some(*v),
             _ => None,
         }
     }
@@ -201,6 +285,7 @@ impl JV {
             T::Int => JV::Int(v),
             T::Float => JV::Float(v),
             T::Bool => JV::Bool(v),
+            T::Text => JV::Text(v),
         }
     }
 }
@@ -262,6 +347,18 @@ impl<'a, 'f> Lower<'a, 'f> {
         let id = *self.rt.get(name).expect("runtime function");
         let fr = self.module.declare_func_in_func(id, self.b.func);
         self.b.ins().call(fr, args)
+    }
+
+    fn call1(&mut self, name: &str, args: &[Value]) -> Value {
+        let i = self.call_rt(name, args);
+        self.b.inst_results(i)[0]
+    }
+
+    fn literal(&mut self, s: &str) -> Value {
+        let leaked: &'static str = Box::leak(s.to_string().into_boxed_str());
+        let p = self.iconst(leaked.as_ptr() as i64);
+        let l = self.iconst(leaked.len() as i64);
+        self.call1("rt_text_lit", &[p, l])
     }
 
     fn span_args(&mut self, span: &Span) -> [Value; 3] {
@@ -338,7 +435,8 @@ impl<'a, 'f> Lower<'a, 'f> {
                 };
                 Ok(JV::Float(r))
             }
-            _ => unsup("arithmetic on texts"),
+            (JV::Text(x), JV::Text(y)) if op == "+" => Ok(JV::Text(self.call1("rt_join2", &[x, y]))),
+            _ => unsup("arithmetic on these values"),
         }
     }
 
@@ -360,7 +458,10 @@ impl<'a, 'f> Lower<'a, 'f> {
                 };
                 self.b.ins().fcmp(cc, x, y)
             }
-            _ => return unsup("comparing texts"),
+            (JV::Text(x), JV::Text(y)) if op == "=" => {
+                return Ok(JV::Bool(self.call1("rt_text_eq", &[x, y])));
+            }
+            _ => return unsup("comparing these values"),
         };
         let v = self.b.ins().uextend(types::I64, c8);
         Ok(JV::Bool(v))
@@ -377,12 +478,10 @@ impl<'a, 'f> Lower<'a, 'f> {
             JV::Bool(x) => {
                 self.call_rt("rt_print_bool", &[*x]);
             }
-            JV::Text(s) => {
-                let leaked: &'static str = Box::leak(s.clone().into_boxed_str());
-                let p = self.iconst(leaked.as_ptr() as i64);
-                let l = self.iconst(leaked.len() as i64);
-                self.call_rt("rt_print_text", &[p, l]);
+            JV::Text(h) => {
+                self.call_rt("rt_print_text", &[*h]);
             }
+            JV::Nothing => return unsup("printing nothing"),
             JV::Range(_, _) => return unsup("printing a range"),
         }
         Ok(())
@@ -411,19 +510,17 @@ impl<'a, 'f> Lower<'a, 'f> {
                             names.push(None);
                         }
                         Atom::Text(s) => {
-                            vals.push(JV::Text(s.clone()));
+                            let x = self.literal(s);
+                            vals.push(JV::Text(x));
                             names.push(None);
                         }
                         Atom::Name(n) => {
                             // a name that is not alive here is a parameter name (function definitions)
-                            let v = self.env.get(n).cloned().unwrap_or(JV::Text(String::new()));
+                            let v = self.env.get(n).cloned().unwrap_or(JV::Nothing);
                             vals.push(v);
                             names.push(Some(n.clone()));
                         }
-                        Atom::ListEx(_) => {
-                            vals.push(JV::Text(String::new()));
-                            names.push(None);
-                        }
+                        Atom::ListEx(_) => return unsup("lists"),
                     }
                 }
                 Ok(Blk { vals, names })
@@ -581,6 +678,27 @@ impl<'a, 'f> Lower<'a, 'f> {
                     _ => unsup("range"),
                 }
             }
+            "len" | "up" | "low" | "trim" => match one(&pend[0])? {
+                JV::Text(h) => {
+                    let r = self.call1(&format!("rt_{}", name), &[h]);
+                    Ok(vec![blk(if name == "len" { JV::Int(r) } else { JV::Text(r) })])
+                }
+                _ => unsup(name),
+            },
+            "has" => match (one(&pend[0])?, one(&pend[1])?) {
+                (JV::Text(a), JV::Text(b)) => Ok(vec![blk(JV::Bool(self.call1("rt_has", &[a, b])))]),
+                _ => unsup("has"),
+            },
+            "as:text" => {
+                let r = match one(&pend[0])? {
+                    JV::Int(v) => self.call1("rt_int_text", &[v]),
+                    JV::Float(v) => self.call1("rt_float_text", &[v]),
+                    JV::Bool(v) => self.call1("rt_bool_text", &[v]),
+                    JV::Text(h) => h,
+                    _ => return unsup("as:text"),
+                };
+                Ok(vec![blk(JV::Text(r))])
+            }
             "drop" => {
                 for n in pend[0].names.iter().flatten() {
                     self.env.remove(n);
@@ -593,7 +711,7 @@ impl<'a, 'f> Lower<'a, 'f> {
                 }
                 let v = one(&pend[0])?;
                 if v.ty().is_none() {
-                    return unsup("returning a non-number");
+                    return unsup("returning a list or range");
                 }
                 self.out = Some(v);
                 Ok(vec![])
@@ -661,7 +779,9 @@ impl<'a, 'f> Lower<'a, 'f> {
         self.b.switch_to_block(body_b);
         let saved = self.env.clone();
         self.env.insert(var, JV::Int(k));
+        let mark = self.call1("rt_mark", &[]);
         self.lower_body(c)?;
+        self.call_rt("rt_release", &[mark]);
         self.env = saved;
         let k2 = self.b.ins().iadd_imm(k, 1);
         self.b.ins().jump(head, &[k2]);
@@ -690,7 +810,9 @@ impl<'a, 'f> Lower<'a, 'f> {
         let x = self.b.ins().iadd(lo, k);
         let saved = self.env.clone();
         self.env.insert(var, JV::Int(x));
+        let mark = self.call1("rt_mark", &[]);
         self.lower_body(c)?;
+        self.call_rt("rt_release", &[mark]);
         self.env = saved;
         let k2 = self.b.ins().iadd_imm(k, 1);
         self.b.ins().jump(head, &[k2]);
@@ -717,6 +839,7 @@ impl<'a, 'f> Lower<'a, 'f> {
         self.b.append_block_param(head, clif_ty(t));
         let zero = self.iconst(0);
         let sv = start.val().unwrap();
+        let mark = self.call1("rt_mark", &[]);
         self.b.ins().jump(head, &[zero, sv]);
         self.b.switch_to_block(head);
         let k = self.b.block_params(head)[0];
@@ -733,6 +856,12 @@ impl<'a, 'f> Lower<'a, 'f> {
         let new_acc = match self.out.take() {
             Some(v) if v.ty() == Some(t) => v.val().unwrap(),
             _ => return unsup("a fold body without a usable /out\\"),
+        };
+        let new_acc = if t == T::Text {
+            self.call1("rt_release_keep", &[mark, new_acc])
+        } else {
+            self.call_rt("rt_release", &[mark]);
+            new_acc
         };
         self.out = saved_out;
         self.env = saved;
@@ -818,6 +947,7 @@ fn literal_type(db: &DataBlock) -> Option<T> {
                 Atom::Int(_) => Some(T::Int),
                 Atom::Float(_) => Some(T::Float),
                 Atom::Bool(_) => Some(T::Bool),
+                Atom::Text(_) => Some(T::Text),
                 _ => None,
             };
         }
@@ -829,8 +959,22 @@ const RT: &[(&str, &[ir::Type], Option<ir::Type>)] = &[
     ("rt_print_int", &[types::I64], None),
     ("rt_print_float", &[types::F64], None),
     ("rt_print_bool", &[types::I64], None),
-    ("rt_print_text", &[types::I64, types::I64], None),
+    ("rt_print_text", &[types::I64], None),
     ("rt_nl", &[], None),
+    ("rt_text_lit", &[types::I64, types::I64], Some(types::I64)),
+    ("rt_join2", &[types::I64, types::I64], Some(types::I64)),
+    ("rt_text_eq", &[types::I64, types::I64], Some(types::I64)),
+    ("rt_has", &[types::I64, types::I64], Some(types::I64)),
+    ("rt_len", &[types::I64], Some(types::I64)),
+    ("rt_up", &[types::I64], Some(types::I64)),
+    ("rt_low", &[types::I64], Some(types::I64)),
+    ("rt_trim", &[types::I64], Some(types::I64)),
+    ("rt_int_text", &[types::I64], Some(types::I64)),
+    ("rt_bool_text", &[types::I64], Some(types::I64)),
+    ("rt_mark", &[], Some(types::I64)),
+    ("rt_release", &[types::I64], None),
+    ("rt_release_keep", &[types::I64, types::I64], Some(types::I64)),
+    ("rt_float_text", &[types::F64], Some(types::I64)),
     ("rt_fail", &[types::I64, types::I64, types::I64, types::I64], None),
     ("rt_pow_int", &[types::I64, types::I64, types::I64, types::I64, types::I64], Some(types::I64)),
     ("rt_pow_float", &[types::F64, types::F64, types::I64, types::I64, types::I64], Some(types::F64)),
@@ -849,6 +993,7 @@ pub fn compile(items: &[Item], file: &str, lines: &[String]) -> R<Compiled> {
 }
 
 fn compile_inner(items: &[Item]) -> R<Compiled> {
+    TEXTS.with(|t| t.borrow_mut().clear());
     let mut flags = settings::builder();
     flags.set("opt_level", "speed").map_err(|e| JitError::Internal(e.to_string()))?;
     let isa = cranelift_native::builder()
@@ -861,6 +1006,20 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     jb.symbol("rt_print_bool", rt_print_bool as *const u8);
     jb.symbol("rt_print_text", rt_print_text as *const u8);
     jb.symbol("rt_nl", rt_nl as *const u8);
+    jb.symbol("rt_text_lit", rt_text_lit as *const u8);
+    jb.symbol("rt_join2", rt_join2 as *const u8);
+    jb.symbol("rt_text_eq", rt_text_eq as *const u8);
+    jb.symbol("rt_has", rt_has as *const u8);
+    jb.symbol("rt_len", rt_len as *const u8);
+    jb.symbol("rt_up", rt_up as *const u8);
+    jb.symbol("rt_low", rt_low as *const u8);
+    jb.symbol("rt_trim", rt_trim as *const u8);
+    jb.symbol("rt_int_text", rt_int_text as *const u8);
+    jb.symbol("rt_bool_text", rt_bool_text as *const u8);
+    jb.symbol("rt_mark", rt_mark as *const u8);
+    jb.symbol("rt_release", rt_release as *const u8);
+    jb.symbol("rt_release_keep", rt_release_keep as *const u8);
+    jb.symbol("rt_float_text", rt_float_text as *const u8);
     jb.symbol("rt_fail", rt_fail as *const u8);
     jb.symbol("rt_pow_int", rt_pow_int as *const u8);
     jb.symbol("rt_pow_float", rt_pow_float as *const u8);
@@ -901,6 +1060,7 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
                                         Atom::Int(_) => T::Int,
                                         Atom::Float(_) => T::Float,
                                         Atom::Bool(_) => T::Bool,
+                                        Atom::Text(_) => T::Text,
                                         _ => return unsup("a function parameter that is not a number"),
                                     };
                                     params.push((n.clone(), t));

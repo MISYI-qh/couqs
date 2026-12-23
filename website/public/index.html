@@ -35,7 +35,7 @@
 
 <section class="hero"><div class="wrap cols">
   <div>
-    <p class="tag">couqs.cqs · v0.7</p>
+    <p class="tag">couqs.cqs · v0.8</p>
     <h1>Small syntax.<br><span class="red">No guessing.</span></h1>
     <p class="lead">couqs is a programming language built on Rust. The syntax is short and the rules are strict: if something does not fit, it does not run, and the error tells you why.</p>
     <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/MISYI-qh/couqs/main/scripts/install.sh | sh</code><button type="button" data-done="copied">copy</button></div>
@@ -57,7 +57,7 @@
     <li><b>Light, frugal</b><span>Values never change and names never repeat, so a compiler can know how long every value lives. No garbage collector is needed.</span></li>
     <li><b>Short</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. One shape, no ceremony.</span></li>
   </ul>
-  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.7 compiles programs made of numbers and loops to machine code, but texts and lists still run in the interpreter, so the target is not reached yet.</p>
+  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.8 compiles programs made of numbers, texts and loops to machine code, but lists still run in the interpreter, so the target is not reached yet.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -112,8 +112,8 @@
   <div>
     <p class="tag">/status\</p>
     <h2>Honest about 0.1.</h2>
-    <p>couqs 0.7 runs on two engines, both written in Rust. An interpreter runs every program. A compiler to machine code runs programs made of numbers and loops: a loop of 3 million rounds takes about 8 milliseconds compiled, against 1.3 seconds in the interpreter.</p>
-    <p>Texts and lists are not compiled yet, so programs that use them still run in the interpreter. Matching Rust is the goal, not a claim, and we would rather say so than promise speed we do not have.</p>
+    <p>couqs 0.8 runs on two engines, both written in Rust. An interpreter runs every program. A compiler to machine code runs programs made of numbers, texts and loops: a number loop of 3 million rounds takes about 8 milliseconds compiled, against 1.3 seconds in the interpreter.</p>
+    <p>Lists and some text commands (part, split, join) are not compiled yet, so programs that use them still run in the interpreter. Matching Rust is the goal, not a claim, and we would rather say so than promise speed we do not have.</p>
     <p><a href="/about/">About couqs</a> · <a href="/learn/">Learn the language</a></p>
   </div>
 </div></section>

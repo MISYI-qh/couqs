@@ -1,0 +1,31 @@
+';' (
+    { "  Couqs " }
+    /trim\
+    /`name<-\
+    { `name }
+    /up\
+    /print\
+    { }
+    /nl\
+    { { `name } /len\ }
+    /as:text\
+    /print\
+    { }
+    /nl\
+    { `x "" }
+    /def:`twice\ (
+        { { `x } { `x } /+\ }
+        { "" }
+        /out\
+    )
+    { 3^ }
+    /repeat:`i\ (
+        { "ha" }
+        /`twice\
+        /print\
+    )
+    { }
+    /nl\
+    { { `name } { "ou" } /has\ }
+    /print\
+)
