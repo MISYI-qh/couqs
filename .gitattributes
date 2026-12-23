@@ -2,3 +2,6 @@
 website/public/** linguist-generated=true
 editors/tree-sitter-couqs/src/** linguist-generated=true
 website/samples.json linguist-generated=true
+
+# Expected test output must keep LF endings on Windows too.
+tests/expected/** -text
