@@ -4,7 +4,7 @@ A strict programming language with a small syntax. The syntax is strange on purp
 
 Written in Rust, std only (no dependencies).
 
-> Status: early version (0.9). Every program is compiled to machine code before it runs; there is no interpreter. Tested on Linux (Rust 1.75).
+> Status: early version (0.10). Every program is compiled to machine code before it runs; there is no interpreter. Tested on Linux (Rust 1.75).
 
 ## Install
 
@@ -107,6 +107,10 @@ MISSING : ...
 FIX     : ...
 \END/
 ```
+
+## Shapes and kinds
+
+`/shape\` declares named parts, `/make:`node\` builds a value and `/get:`value\` reads a part. `/kinds\` declares alternatives, handled with `/match\`, where every kind needs a branch. See `examples/shapes.cqs`.
 
 ## Speed
 

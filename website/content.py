@@ -147,7 +147,7 @@ SAMPLES = {
 EN_HOME = r"""
 <section class="hero"><div class="wrap cols">
   <div>
-    <p class="tag">couqs.cqs · v0.7</p>
+    <p class="tag">couqs.cqs · v0.10</p>
     <h1>Small syntax.<br><span class="red">No guessing.</span></h1>
     <p class="lead">couqs is a programming language built on Rust. The syntax is short and the rules are strict: if something does not fit, it does not run, and the error tells you why.</p>
     @@cmd:install_unix@@
@@ -169,7 +169,7 @@ EN_HOME = r"""
     <li><b>Light, frugal</b><span>Values never change and names never repeat, so a compiler can know how long every value lives. No garbage collector is needed.</span></li>
     <li><b>Short</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. One shape, no ceremony.</span></li>
   </ul>
-  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.7 compiles programs made of numbers and loops to machine code, but texts and lists still run in the interpreter, so the target is not reached yet.</p>
+  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.10 compiles every program to machine code, but we have not measured it fairly against Rust, so we do not claim the target is reached.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -215,8 +215,8 @@ EN_HOME = r"""
   <div>
     <p class="tag">/status\</p>
     <h2>Honest about 0.1.</h2>
-    <p>couqs 0.7 runs on two engines, both written in Rust. An interpreter runs every program. A compiler to machine code runs programs made of numbers and loops: a loop of 3 million rounds takes about 8 milliseconds compiled, against 1.3 seconds in the interpreter.</p>
-    <p>Texts and lists are not compiled yet, so programs that use them still run in the interpreter. Matching Rust is the goal, not a claim, and we would rather say so than promise speed we do not have.</p>
+    <p>couqs 0.10 compiles every program to machine code before running it. The compiler and its run-time library are written in Rust. There is no interpreter.</p>
+    <p>Commands on texts and lists still call the run-time library, so they are slower than number code. Matching Rust is the goal, not a claim.</p>
     <p><a href="@@u:about@@">About couqs</a> · <a href="@@u:learn@@">Learn the language</a></p>
   </div>
 </div></section>
@@ -407,8 +407,12 @@ EN_LEARN = r"""
 @@out:comment@@
 <p>A comment starts with <code>'#'</code> and ends with the next <code>'#'</code>. It can span lines. Layout rules: four spaces per level, no tabs, no spaces at the end of a line, and a closing bracket lines up with the line that opened it.</p>
 
-<h2 id="speed">Speed: the interpreter and the compiler</h2>
-<p><code>chyls file.cqs --run</code> chooses an engine by itself. A program that has a loop and uses only numbers, booleans and functions (including <code>/range\</code>, <code>/repeat\</code>, <code>/each\</code> and <code>/fold\</code> over ranges) is compiled to machine code first. Everything else runs in the interpreter. You can force one: <code>--jit</code> compiles or stops with a message when the program is not supported yet, <code>--interp</code> always uses the interpreter. Both engines print the same output and give the same errors.</p>
+<h2 id="shapes">Shapes and kinds</h2>
+<p>A shape is a value with named parts: <code>{ `node } /shape\\ ( { `value 0^ } { `kids [/node\\] } )</code>. Make one with <code>/make:`node\\</code>, one block per part, and read a part with <code>{ `n } /get:`value\\</code>.</p>
+<p>Kinds hold exactly one of several types: <code>{ `item } /kinds\\ ( { `num 0^ } { `word "" } )</code>. Make one with <code>/make:`item.num\\</code> and handle it with <code>/match\\</code>. Every kind needs its own branch.</p>
+
+<h2 id="speed">Speed: the compiler</h2>
+<p><code>chyls file.cqs --run</code> checks the program, compiles all of it to machine code, then runs it. There is no interpreter.</p>
 
 <h2 id="errors">Errors</h2>
 <p>couqs shows every error it finds in a phase at once, and runs nothing until the file is clean. The phases are: characters and indentation, then structure, then types and names.</p>
@@ -461,7 +465,7 @@ EN_ABOUT = r"""
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/about\</p>
 <h1>About couqs.</h1>
-<p><span class="stamp">born 14 December 2026</span><span class="stamp">v0.7</span><span class="stamp">built on Rust</span></p>
+<p><span class="stamp">born 14 December 2026</span><span class="stamp">v0.10</span><span class="stamp">built on Rust</span></p>
 <p class="lead">couqs was born on 14 December 2026, from one idea: a language whose syntax is short, but which insists.</p>
 
 <h2>Why</h2>
@@ -473,11 +477,11 @@ EN_ABOUT = r"""
 <li><b>Strict, not forgiving.</b> Exact indentation, no mixed types, no names reused, no loops without a limit.</li>
 <li><b>Errors are part of the language.</b> Every error says where, what, why, what is missing and how to fix it.</li>
 <li><b>Small core, grown slowly.</b> Things are added when the language needs them, not before.</li>
-<li><b>Built on Rust, aiming at Rust's level.</b> The checker, the interpreter and the language server are written in Rust, with no libraries and no unsafe code. The goal is a language as safe, fast, light and memory-frugal as Rust, with a shorter syntax.</li>
+<li><b>Built on Rust, aiming at Rust's level.</b> The checker, the compiler and the language server are written in Rust. The compiler uses the Cranelift library. The goal is a language as safe, fast, light and memory-frugal as Rust, with a shorter syntax.</li>
 </ul>
 
 <h2>What it is not, yet</h2>
-<p>couqs is not as fast as Rust, C or C++ today. Version 0.7 compiles programs made of numbers and loops to machine code, and runs everything else in an interpreter. The strict rules make full compilation possible, and that is the direction, but texts and lists are not compiled yet. The plan is on the <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
+<p>couqs is not as fast as Rust, C or C++ today. Version 0.10 compiles every program to machine code, but commands on texts and lists still call a run-time library. The strict rules make full compilation possible, and that is the direction, but texts and lists are not compiled yet. The plan is on the <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
 
 <h2>Open source</h2>
 <p>The code is on GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Bugs, questions and ideas go in <a href="https://github.com/MISYI-qh/couqs/issues">Issues</a>.</p>
@@ -566,7 +570,7 @@ EN_LLMS = """# couqs
 
 > couqs (files end in .cqs) is a strict programming language with a small syntax, built on Rust. Born 14 December 2026. Made by Misyi (https://misyi.my.id), founded by Faqih Musyaffa. Copyright 2026 Faqih Musyaffa, Apache License 2.0.
 
-couqs 0.7 is an interpreter. Every command takes data first, then the command: `{ 5^ } { 3^ } /+\\ /print\\`. Indentation is exactly 4 spaces. Types never mix. A name can be created once. Errors say where, what, why, what is missing and how to fix it.
+couqs 0.10 compiles every program to machine code. Every command takes data first, then the command: `{ 5^ } { 3^ } /+\\ /print\\`. Indentation is exactly 4 spaces. Types never mix. A name can be created once. Errors say where, what, why, what is missing and how to fix it.
 
 - [Install](https://www.couqs.my.id/install/): install scripts, downloads, editor plugins
 - [Learn](https://www.couqs.my.id/learn/): how to use the language, with a command reference
@@ -582,7 +586,7 @@ couqs 0.7 is an interpreter. Every command takes data first, then the command: `
 ID_HOME = r"""
 <section class="hero"><div class="wrap cols">
   <div>
-    <p class="tag">couqs.cqs · v0.7</p>
+    <p class="tag">couqs.cqs · v0.10</p>
     <h1>Sintaks kecil.<br><span class="red">Tanpa menebak.</span></h1>
     <p class="lead">couqs adalah bahasa pemrograman yang dibangun di atas Rust. Sintaksnya pendek dan aturannya ketat: kalau tidak cocok, tidak jalan, dan error-nya memberi tahu kenapa.</p>
     @@cmd:install_unix@@
@@ -604,7 +608,7 @@ ID_HOME = r"""
     <li><b>Ringan, hemat</b><span>Nilai tidak berubah dan nama tidak berulang, jadi kompiler bisa tahu berapa lama setiap nilai hidup. Tidak perlu garbage collector.</span></li>
     <li><b>Singkat</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. Satu bentuk, tanpa basa-basi.</span></li>
   </ul>
-  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.7 mengompilasi program berisi angka dan perulangan menjadi kode mesin, tapi teks dan daftar masih berjalan di penerjemah, jadi targetnya belum tercapai.</p>
+  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.10 mengompilasi semua program menjadi kode mesin, tapi kami belum mengukurnya secara adil melawan Rust, jadi kami tidak mengklaim target itu tercapai.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -650,8 +654,8 @@ ID_HOME = r"""
   <div>
     <p class="tag">/status\</p>
     <h2>Jujur soal 0.1.</h2>
-    <p>couqs 0.7 berjalan dengan dua mesin, keduanya ditulis dengan Rust. Penerjemah (interpreter) menjalankan semua program. Kompiler ke kode mesin menjalankan program yang terdiri dari angka dan perulangan: perulangan 3 juta putaran memakan sekitar 8 milidetik setelah dikompilasi, dibanding 1,3 detik di penerjemah.</p>
-    <p>Teks dan daftar belum dikompilasi, jadi program yang memakainya masih berjalan di penerjemah. Setara Rust adalah tujuan, bukan klaim, dan lebih baik kami bilang begitu daripada menjanjikan kecepatan yang belum ada.</p>
+    <p>couqs 0.10 mengompilasi semua program menjadi kode mesin sebelum menjalankannya. Kompiler dan pustaka jalannya ditulis dengan Rust. Tidak ada penerjemah lagi.</p>
+    <p>Perintah teks dan daftar masih memanggil pustaka jalan, jadi lebih lambat daripada kode angka. Setara Rust adalah tujuan, bukan klaim.</p>
     <p><a href="@@u:about@@">Tentang couqs</a> · <a href="@@u:learn@@">Belajar bahasanya</a></p>
   </div>
 </div></section>
@@ -842,8 +846,12 @@ ID_LEARN = r"""
 @@out:comment@@
 <p>Komentar dimulai dengan <code>'#'</code> dan berakhir di <code>'#'</code> berikutnya. Boleh lebih dari satu baris. Aturan tata letak: empat spasi per tingkat, tanpa tab, tanpa spasi di akhir baris, dan kurung penutup sejajar dengan baris yang membukanya.</p>
 
-<h2 id="speed">Kecepatan: penerjemah dan kompiler</h2>
-<p><code>chyls file.cqs --run</code> memilih mesinnya sendiri. Program yang punya perulangan dan hanya memakai angka, benar/salah, dan fungsi (termasuk <code>/range\</code>, <code>/repeat\</code>, <code>/each\</code>, dan <code>/fold\</code> pada range) dikompilasi dulu menjadi kode mesin. Sisanya berjalan di penerjemah. Kamu bisa memaksa salah satu: <code>--jit</code> mengompilasi atau berhenti dengan pesan kalau programnya belum didukung, <code>--interp</code> selalu memakai penerjemah. Kedua mesin mencetak keluaran yang sama dan memberi error yang sama.</p>
+<h2 id="shapes">Bentuk dan jenis</h2>
+<p>Bentuk adalah nilai dengan bagian bernama: <code>{ `node } /shape\\ ( { `value 0^ } { `kids [/node\\] } )</code>. Buat isinya dengan <code>/make:`node\\</code>, satu blok per bagian, dan ambil bagiannya dengan <code>{ `n } /get:`value\\</code>.</p>
+<p>Jenis berisi tepat satu dari beberapa tipe: <code>{ `item } /kinds\\ ( { `num 0^ } { `word "" } )</code>. Buat dengan <code>/make:`item.num\\</code> dan tangani dengan <code>/match\\</code>. Setiap jenis wajib punya cabang.</p>
+
+<h2 id="speed">Kecepatan: kompiler</h2>
+<p><code>chyls file.cqs --run</code> memeriksa program, mengompilasi seluruhnya menjadi kode mesin, lalu menjalankannya. Tidak ada penerjemah.</p>
 
 <h2 id="errors">Error</h2>
 <p>couqs menampilkan semua error yang ditemukan dalam satu tahap sekaligus, dan tidak menjalankan apa pun sampai filenya bersih. Tahapnya: karakter dan indentasi, lalu struktur, lalu tipe dan nama.</p>
@@ -896,7 +904,7 @@ ID_ABOUT = r"""
 <div class="page"><div class="wrap"><div class="prose">
 <p class="tag">/tentang\</p>
 <h1>Tentang couqs.</h1>
-<p><span class="stamp">lahir 14 Desember 2026</span><span class="stamp">v0.7</span><span class="stamp">dibangun di atas Rust</span></p>
+<p><span class="stamp">lahir 14 Desember 2026</span><span class="stamp">v0.10</span><span class="stamp">dibangun di atas Rust</span></p>
 <p class="lead">couqs lahir pada 14 Desember 2026, dari satu gagasan: bahasa yang sintaksnya pendek, tapi tegas.</p>
 
 <h2>Kenapa</h2>
@@ -908,11 +916,11 @@ ID_ABOUT = r"""
 <li><b>Ketat, bukan memaklumi.</b> Indentasi tepat, tipe tidak dicampur, nama tidak dipakai ulang, tidak ada loop tanpa batas.</li>
 <li><b>Error adalah bagian dari bahasa.</b> Setiap error menyebut di mana, apa, kenapa, apa yang kurang, dan cara memperbaikinya.</li>
 <li><b>Inti kecil, tumbuh pelan.</b> Sesuatu ditambahkan ketika bahasanya membutuhkan, bukan sebelumnya.</li>
-<li><b>Dibangun di atas Rust, menargetkan level Rust.</b> Pemeriksa, penerjemah, dan language server ditulis dengan Rust, tanpa library dan tanpa kode unsafe. Tujuannya bahasa yang seaman, secepat, seringan, dan sehemat memori seperti Rust, dengan sintaks yang lebih singkat.</li>
+<li><b>Dibangun di atas Rust, menargetkan level Rust.</b> Pemeriksa, kompiler, dan language server ditulis dengan Rust. Kompilernya memakai library Cranelift. Tujuannya bahasa yang seaman, secepat, seringan, dan sehemat memori seperti Rust, dengan sintaks yang lebih singkat.</li>
 </ul>
 
 <h2>Yang belum</h2>
-<p>couqs belum secepat Rust, C, atau C++. Versi 0.7 mengompilasi program berisi angka dan perulangan menjadi kode mesin, dan menjalankan sisanya di penerjemah. Aturannya yang ketat memungkinkan kompilasi penuh, dan itu arahnya, tapi teks dan daftar belum dikompilasi. Rencananya ada di <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
+<p>couqs belum secepat Rust, C, atau C++. Versi 0.10 mengompilasi semua program menjadi kode mesin, tapi perintah teks dan daftar masih memanggil pustaka jalan. Aturannya yang ketat memungkinkan kompilasi penuh, dan itu arahnya, tapi teks dan daftar belum dikompilasi. Rencananya ada di <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
 
 <h2>Sumber terbuka</h2>
 <p>Kodenya ada di GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Bug, pertanyaan, dan gagasan ditulis di <a href="https://github.com/MISYI-qh/couqs/issues">Issues</a>.</p>

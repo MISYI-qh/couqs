@@ -13,7 +13,7 @@
   (#match? @keyword "^/(def|repeat|each|fold):"))
 
 ((command_name) @function.builtin
-  (#match? @function.builtin "^/(print|nl|read|list|at|as:int|as:dec|as:text|len|part|has|up|low|trim|split|join|add|abs|pow|sqrt|min|max|time\\.now|time\\.sleep|random\\.int|file\\.read|file\\.write|range)\\\\$"))
+  (#match? @function.builtin "^/(print|nl|read|list|at|as:int|as:dec|as:text|len|part|has|up|low|trim|split|join|add|abs|pow|sqrt|min|max|time\\.now|time\\.sleep|random\\.int|file\\.read|file\\.write|range|shape|kinds|match|make:`[a-z0-9_.]+|get:`[a-z0-9_]+|`[a-z0-9_]+:`[a-z0-9_]+)\\\\$"))
 
 ((command_name) @operator
   (#match? @operator "^/([-+*%=!]|>>|<<)\\\\$"))

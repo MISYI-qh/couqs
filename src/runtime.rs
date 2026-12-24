@@ -14,6 +14,10 @@ pub enum Val {
     Text(String),
     Bool(bool),
     List(Vec<Val>),
+    /// a value of a shape: its parts in declared order
+    Record(Vec<Val>),
+    /// a value of kinds: which kind, and what it holds
+    Variant(usize, Box<Val>),
 }
 
 impl Val {
@@ -33,6 +37,8 @@ impl Val {
                 let parts: Vec<String> = items.iter().map(|x| x.show()).collect();
                 format!("[{}]", parts.join(" "))
             }
+            // the checker does not let shapes or kinds be printed
+            Val::Record(_) | Val::Variant(_, _) => String::new(),
         }
     }
 }

@@ -1,0 +1,41 @@
+';' (
+    { `node }
+    /shape\ (
+        { `value 0^ }
+        { `tags [""] }
+        { `kids [/node\] }
+    )
+    { `item }
+    /kinds\ (
+        { `num 0^ }
+        { `word "" }
+    )
+    { 5^ }
+    /make:`item.num\
+    /`a<-\
+    { "hi" }
+    /make:`item.word\
+    /`b<-\
+    { `a `b }
+    /list\
+    /each:`x\ (
+        { `x }
+        /match\ (
+            /`num:`n\ (
+                { `n }
+                { 1^ }
+                /+\
+                /print\
+                { }
+                /nl\
+            )
+            /`word:`w\ (
+                { `w }
+                /up\
+                /print\
+                { }
+                /nl\
+            )
+        )
+    )
+)

@@ -192,8 +192,13 @@ a-b-c
 <div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>hi</code></pre></div>
 <p>Komentar dimulai dengan <code>'#'</code> dan berakhir di <code>'#'</code> berikutnya. Boleh lebih dari satu baris. Aturan tata letak: empat spasi per tingkat, tanpa tab, tanpa spasi di akhir baris, dan kurung penutup sejajar dengan baris yang membukanya.</p>
 
+<h2 id="shapes">Bentuk dan jenis</h2>
+<p>Bentuk adalah nilai dengan bagian bernama: <code>{ `node } /shape\\ ( { `value 0^ } { `kids [/node\\] } )</code>. Buat isinya dengan <code>/make:`node\\</code>, satu blok per bagian, dan ambil bagiannya dengan <code>{ `n } /get:`value\\</code>.</p>
+<p>Jenis berisi tepat satu dari beberapa tipe: <code>{ `item } /kinds\\ ( { `num 0^ } { `word "" } )</code>. Buat dengan <code>/make:`item.num\\</code> dan tangani dengan <code>/match\\</code>. Setiap jenis wajib punya cabang.</p>
+
 <h2 id="speed">Kecepatan: kompiler</h2>
-<p><code>chyls file.cqs --run</code> memeriksa program, mengompilasi seluruhnya menjadi kode mesin, lalu menjalankannya. Tidak ada penerjemah dan tidak perlu memilih mesin.</p>
+<p><code>chyls file.cqs --run</code> memeriksa program, mengompilasi seluruhnya menjadi kode mesin, lalu menjalankannya. Tidak ada penerjemah.</p>
+
 <h2 id="errors">Error</h2>
 <p>couqs menampilkan semua error yang ditemukan dalam satu tahap sekaligus, dan tidak menjalankan apa pun sampai filenya bersih. Tahapnya: karakter dan indentasi, lalu struktur, lalu tipe dan nama.</p>
 <div class="code"><div class="cap"><span>program.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span></span><span class="l">  <span class="p">{</span> <span class="s">&quot;hi&quot;</span> <span class="p">}</span> <span class="c">/print\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>

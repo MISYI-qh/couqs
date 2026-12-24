@@ -1,6 +1,7 @@
 # Roadmap
 
-Done in 0.9:
+Done in 0.10:
+- shapes and kinds (/shape, /make, /get, /kinds, /match)
 - every program is compiled to machine code; the interpreter is removed
 - syntax, strict checker, all errors of a phase at once, `/ERROR ... \END/` messages
 - language server, editor colors, installers, CI and release workflow

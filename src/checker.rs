@@ -18,6 +18,8 @@ pub enum Ty {
     Text,
     Bool,
     List(Box<Ty>),
+    /// a shape or kinds declared by the program
+    Named(String),
 }
 
 impl Ty {
@@ -28,6 +30,7 @@ impl Ty {
             Ty::Text => "a text (like \"hi\")".to_string(),
             Ty::Bool => "a boolean (?1 or ?0)".to_string(),
             Ty::List(t) => format!("a list of {}", t.name()),
+            Ty::Named(n) => format!("a `{}", n),
         }
     }
 }
@@ -56,6 +59,20 @@ impl Pend {
 }
 
 #[derive(Clone, Debug)]
+struct Decl {
+    kinds: bool,
+    fields: Vec<(String, Ty)>,
+}
+
+fn holds_named(t: &Ty) -> bool {
+    match t {
+        Ty::Named(_) => true,
+        Ty::List(x) => holds_named(x),
+        _ => false,
+    }
+}
+
+#[derive(Clone, Debug)]
 struct FuncSig {
     params: Vec<Ty>,
     out: Ty,
@@ -66,6 +83,7 @@ struct Checker {
     names: HashMap<String, Option<Ty>>,
     ever: HashSet<String>,
     funcs: HashMap<String, FuncSig>,
+    decls: HashMap<String, Decl>,
     created: Vec<Vec<String>>,
     nested: usize,
     cur_fn: bool,
@@ -74,7 +92,7 @@ struct Checker {
     fold_out: Option<Ty>,
 }
 
-const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range";
+const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range shape kinds make:`name get:`field match";
 
 pub fn check(items: &[Item]) -> Vec<CqsError> {
     let mut c = Checker {
@@ -82,6 +100,7 @@ pub fn check(items: &[Item]) -> Vec<CqsError> {
         names: HashMap::new(),
         ever: HashSet::new(),
         funcs: HashMap::new(),
+        decls: HashMap::new(),
         created: vec![Vec::new()],
         nested: 0,
         cur_fn: false,
@@ -102,6 +121,7 @@ fn example_ty_of(a: &Atom) -> Option<Ty> {
         Atom::Text(_) => Some(Ty::Text),
         Atom::ListEx(inner) => example_ty_of(inner).map(|t| Ty::List(Box::new(t))),
         Atom::Name(_) => None,
+        Atom::Named(n) => Some(Ty::Named(format!("{}", n))),
     }
 }
 
@@ -172,6 +192,7 @@ impl Checker {
                             missing: Some("example".to_string()),
                             span: sp,
                         },
+                        Atom::Named(n) => AtomInfo { ty: Some(Ty::Named(n.clone())), name: None, missing: Some("example".to_string()), span: sp },
                         Atom::Name(n) => {
                             if let Some(t) = self.names.get(n) {
                                 AtomInfo { ty: t.clone(), name: Some(n.clone()), missing: None, span: sp }
@@ -325,6 +346,8 @@ impl Checker {
                 | "len" | "part" | "has" | "up" | "low" | "trim" | "split" | "join" | "add" | "abs" | "pow" | "sqrt"
                 | "min" | "max" | "time.now" | "random.int" | "file.read" | "range"
         ) || name.starts_with("fold:")
+            || name.starts_with("make:")
+            || name.starts_with("get:")
             || (name.starts_with('`') && !name.ends_with("<-"));
         if produces {
             vec![Pend::Val(None, span.clone())]
@@ -342,6 +365,18 @@ impl Checker {
         let is_fold = name.starts_with("fold:");
         let is_store = name.starts_with('`') && name.ends_with("<-");
         let is_call = name.starts_with('`') && !name.ends_with("<-");
+        if name == "shape" || name == "kinds" {
+            return self.exec_decl(c, pend, &span);
+        }
+        if name == "match" {
+            return self.exec_match(c, pend, allow_new, &span);
+        }
+        if let Some(target) = name.strip_prefix("make:") {
+            return self.exec_make(target, pend, &span);
+        }
+        if let Some(field) = name.strip_prefix("get:") {
+            return self.exec_get(field, pend, &span);
+        }
         let builtin = matches!(
             name,
             "print" | "nl" | "read" | "+" | "-" | "*" | "%" | "=" | ">>" | "<<" | "!" | "list" | "at"
@@ -429,6 +464,186 @@ impl Checker {
     }
 
 
+
+    fn shape_err(&mut self, span: &Span, wrong: &str, fix: &str) {
+        self.errs.push(mk(
+            "E070",
+            span,
+            wrong,
+            "shapes and kinds are strict: every part is declared once and used with its exact type",
+            "a use that matches the declaration",
+            fix,
+        ));
+    }
+
+    // every type named inside [ /x\\ ] must be declared
+    fn known(&self, t: &Ty) -> bool {
+        match t {
+            Ty::Named(n) => self.decls.contains_key(n),
+            Ty::List(x) => self.known(x),
+            _ => true,
+        }
+    }
+
+    // { `node } /shape\\ ( { `value 0^ } ... )   and   { `item } /kinds\\ ( { `num 0^ } ... )
+    fn exec_decl(&mut self, c: &Command, pend: Vec<Pend>, span: &Span) -> Vec<Pend> {
+        let how = "write { `node } /shape\\ ( { `value 0^ } ) with one { `name example } block per part, at the top level";
+        let name = match pend.as_slice() {
+            [Pend::Atoms(a, _)] if a.len() == 1 => a[0].name.clone(),
+            _ => None,
+        };
+        let name = match name {
+            Some(n) if self.nested == 0 && valid_name(&n) && !self.ever.contains(&n) => n,
+            _ => {
+                self.shape_err(span, &format!("/{}\\ needs a brand-new name at the top level", c.name), how);
+                return Vec::new();
+            }
+        };
+        let key = name[1..].to_string();
+        self.ever.insert(name);
+        let kinds = c.name == "kinds";
+        // registered first, so that a part can be a list of the same shape
+        self.decls.insert(key.clone(), Decl { kinds, fields: Vec::new() });
+        let mut fields: Vec<(String, Ty)> = Vec::new();
+        for it in body_of(c) {
+            let part = match it {
+                Item::Data(db) => match &db.block {
+                    Block::Atoms(a) if a.len() == 2 => match (&a[0].atom, example_ty_of(&a[1].atom)) {
+                        (Atom::Name(n), Some(t)) if self.known(&t) && !fields.iter().any(|f| f.0 == n[1..]) => {
+                            Some((n[1..].to_string(), t))
+                        }
+                        _ => None,
+                    },
+                    _ => None,
+                },
+                Item::Cmd(_) => None,
+            };
+            match part {
+                Some(p) => fields.push(p),
+                None => self.shape_err(span, "a part that is not { `name example }, or is written twice", how),
+            }
+        }
+        if fields.is_empty() {
+            self.shape_err(span, &format!("/{}\\ with no parts", c.name), how);
+        }
+        self.decls.insert(key, Decl { kinds, fields });
+        Vec::new()
+    }
+
+    // { 5^ } { `xs } /make:`node\\   and   { 5^ } /make:`item.num\\
+    fn exec_make(&mut self, target: &str, pend: Vec<Pend>, span: &Span) -> Vec<Pend> {
+        let full = target.strip_prefix('`').unwrap_or("");
+        let (name, kind) = match full.split_once('.') {
+            Some((n, k)) => (n, Some(k)),
+            None => (full, None),
+        };
+        let want: Option<Vec<Ty>> = self.decls.get(name).and_then(|d| match kind {
+            None if !d.kinds => Some(d.fields.iter().map(|f| f.1.clone()).collect()),
+            Some(k) if d.kinds => d.fields.iter().find(|f| f.0 == k).map(|f| vec![f.1.clone()]),
+            _ => None,
+        });
+        let want = match want {
+            Some(w) => w,
+            None => {
+                self.shape_err(span, &format!("/make:{}\\ does not match any declaration", target), "use /make:`name\\ for a shape and /make:`name.kind\\ for kinds");
+                return vec![Pend::Val(None, span.clone())];
+            }
+        };
+        if pend.len() != want.len() {
+            self.shape_err(span, &format!("/make:{}\\ has {} block(s) but needs {}", target, pend.len(), want.len()), "give one block per part, in the declared order");
+        }
+        for (p, w) in pend.iter().zip(want.iter()) {
+            let _ = self.want(p, "/make\\", w);
+        }
+        vec![Pend::Val(Some(Ty::Named(name.to_string())), span.clone())]
+    }
+
+    // { `n } /get:`value\\
+    fn exec_get(&mut self, field: &str, pend: Vec<Pend>, span: &Span) -> Vec<Pend> {
+        let none = vec![Pend::Val(None, span.clone())];
+        if pend.len() != 1 {
+            self.shape_err(span, "/get\\ needs exactly one block", "write { `n } /get:`value\\");
+            return none;
+        }
+        let t = match self.one_ty(&pend[0], "/get\\") {
+            Some(t) => t,
+            None => return none,
+        };
+        let found = match &t {
+            Ty::Named(n) => self.decls.get(n).filter(|d| !d.kinds).and_then(|d| {
+                d.fields.iter().find(|f| Some(f.0.as_str()) == field.strip_prefix('`')).map(|f| f.1.clone())
+            }),
+            _ => None,
+        };
+        match found {
+            Some(f) => vec![Pend::Val(Some(f), span.clone())],
+            None => {
+                self.shape_err(span, &format!("{} has no part {}", t.name(), field), "use the name of a part declared with /shape\\");
+                none
+            }
+        }
+    }
+
+    // { `x } /match\\ ( /`num:`n\\ ( ... ) /`word:`w\\ ( ... ) )   every kind, once
+    fn exec_match(&mut self, c: &Command, pend: Vec<Pend>, allow_new: bool, span: &Span) -> Vec<Pend> {
+        let how = "write { `x } /match\\ ( /`num:`n\\ ( ... ) ) with one branch for every kind";
+        if pend.len() != 1 {
+            self.shape_err(span, "/match\\ needs exactly one block", how);
+            return Vec::new();
+        }
+        let t = match self.one_ty(&pend[0], "/match\\") {
+            Some(t) => t,
+            None => return Vec::new(),
+        };
+        let kinds = match &t {
+            Ty::Named(n) => self.decls.get(n).filter(|d| d.kinds).map(|d| d.fields.clone()),
+            _ => None,
+        };
+        let kinds = match kinds {
+            Some(k) => k,
+            None => {
+                self.shape_err(span, &format!("/match\\ was given {}", t.name()), "/match\\ takes a value made from /kinds\\");
+                return Vec::new();
+            }
+        };
+        let mut seen: HashSet<String> = HashSet::new();
+        for it in body_of(c) {
+            let branch = match it {
+                Item::Cmd(b) if b.body.is_some() => b.name.split_once(':').map(|(k, v)| (b, k.to_string(), v.to_string())),
+                _ => None,
+            };
+            let (b, kind, var) = match branch {
+                Some(x) => x,
+                None => {
+                    self.shape_err(span, "something in /match\\ that is not a branch", how);
+                    continue;
+                }
+            };
+            let ty = kinds.iter().find(|f| Some(f.0.as_str()) == kind.strip_prefix('`')).map(|f| f.1.clone());
+            if ty.is_none() || !seen.insert(kind.clone()) {
+                self.shape_err(&b.span, &format!("an unknown or repeated branch /{}\\", b.name), how);
+                continue;
+            }
+            if !valid_name(&var) || self.names.contains_key(&var) {
+                self.shape_err(&b.span, &format!("the branch name {} is invalid or already in use", var), "use a name that is not visible here");
+                continue;
+            }
+            self.names.insert(var.clone(), ty);
+            self.created.push(Vec::new());
+            self.nested += 1;
+            let left = self.run_items(body_of(b), allow_new);
+            self.nested -= 1;
+            self.report_unused(&left);
+            for n in self.created.pop().unwrap_or_default() {
+                self.names.remove(&n);
+            }
+            self.names.remove(&var);
+        }
+        if seen.len() != kinds.len() {
+            self.shape_err(span, "/match\\ does not handle every kind", how);
+        }
+        Vec::new()
+    }
 
     // { list } { start } /fold:`acc:`x\ ( ... { new value } { example } /out\ )
     // `acc holds the running result, `x the current item. The result of the whole fold is the last `acc.
@@ -797,7 +1012,11 @@ impl Checker {
         let name = c.name.as_str();
         match name {
             "print" => {
-                let _ = self.one_ty(&pend[0], "/print\\");
+                if let Some(t) = self.one_ty(&pend[0], "/print\\") {
+                    if holds_named(&t) {
+                        self.shape_err(span, &format!("/print\\ was given {}", t.name()), "print its parts with /get:`field\\ or /match\\");
+                    }
+                }
                 Vec::new()
             }
             "nl" => {
@@ -879,7 +1098,7 @@ impl Checker {
                 let res = self.same_pair(&a, &b, &at, name);
                 if let Some(t) = &res {
                     let ok = if name == "=" {
-                        !matches!(t, Ty::List(_))
+                        !matches!(t, Ty::List(_) | Ty::Named(_))
                     } else {
                         matches!(t, Ty::Int | Ty::Float)
                     };
@@ -907,7 +1126,7 @@ impl Checker {
                     let ok = match src {
                         Ty::Int | Ty::Float | Ty::Text => true,
                         Ty::Bool => target == Ty::Text,
-                        Ty::List(_) => false,
+                        Ty::List(_) | Ty::Named(_) => false,
                     };
                     if !ok {
                         let sp = pend[0].span();

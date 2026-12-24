@@ -16,6 +16,8 @@ pub enum Atom {
     Text(String),
     Name(String),
     ListEx(Box<Atom>),
+    /// /node\\ inside [ ]: the type of a shape or of kinds
+    Named(String),
 }
 
 #[derive(Clone, Debug)]
@@ -222,7 +224,11 @@ impl Parser {
                         || nm.starts_with("def:")
                         || nm.starts_with("repeat:")
                         || nm.starts_with("each:")
-                        || nm.starts_with("fold:");
+                        || nm.starts_with("fold:")
+                        || nm == "shape"
+                        || nm == "kinds"
+                        || nm == "match"
+                        || (nm.starts_with('`') && nm.contains(':'));
                     if wants {
                         if let Some(n) = self.peek() {
                             if n.tok == Tok::LParen {
@@ -319,6 +325,10 @@ impl Parser {
                     Some(Atom::Text(s.clone()))
                 }
                 Tok::LBracket => self.list_example(),
+                Tok::Cmd(ref s) => {
+                    self.pos += 1;
+                    Some(Atom::Named(s.clone()))
+                }
                 _ => None,
             },
             None => None,

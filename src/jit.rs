@@ -181,6 +181,40 @@ extern "C" fn rt_builtin(cmd: *const Command) -> i64 {
     }
 }
 
+fn last_args() -> Vec<Vec<Val>> {
+    ARGS.with(|a| std::mem::take(&mut *a.borrow_mut()))
+}
+
+extern "C" fn rt_make_record() -> i64 {
+    keep(Val::Record(last_args().into_iter().flatten().collect()))
+}
+
+extern "C" fn rt_make_variant(tag: i64) -> i64 {
+    let held = last_args().into_iter().flatten().next().unwrap_or(Val::Int(0));
+    keep(Val::Variant(tag as usize, Box::new(held)))
+}
+
+extern "C" fn rt_field(h: i64, i: i64) -> i64 {
+    match get(h) {
+        Val::Record(mut v) => bits(v.swap_remove(i as usize)),
+        _ => 0,
+    }
+}
+
+extern "C" fn rt_tag(h: i64) -> i64 {
+    match get(h) {
+        Val::Variant(tag, _) => tag as i64,
+        _ => -1,
+    }
+}
+
+extern "C" fn rt_payload(h: i64) -> i64 {
+    match get(h) {
+        Val::Variant(_, v) => bits(*v),
+        _ => 0,
+    }
+}
+
 extern "C" fn rt_mark() -> i64 {
     TABLE.with(|t| t.borrow().len() as i64)
 }
@@ -286,6 +320,56 @@ enum Base {
     Float,
     Bool,
     Text,
+    Named(usize),
+}
+
+// the shapes and kinds of the program: name and parts
+thread_local! {
+    static DECLS: RefCell<Vec<(String, Vec<(String, T)>)>> = RefCell::new(Vec::new());
+}
+
+fn decl_id(name: &str) -> Option<usize> {
+    DECLS.with(|d| d.borrow().iter().position(|x| x.0 == name))
+}
+
+// position and type of a part
+fn part_of(id: usize, part: &str) -> Option<(usize, T)> {
+    DECLS.with(|d| {
+        let d = d.borrow();
+        d[id].1.iter().position(|f| f.0 == part).map(|i| (i, d[id].1[i].1))
+    })
+}
+
+fn declare(items: &[Item]) -> R<()> {
+    DECLS.with(|d| d.borrow_mut().clear());
+    for (i, it) in items.iter().enumerate() {
+        let c = match it {
+            Item::Cmd(c) if c.name == "shape" || c.name == "kinds" => c,
+            _ => continue,
+        };
+        let name = match i.checked_sub(1).map(|p| &items[p]) {
+            Some(Item::Data(DataBlock { block: Block::Atoms(a), .. })) => match &a[0].atom {
+                Atom::Name(n) => n[1..].to_string(),
+                _ => return unsup("a shape without a name"),
+            },
+            _ => return unsup("a shape without a name"),
+        };
+        let id = DECLS.with(|d| {
+            d.borrow_mut().push((name, Vec::new()));
+            d.borrow().len() - 1
+        });
+        let mut parts = Vec::new();
+        for part in c.body.iter().flatten() {
+            if let Item::Data(DataBlock { block: Block::Atoms(a), .. }) = part {
+                match (&a[0].atom, atom_type(&a[1].atom)) {
+                    (Atom::Name(n), Some(t)) => parts.push((n[1..].to_string(), t)),
+                    _ => return unsup("a part without a type"),
+                }
+            }
+        }
+        DECLS.with(|d| d.borrow_mut()[id].1 = parts);
+    }
+    Ok(())
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -323,6 +407,7 @@ fn atom_type(a: &Atom) -> Option<T> {
         Atom::Text(_) => Some(TEXT),
         Atom::ListEx(inner) => atom_type(inner).map(list_of),
         Atom::Name(_) => None,
+        Atom::Named(n) => decl_id(n).map(|id| T::One(Base::Named(id))),
     }
 }
 
@@ -333,6 +418,8 @@ enum JV {
     Bool(Value),
     Text(Value),
     List(T, Value),
+    /// a value of a shape or of kinds
+    Obj(T, Value),
     /// a name that has no value here (parameter blocks of /def)
     Nothing,
     Range(Value, Value),
@@ -345,7 +432,7 @@ impl JV {
             JV::Float(_) => Some(FLOAT),
             JV::Bool(_) => Some(BOOL),
             JV::Text(_) => Some(TEXT),
-            JV::List(t, _) => Some(*t),
+            JV::List(t, _) | JV::Obj(t, _) => Some(*t),
             JV::Range(_, _) => Some(T::List(Base::Int, 1)),
             JV::Nothing => None,
         }
@@ -356,6 +443,7 @@ impl JV {
             T::One(Base::Float) => JV::Float(v),
             T::One(Base::Bool) => JV::Bool(v),
             T::One(Base::Text) => JV::Text(v),
+            T::One(Base::Named(_)) => JV::Obj(t, v),
             T::List(_, _) => JV::List(t, v),
         }
     }
@@ -440,7 +528,7 @@ impl<'a, 'f> Lower<'a, 'f> {
     /// The register that carries a value; ranges become real lists here.
     fn raw(&mut self, v: &JV) -> R<Value> {
         match v {
-            JV::Int(x) | JV::Float(x) | JV::Bool(x) | JV::Text(x) | JV::List(_, x) => Ok(*x),
+            JV::Int(x) | JV::Float(x) | JV::Bool(x) | JV::Text(x) | JV::List(_, x) | JV::Obj(_, x) => Ok(*x),
             JV::Range(lo, hi) => Ok(self.call1("rt_range", &[*lo, *hi])),
             JV::Nothing => unsup("a name without a value"),
         }
@@ -632,6 +720,7 @@ impl<'a, 'f> Lower<'a, 'f> {
                             vals.push(v);
                             names.push(Some(n.clone()));
                         }
+                        Atom::Named(_) => return unsup("a shape name used as a value"),
                         Atom::ListEx(_) => {
                             let t = atom_type(&a.atom).map_or_else(|| unsup("a list type"), Ok)?;
                             let h = self.call1("rt_empty_list", &[]);
@@ -828,6 +917,49 @@ impl<'a, 'f> Lower<'a, 'f> {
                 let r = self.builtin(c, &pend, ret)?;
                 Ok(r.map(blk).into_iter().collect())
             }
+            "shape" | "kinds" => Ok(vec![]),
+            "match" => self.lower_match(c, pend),
+            n if n.starts_with("make:") => {
+                let full = &n[6..];
+                let (name, kind) = match full.split_once('.') {
+                    Some((a, b)) => (a, Some(b)),
+                    None => (full, None),
+                };
+                let id = match decl_id(name) {
+                    Some(id) => id,
+                    None => return unsup("an unknown shape"),
+                };
+                for b in &pend {
+                    self.call_rt("rt_arg", &[]);
+                    for v in &b.vals {
+                        self.push_arg(v)?;
+                    }
+                }
+                let h = match kind {
+                    None => self.call1("rt_make_record", &[]),
+                    Some(k) => {
+                        let tag = match part_of(id, k) {
+                            Some((tag, _)) => self.iconst(tag as i64),
+                            None => return unsup("an unknown kind"),
+                        };
+                        self.call1("rt_make_variant", &[tag])
+                    }
+                };
+                Ok(vec![blk(JV::Obj(T::One(Base::Named(id)), h))])
+            }
+            n if n.starts_with("get:") => {
+                let (h, id) = match one(&pend[0])? {
+                    JV::Obj(T::One(Base::Named(id)), h) => (h, id),
+                    _ => return unsup("/get\\ on something else"),
+                };
+                let (i, t) = match part_of(id, &n[5..]) {
+                    Some(x) => x,
+                    None => return unsup("an unknown part"),
+                };
+                let i = self.iconst(i as i64);
+                let bits = self.call1("rt_field", &[h, i]);
+                Ok(vec![blk(self.from_bits(t, bits))])
+            }
             "drop" => {
                 for n in pend[0].names.iter().flatten() {
                     self.env.remove(n);
@@ -946,6 +1078,45 @@ impl<'a, 'f> Lower<'a, 'f> {
             }
             _ => unsup("an item"),
         }
+    }
+
+    fn lower_match<'i>(&mut self, c: &Command, pend: Vec<Blk<'i>>) -> R<Vec<Blk<'i>>> {
+        let (h, id) = match one(&pend[0])? {
+            JV::Obj(T::One(Base::Named(id)), h) => (h, id),
+            _ => return unsup("/match\\ on something else"),
+        };
+        let tag = self.call1("rt_tag", &[h]);
+        let done = self.b.create_block();
+        for it in c.body.iter().flatten() {
+            let b = match it {
+                Item::Cmd(b) => b,
+                _ => return unsup("a branch"),
+            };
+            let (kind, var) = match b.name.split_once(':') {
+                Some(x) => x,
+                None => return unsup("a branch"),
+            };
+            let (i, t) = match part_of(id, &kind[1..]) {
+                Some(x) => x,
+                None => return unsup("an unknown kind"),
+            };
+            let yes = self.b.create_block();
+            let no = self.b.create_block();
+            let same = self.b.ins().icmp_imm(IntCC::Equal, tag, i as i64);
+            self.b.ins().brif(same, yes, &[], no, &[]);
+            self.b.switch_to_block(yes);
+            let bits = self.call1("rt_payload", &[h]);
+            let saved = self.env.clone();
+            let x = self.from_bits(t, bits);
+            self.env.insert(var.to_string(), x);
+            self.lower_body(b)?;
+            self.env = saved;
+            self.b.ins().jump(done, &[]);
+            self.b.switch_to_block(no);
+        }
+        self.b.ins().jump(done, &[]);
+        self.b.switch_to_block(done);
+        Ok(vec![])
     }
 
     fn lower_repeat<'i>(&mut self, c: &Command, pend: Vec<Blk<'i>>) -> R<Vec<Blk<'i>>> {
@@ -1118,6 +1289,11 @@ const RT: &[(&str, &[ir::Type], Option<ir::Type>)] = &[
     ("rt_print_float", &[types::F64], None),
     ("rt_print_bool", &[types::I64], None),
     ("rt_nl", &[], None),
+    ("rt_make_record", &[], Some(types::I64)),
+    ("rt_make_variant", &[types::I64], Some(types::I64)),
+    ("rt_field", &[types::I64, types::I64], Some(types::I64)),
+    ("rt_tag", &[types::I64], Some(types::I64)),
+    ("rt_payload", &[types::I64], Some(types::I64)),
     ("rt_text_lit", &[types::I64, types::I64], Some(types::I64)),
     ("rt_empty_list", &[], Some(types::I64)),
     ("rt_range", &[types::I64, types::I64], Some(types::I64)),
@@ -1151,6 +1327,7 @@ pub fn compile(items: &[Item], file: &str, lines: &[String]) -> R<Compiled> {
 }
 
 fn compile_inner(items: &[Item]) -> R<Compiled> {
+    declare(items)?;
     TABLE.with(|t| t.borrow_mut().clear());
     ARGS.with(|a| a.borrow_mut().clear());
     let mut flags = settings::builder();
@@ -1164,6 +1341,11 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     jb.symbol("rt_print_float", rt_print_float as *const u8);
     jb.symbol("rt_print_bool", rt_print_bool as *const u8);
     jb.symbol("rt_nl", rt_nl as *const u8);
+    jb.symbol("rt_make_record", rt_make_record as *const u8);
+    jb.symbol("rt_make_variant", rt_make_variant as *const u8);
+    jb.symbol("rt_field", rt_field as *const u8);
+    jb.symbol("rt_tag", rt_tag as *const u8);
+    jb.symbol("rt_payload", rt_payload as *const u8);
     jb.symbol("rt_text_lit", rt_text_lit as *const u8);
     jb.symbol("rt_empty_list", rt_empty_list as *const u8);
     jb.symbol("rt_range", rt_range as *const u8);
