@@ -1,5 +1,8 @@
 # Roadmap
 
+Done in 0.14:
+- /quote and /line, faster character access, appending to a list without copying it
+
 Done in 0.13:
 - branches that give a value (/pick, /else, /give, and /match)
 

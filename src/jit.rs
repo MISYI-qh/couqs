@@ -6,7 +6,7 @@
 
 use crate::error::{mk, render, CqsError, Span};
 use crate::parser::{Atom, Block, Command, DataBlock, Item};
-use crate::runtime::{Runtime, Val};
+use crate::runtime::{List, Runtime, Val};
 use cranelift_codegen::ir::condcodes::{FloatCC, IntCC};
 use cranelift_codegen::ir::{self, types, AbiParam, InstBuilder, Value};
 use cranelift_codegen::settings::{self, Configurable};
@@ -108,17 +108,12 @@ fn bits(v: Val) -> i64 {
     }
 }
 
-extern "C" fn rt_text_lit(ptr: i64, len: i64) -> i64 {
-    let bytes = unsafe { std::slice::from_raw_parts(ptr as *const u8, len as usize) };
-    keep(Val::Text(String::from_utf8_lossy(bytes).into_owned()))
-}
-
 extern "C" fn rt_empty_list() -> i64 {
-    keep(Val::List(Default::default()))
+    keep(Val::List(List::new(Vec::new())))
 }
 
 extern "C" fn rt_range(lo: i64, hi: i64) -> i64 {
-    keep(Val::List(std::rc::Rc::new((lo..=hi).map(Val::Int).collect())))
+    keep(Val::List(List::new((lo..=hi).map(Val::Int).collect())))
 }
 
 extern "C" fn rt_print_value(h: i64) {
@@ -134,7 +129,7 @@ extern "C" fn rt_list_len(h: i64) -> i64 {
 
 extern "C" fn rt_list_get(h: i64, k: i64) -> i64 {
     let item = TABLE.with(|t| match &t.borrow()[h as usize] {
-        Val::List(v) => v[k as usize].clone(),
+        Val::List(v) => v.get(k as usize),
         _ => Val::Int(0),
     });
     bits(item)
@@ -246,6 +241,40 @@ extern "C" fn rt_leave(cmd: *const Command) {
             *n -= 1;
         }
     });
+}
+
+// one ASCII character: no copy, its handle is its code
+extern "C" fn rt_part(h: i64, start: i64, count: i64, cmd: *const Command) -> i64 {
+    let quick = TABLE.with(|t| match &t.borrow()[h as usize] {
+        Val::Text(s) if count == 1 && s.is_ascii_text() && start >= 0 && (start as usize) < s.len() => Some(s.as_bytes()[start as usize] as i64),
+        _ => None,
+    });
+    if let Some(c) = quick {
+        return c;
+    }
+    let c = unsafe { &*cmd };
+    let args = vec![vec![get(h)], vec![Val::Int(start)], vec![Val::Int(count)]];
+    match RUNTIME.with(|r| r.borrow_mut().builtin(c, args)) {
+        Ok(v) => v.map_or(0, bits),
+        Err(e) => die(&e),
+    }
+}
+
+extern "C" fn rt_text_eq(a: i64, b: i64) -> i64 {
+    TABLE.with(|t| {
+        let t = t.borrow();
+        (t[a as usize] == t[b as usize]) as i64
+    })
+}
+
+extern "C" fn rt_has(a: i64, b: i64) -> i64 {
+    TABLE.with(|t| {
+        let t = t.borrow();
+        match (&t[a as usize], &t[b as usize]) {
+            (Val::Text(x), Val::Text(y)) => x.contains(&**y) as i64,
+            _ => 0,
+        }
+    })
 }
 
 extern "C" fn rt_mark() -> i64 {
@@ -592,11 +621,29 @@ impl<'a, 'f> Lower<'a, 'f> {
         Ok(ret.map(|t| self.from_bits(t, r)))
     }
 
+    fn text_eq(&mut self, a: Value, b: Value) -> Value {
+        let slow = self.b.create_block();
+        let done = self.b.create_block();
+        self.b.append_block_param(done, types::I64);
+        let both = self.b.ins().bor(a, b);
+        let small = self.b.ins().icmp_imm(IntCC::UnsignedLessThan, both, 128);
+        let same = self.b.ins().icmp(IntCC::Equal, a, b);
+        let same = self.b.ins().uextend(types::I64, same);
+        self.b.ins().brif(small, done, &[same], slow, &[]);
+        self.b.switch_to_block(slow);
+        let r = self.call1("rt_text_eq", &[a, b]);
+        self.b.ins().jump(done, &[r]);
+        self.b.switch_to_block(done);
+        self.b.block_params(done)[0]
+    }
+
     fn literal(&mut self, s: &str) -> Value {
-        let leaked: &'static str = Box::leak(s.to_string().into_boxed_str());
-        let p = self.iconst(leaked.as_ptr() as i64);
-        let l = self.iconst(leaked.len() as i64);
-        self.call1("rt_text_lit", &[p, l])
+        // made once, while compiling
+        let h = match s.as_bytes() {
+            [b] if b.is_ascii() => *b as i64,
+            _ => keep(Val::Text(s.to_string().into())),
+        };
+        self.iconst(h)
     }
 
     fn span_args(&mut self, span: &Span) -> [Value; 3] {
@@ -829,6 +876,10 @@ impl<'a, 'f> Lower<'a, 'f> {
             "=" | ">>" | "<<" => {
                 let a = one(&pend[0])?;
                 let b = one(&pend[1])?;
+                if name == "=" && a.ty() == Some(TEXT) {
+                    let x = [self.raw(&a)?, self.raw(&b)?];
+                    return Ok(vec![blk(JV::Bool(self.text_eq(x[0], x[1])))]);
+                }
                 if !matches!(a.ty(), Some(t) if t == INT || t == FLOAT || t == BOOL) {
                     let r = self.builtin(c, &pend, Some(BOOL))?;
                     return Ok(r.map(blk).into_iter().collect());
@@ -929,7 +980,22 @@ impl<'a, 'f> Lower<'a, 'f> {
                     _ => unsup("range"),
                 }
             }
-            "as:int" | "as:dec" | "as:text" | "len" | "up" | "low" | "trim" | "has" | "part" | "split" | "join" | "add"
+            "part" if one(&pend[0])?.ty() == Some(TEXT) => {
+                let mut x = Vec::new();
+                for b in &pend {
+                    let v = one(b)?;
+                    x.push(self.raw(&v)?);
+                }
+                let cmd: &'static Command = Box::leak(Box::new(Command { name: c.name.clone(), span: c.span.clone(), body: None }));
+                x.push(self.iconst(cmd as *const Command as i64));
+                Ok(vec![blk(JV::Text(self.call1("rt_part", &x)))])
+            }
+            "has" => {
+                let (a, b) = (one(&pend[0])?, one(&pend[1])?);
+                let x = [self.raw(&a)?, self.raw(&b)?];
+                Ok(vec![blk(JV::Bool(self.call1("rt_has", &x)))])
+            }
+            "as:int" | "as:dec" | "as:text" | "len" | "up" | "low" | "trim" | "part" | "split" | "join" | "add"
             | "list" | "at" | "read" | "time.now" | "time.sleep" | "random.int" | "file.read" | "file.write" => {
                 let first = pend.get(0).and_then(|b| b.vals.get(0)).and_then(|v| v.ty());
                 let ret = match name {
@@ -995,6 +1061,10 @@ impl<'a, 'f> Lower<'a, 'f> {
                 let i = self.iconst(i as i64);
                 let bits = self.call1("rt_field", &[h, i]);
                 Ok(vec![blk(self.from_bits(t, bits))])
+            }
+            "quote" | "line" => {
+                let h = self.literal(if name == "quote" { "\"" } else { "\n" });
+                Ok(vec![blk(JV::Text(h))])
             }
             "drop" => {
                 for n in pend[0].names.iter().flatten() {
@@ -1398,6 +1468,9 @@ const RT: &[(&str, &[ir::Type], Option<ir::Type>)] = &[
     ("rt_print_float", &[types::F64], None),
     ("rt_print_bool", &[types::I64], None),
     ("rt_nl", &[], None),
+    ("rt_part", &[types::I64, types::I64, types::I64, types::I64], Some(types::I64)),
+    ("rt_text_eq", &[types::I64, types::I64], Some(types::I64)),
+    ("rt_has", &[types::I64, types::I64], Some(types::I64)),
     ("rt_enter", &[types::I64, types::I64], None),
     ("rt_leave", &[types::I64], None),
     ("rt_make_record", &[], Some(types::I64)),
@@ -1405,7 +1478,6 @@ const RT: &[(&str, &[ir::Type], Option<ir::Type>)] = &[
     ("rt_field", &[types::I64, types::I64], Some(types::I64)),
     ("rt_tag", &[types::I64], Some(types::I64)),
     ("rt_payload", &[types::I64], Some(types::I64)),
-    ("rt_text_lit", &[types::I64, types::I64], Some(types::I64)),
     ("rt_empty_list", &[], Some(types::I64)),
     ("rt_range", &[types::I64, types::I64], Some(types::I64)),
     ("rt_print_value", &[types::I64], None),
@@ -1439,7 +1511,11 @@ pub fn compile(items: &[Item], file: &str, lines: &[String]) -> R<Compiled> {
 
 fn compile_inner(items: &[Item]) -> R<Compiled> {
     declare(items)?;
-    TABLE.with(|t| t.borrow_mut().clear());
+    TABLE.with(|t| {
+        let mut t = t.borrow_mut();
+        t.clear();
+        t.extend((0..128u8).map(|b| Val::Text((b as char).to_string().into())));
+    });
     ARGS.with(|a| a.borrow_mut().clear());
     DEPTH.with(|d| d.borrow_mut().clear());
     let mut flags = settings::builder();
@@ -1453,6 +1529,9 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     jb.symbol("rt_print_float", rt_print_float as *const u8);
     jb.symbol("rt_print_bool", rt_print_bool as *const u8);
     jb.symbol("rt_nl", rt_nl as *const u8);
+    jb.symbol("rt_part", rt_part as *const u8);
+    jb.symbol("rt_text_eq", rt_text_eq as *const u8);
+    jb.symbol("rt_has", rt_has as *const u8);
     jb.symbol("rt_enter", rt_enter as *const u8);
     jb.symbol("rt_leave", rt_leave as *const u8);
     jb.symbol("rt_make_record", rt_make_record as *const u8);
@@ -1460,7 +1539,6 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     jb.symbol("rt_field", rt_field as *const u8);
     jb.symbol("rt_tag", rt_tag as *const u8);
     jb.symbol("rt_payload", rt_payload as *const u8);
-    jb.symbol("rt_text_lit", rt_text_lit as *const u8);
     jb.symbol("rt_empty_list", rt_empty_list as *const u8);
     jb.symbol("rt_range", rt_range as *const u8);
     jb.symbol("rt_print_value", rt_print_value as *const u8);

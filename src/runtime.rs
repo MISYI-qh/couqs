@@ -3,18 +3,98 @@
 // Data blocks are evaluated lazily, when a command consumes them. That is
 // what lets /loop\ re-evaluate its condition block on every round.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 use crate::error::{mk, CqsError, Span};
 use crate::parser::Command;
 use std::io::{self, Write};
 
-#[derive(Clone, Debug)]
+/// A list that shares its storage. Appending to the newest version of a list
+/// reuses the storage, so building a list item by item does not copy it.
+/// Values stay unchangeable: every version only sees its own first `len` items.
+#[derive(Clone)]
+pub struct List {
+    buf: Rc<RefCell<Vec<Val>>>,
+    len: usize,
+}
+
+impl List {
+    pub fn new(v: Vec<Val>) -> List {
+        List { len: v.len(), buf: Rc::new(RefCell::new(v)) }
+    }
+    pub fn len(&self) -> usize {
+        self.len
+    }
+    pub fn get(&self, i: usize) -> Val {
+        self.buf.borrow()[..self.len][i].clone()
+    }
+    pub fn to_vec(&self) -> Vec<Val> {
+        self.buf.borrow()[..self.len].to_vec()
+    }
+    pub fn push(&self, item: Val) -> List {
+        if self.buf.borrow().len() == self.len {
+            self.buf.borrow_mut().push(item);
+            return List { buf: self.buf.clone(), len: self.len + 1 };
+        }
+        let mut v = self.to_vec();
+        v.push(item);
+        List::new(v)
+    }
+}
+
+impl PartialEq for List {
+    fn eq(&self, other: &List) -> bool {
+        self.buf.borrow()[..self.len] == other.buf.borrow()[..other.len]
+    }
+}
+
+impl std::fmt::Debug for List {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        self.buf.borrow()[..self.len].fmt(f)
+    }
+}
+
+/// A text that is shared, not copied, and remembers whether it is pure ASCII.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Str(Rc<(String, bool)>);
+
+impl From<String> for Str {
+    fn from(s: String) -> Str {
+        let ascii = s.is_ascii();
+        Str(Rc::new((s, ascii)))
+    }
+}
+
+impl std::ops::Deref for Str {
+    type Target = str;
+    fn deref(&self) -> &str {
+        &(self.0).0
+    }
+}
+
+impl std::fmt::Display for Str {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(self)
+    }
+}
+
+impl Str {
+    pub fn is_ascii_text(&self) -> bool {
+        (self.0).1
+    }
+
+    fn count(&self) -> usize {
+        if (self.0).1 { (self.0).0.len() } else { self.chars().count() }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub enum Val {
     Int(i64),
     Float(f64),
-    Text(String),
+    Text(Str),
     Bool(bool),
-    List(Rc<Vec<Val>>),
+    List(List),
     /// a value of a shape: its parts in declared order
     Record(Rc<Vec<Val>>),
     /// a value of kinds: which kind, and what it holds
@@ -26,7 +106,7 @@ impl Val {
         match self {
             Val::Int(v) => v.to_string(),
             Val::Float(v) => format!("{:?}", v),
-            Val::Text(s) => s.clone(),
+            Val::Text(s) => s.to_string(),
             Val::Bool(b) => {
                 if *b {
                     "?1".to_string()
@@ -35,7 +115,7 @@ impl Val {
                 }
             }
             Val::List(items) => {
-                let parts: Vec<String> = items.iter().map(|x| x.show()).collect();
+                let parts: Vec<String> = items.to_vec().iter().map(|x| x.show()).collect();
                 format!("[{}]", parts.join(" "))
             }
             // the checker does not let shapes or kinds be printed
@@ -144,7 +224,7 @@ fn arith(op: &str, a: Val, b: Val, span: &Span) -> Result<Val, CqsError> {
             };
             Ok(Val::Float(r))
         }
-        (Val::Text(x), Val::Text(y)) => Ok(Val::Text(format!("{}{}", x, y))),
+        (Val::Text(x), Val::Text(y)) => Ok(Val::Text(format!("{}{}", x, y).into())),
         _ => Err(rt(
             "E906",
             span,
@@ -262,7 +342,7 @@ impl Runtime {
                             ));
                         }
                     },
-                    _ => Val::Text(line),
+                    _ => Val::Text(line.into()),
                 };
                 vec![RPend::Val(v)]
             }
@@ -331,11 +411,11 @@ impl Runtime {
             }
             "as:text" => {
                 let v = one(&args[0]);
-                vec![RPend::Val(Val::Text(v.show()))]
+                vec![RPend::Val(Val::Text(v.show().into()))]
             }
             "len" => {
                 let n = match one(&args[0]) {
-                    Val::Text(t) => t.chars().count() as i64,
+                    Val::Text(t) => t.count() as i64,
                     Val::List(v) => v.len() as i64,
                     _ => {
                         return Err(rt("E906", &c.span, "internal type error", "the checker let a wrong type through", "report this as a bug"));
@@ -348,20 +428,22 @@ impl Runtime {
                 let count = match one(&args[2]) { Val::Int(x) => x, _ => 0 };
                 match one(&args[0]) {
                     Val::Text(t) => {
-                        let size = t.chars().count() as i64;
+                        let size = t.count() as i64;
                         if !range_ok(start, count, size) {
                             return Err(part_error(&c.span, start, count, size, "text"));
                         }
-                        let s: String = t.chars().skip(start as usize).take(count as usize).collect();
-                        vec![RPend::Val(Val::Text(s))]
+                        let (a, n) = (start as usize, count as usize);
+                        // ASCII: every character is one byte, so jump straight there
+                        let s: String = if t.len() == size as usize { t[a..a + n].to_string() } else { t.chars().skip(a).take(n).collect() };
+                        vec![RPend::Val(Val::Text(s.into()))]
                     }
                     Val::List(v) => {
                         let size = v.len() as i64;
                         if !range_ok(start, count, size) {
                             return Err(part_error(&c.span, start, count, size, "list"));
                         }
-                        let out = v[start as usize..(start + count) as usize].to_vec();
-                        vec![RPend::Val(Val::List(Rc::new(out)))]
+                        let out = v.to_vec()[start as usize..(start + count) as usize].to_vec();
+                        vec![RPend::Val(Val::List(List::new(out)))]
                     }
                     _ => {
                         return Err(rt("E906", &c.span, "internal type error", "the checker let a wrong type through", "report this as a bug"));
@@ -370,24 +452,24 @@ impl Runtime {
             }
             "has" => {
                 let r = match (one(&args[0]), one(&args[1])) {
-                    (Val::Text(h), Val::Text(n)) => h.contains(n.as_str()),
+                    (Val::Text(h), Val::Text(n)) => h.contains(&*n),
                     _ => false,
                 };
                 vec![RPend::Val(Val::Bool(r))]
             }
             "up" | "low" | "trim" => {
-                let t = match one(&args[0]) { Val::Text(t) => t, _ => String::new() };
+                let t = match one(&args[0]) { Val::Text(t) => t, _ => String::new().into() };
                 let r = match name {
                     "up" => t.to_uppercase(),
                     "low" => t.to_lowercase(),
                     _ => t.trim().to_string(),
                 };
-                vec![RPend::Val(Val::Text(r))]
+                vec![RPend::Val(Val::Text(r.into()))]
             }
             "split" => {
                 let (t, sep) = match (one(&args[0]), one(&args[1])) {
                     (Val::Text(t), Val::Text(s)) => (t, s),
-                    _ => (String::new(), String::new()),
+                    _ => (String::new().into(), String::new().into()),
                 };
                 if sep.is_empty() {
                     return Err(rt(
@@ -398,21 +480,20 @@ impl Runtime {
                         "use a separator such as \",\"",
                     ));
                 }
-                let items: Vec<Val> = t.split(sep.as_str()).map(|p| Val::Text(p.to_string())).collect();
-                vec![RPend::Val(Val::List(Rc::new(items)))]
+                let items: Vec<Val> = t.split(&*sep).map(|p| Val::Text(p.to_string().into())).collect();
+                vec![RPend::Val(Val::List(List::new(items)))]
             }
             "join" => {
                 let (items, sep) = match (one(&args[0]), one(&args[1])) {
                     (Val::List(v), Val::Text(s)) => (v, s),
-                    _ => (Rc::new(Vec::new()), String::new()),
+                    _ => (List::new(Vec::new()), String::new().into()),
                 };
-                let parts: Vec<String> = items.iter().map(|x| x.show()).collect();
-                vec![RPend::Val(Val::Text(parts.join(sep.as_str())))]
+                let parts: Vec<String> = items.to_vec().iter().map(|x| x.show()).collect();
+                vec![RPend::Val(Val::Text(parts.join(&sep).into()))]
             }
             "add" => {
-                let mut v = match one(&args[0]) { Val::List(v) => (*v).clone(), _ => Vec::new() };
-                v.push(one(&args[1]));
-                vec![RPend::Val(Val::List(Rc::new(v)))]
+                let v = match one(&args[0]) { Val::List(v) => v, _ => List::new(Vec::new()) };
+                vec![RPend::Val(Val::List(v.push(one(&args[1]))))]
             }
             "abs" => {
                 let v = match one(&args[0]) {
@@ -497,8 +578,8 @@ impl Runtime {
             }
             "file.read" => {
                 let path = match one(&args[0]) { Val::Text(t) => t, _ => return Err(internal(&c.span)) };
-                match std::fs::read_to_string(&path) {
-                    Ok(t) => vec![RPend::Val(Val::Text(t))],
+                match std::fs::read_to_string(&*path) {
+                    Ok(t) => vec![RPend::Val(Val::Text(t.into()))],
                     Err(e) => {
                         return Err(rt("E911", &c.span, &format!("cannot read the file \"{}\"", path), &format!("the system says: {}", e), "check the path and the permissions"));
                     }
@@ -509,7 +590,7 @@ impl Runtime {
                     (Val::Text(p), Val::Text(t)) => (p, t),
                     _ => return Err(internal(&c.span)),
                 };
-                if let Err(e) = std::fs::write(&path, text) {
+                if let Err(e) = std::fs::write(&*path, &*text) {
                     return Err(rt("E911", &c.span, &format!("cannot write the file \"{}\"", path), &format!("the system says: {}", e), "check the path and the permissions"));
                 }
                 Vec::new()
@@ -524,13 +605,13 @@ impl Runtime {
                     return Err(rt("E916", &c.span, &format!("a range of {} numbers is too big", size), "a range is built in memory, and couqs allows at most 10 million numbers", "use a smaller range"));
                 }
                 let v: Vec<Val> = if a <= b { (a..=b).map(Val::Int).collect() } else { Vec::new() };
-                vec![RPend::Val(Val::List(Rc::new(v)))]
+                vec![RPend::Val(Val::List(List::new(v)))]
             }
             "!" => {
                 let b = matches!(one(&args[0]), Val::Bool(true));
                 vec![RPend::Val(Val::Bool(!b))]
             }
-            "list" => vec![RPend::Val(Val::List(Rc::new(args[0].clone())))],
+            "list" => vec![RPend::Val(Val::List(List::new(args[0].clone())))],
             "at" => {
                 let l = one(&args[0]);
                 let i = one(&args[1]);
@@ -545,7 +626,7 @@ impl Runtime {
                                 "use a position from 0 up to size minus 1",
                             ));
                         }
-                        vec![RPend::Val(v[ix as usize].clone())]
+                        vec![RPend::Val(v.get(ix as usize))]
                     }
                     _ => {
                         return Err(rt(

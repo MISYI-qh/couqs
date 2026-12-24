@@ -4,7 +4,7 @@ A strict programming language with a small syntax. The syntax is strange on purp
 
 Written in Rust, std only (no dependencies).
 
-> Status: early version (0.13). Every program is compiled to machine code before it runs; there is no interpreter. Tested on Linux (Rust 1.75).
+> Status: early version (0.14). Every program is compiled to machine code before it runs; there is no interpreter. Tested on Linux (Rust 1.75).
 
 ## Install
 

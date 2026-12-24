@@ -92,7 +92,7 @@ struct Checker {
     fold_out: Option<Ty>,
 }
 
-const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range pick else give gives none shape kinds make:`name get:`field match";
+const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range quote line pick else give gives none shape kinds make:`name get:`field match";
 
 pub fn check(items: &[Item]) -> Vec<CqsError> {
     let mut c = Checker {
@@ -349,6 +349,8 @@ impl Checker {
             || name.starts_with("make:")
             || name.starts_with("get:")
             || name == "pick"
+            || name == "quote"
+            || name == "line"
             || (name.starts_with('`') && !name.ends_with("<-"));
         if produces {
             vec![Pend::Val(None, span.clone())]
@@ -368,6 +370,13 @@ impl Checker {
         let is_call = name.starts_with('`') && !name.ends_with("<-");
         if name == "shape" || name == "kinds" {
             return self.exec_decl(c, pend, &span);
+        }
+        // { } /quote\\ and { } /line\\ give the two characters a text cannot hold
+        if name == "quote" || name == "line" {
+            if pend.len() != 1 || !matches!(pend.first(), Some(Pend::Atoms(a, _)) if a.is_empty()) {
+                self.shape_err(&span, &format!("/{}\\ takes one empty block", name), "write { } /quote\\ or { } /line\\");
+            }
+            return vec![Pend::Val(Some(Ty::Text), span.clone())];
         }
         if name == "none" {
             return self.exec_none(pend, &span);
