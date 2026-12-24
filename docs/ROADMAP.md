@@ -1,5 +1,8 @@
 # Roadmap
 
+Done in 0.12:
+- recursion with a depth limit
+
 Done in 0.11:
 - empty lists (/none), so trees can be built
 

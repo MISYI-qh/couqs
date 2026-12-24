@@ -1,0 +1,44 @@
+';' (
+    { `node }
+    /shape\ (
+        { `value 0^ }
+        { `kids [/node\] }
+    )
+    { `n `node }
+    /def:`sum:100^\ (
+        { 0^ }
+        /gives\
+        { { `n } /get:`kids\ }
+        { 0^ }
+        /fold:`acc:`k\ (
+            { `acc }
+            { { `k } /`sum\ }
+            /+\
+            { 0^ }
+            /out\
+        )
+        { { `n } /get:`value\ }
+        /+\
+        { 0^ }
+        /out\
+    )
+    { 4^ }
+    { { [/node\] } /none\ }
+    /make:`node\
+    /`deep<-\
+    { 2^ }
+    { { `deep } /list\ }
+    /make:`node\
+    /`mid<-\
+    { 3^ }
+    { { [/node\] } /none\ }
+    /make:`node\
+    /`leaf<-\
+    { 1^ }
+    { { `mid `leaf } /list\ }
+    /make:`node\
+    /`sum\
+    /print\
+    { }
+    /nl\
+)

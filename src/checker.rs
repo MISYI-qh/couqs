@@ -92,7 +92,7 @@ struct Checker {
     fold_out: Option<Ty>,
 }
 
-const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range none shape kinds make:`name get:`field match";
+const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range gives none shape kinds make:`name get:`field match";
 
 pub fn check(items: &[Item]) -> Vec<CqsError> {
     let mut c = Checker {
@@ -906,8 +906,26 @@ impl Checker {
             ));
             return Vec::new();
         }
-        let fname = c.name[4..].to_string();
+        // /def:`name:100^\\ may call itself, at most 100 calls deep
+        let (fname, limit) = match c.name[4..].split_once(':') {
+            Some((n, l)) => (n.to_string(), Some(l.to_string())),
+            None => (c.name[4..].to_string(), None),
+        };
         let mut bad = false;
+        if let Some(l) = &limit {
+            let ok = l.strip_suffix('^').and_then(|x| x.parse::<u32>().ok()).map_or(false, |x| (1..=10000).contains(&x));
+            if !ok {
+                self.errs.push(mk(
+                    "E071",
+                    span,
+                    "an invalid depth limit",
+                    "a function that calls itself states how deep it may go, from 1^ to 10000^",
+                    "a limit such as 100^",
+                    "write /def:`name:100^\\",
+                ));
+                bad = true;
+            }
+        }
         if !valid_name(&fname) {
             self.errs.push(mk(
                 "E038",
@@ -946,9 +964,11 @@ impl Checker {
         for p in &pend {
             let mut ok = false;
             if let Pend::Atoms(atoms, _) = p {
-                if atoms.len() == 2 && atoms[0].name.is_some() && atoms[1].name.is_none() {
+                // { `n `node }: the parameter is one value of a shape or of kinds
+                let shape = atoms.get(1).and_then(|a| a.name.as_ref()).filter(|n| self.decls.contains_key(&n[1..])).map(|n| Ty::Named(n[1..].to_string()));
+                if atoms.len() == 2 && atoms[0].name.is_some() && (atoms[1].name.is_none() || shape.is_some()) {
                     let pn = atoms[0].name.clone().unwrap_or_default();
-                    if let Some(t) = atoms[1].ty.clone() {
+                    if let Some(t) = shape.clone().or_else(|| atoms[1].ty.clone()) {
                         if self.ever.contains(&pn) || pnames.contains(&pn) {
                             self.errs.push(mk(
                                 "E042",
@@ -986,12 +1006,40 @@ impl Checker {
 
         let body = body_of(c);
         self.ever.insert(fname.clone());
+        let mut inside = body;
+        let mut gives: Option<Ty> = None;
+        if limit.is_some() {
+            gives = match (body.first(), body.get(1)) {
+                (Some(Item::Data(db)), Some(Item::Cmd(g))) if g.name == "gives" => match &db.block {
+                    Block::Atoms(a) if a.len() == 1 => example_ty_of(&a[0].atom).filter(|t| self.known(t)),
+                    _ => None,
+                },
+                _ => None,
+            };
+            match &gives {
+                Some(t) => {
+                    inside = &body[2..];
+                    self.funcs.insert(fname.clone(), FuncSig { params: ptys.clone(), out: t.clone() });
+                }
+                None => {
+                    self.errs.push(mk(
+                        "E072",
+                        span,
+                        "a function that may call itself without /gives\\ first",
+                        "its result type must be known before it calls itself",
+                        "{ 0^ } /gives\\ as the first line of the body",
+                        "start the body with the result type, like { 0^ } /gives\\",
+                    ));
+                    return Vec::new();
+                }
+            }
+        }
         let saved_names = std::mem::replace(&mut self.names, pmap);
         let saved_created = std::mem::replace(&mut self.created, vec![Vec::new()]);
         self.cur_fn = true;
         self.nested += 1;
         self.fn_out = None;
-        let left = self.run_items(body, false);
+        let left = self.run_items(inside, false);
         self.nested -= 1;
         self.cur_fn = false;
         self.report_unused(&left);
@@ -1019,6 +1067,18 @@ impl Checker {
                 "{ value } { example } /out\\ as the last line of the body",
                 "end the body with the result and its type, like { 0^ } /out\\",
             ));
+        }
+        if let (Some(g), Some(o)) = (&gives, &out_ty) {
+            if g != o {
+                self.errs.push(mk(
+                    "E056",
+                    span,
+                    &format!("/gives\\ says {} but the result is {}", g.name(), o.name()),
+                    "the result must have the type announced with /gives\\",
+                    "the same type at the start and the end",
+                    "make both examples the same type",
+                ));
+            }
         }
         if let Some(o) = out_ty {
             self.funcs.insert(fname, FuncSig { params: ptys, out: o });

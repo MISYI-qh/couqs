@@ -114,11 +114,11 @@ extern "C" fn rt_text_lit(ptr: i64, len: i64) -> i64 {
 }
 
 extern "C" fn rt_empty_list() -> i64 {
-    keep(Val::List(Vec::new()))
+    keep(Val::List(Default::default()))
 }
 
 extern "C" fn rt_range(lo: i64, hi: i64) -> i64 {
-    keep(Val::List((lo..=hi).map(Val::Int).collect()))
+    keep(Val::List(std::rc::Rc::new((lo..=hi).map(Val::Int).collect())))
 }
 
 extern "C" fn rt_print_value(h: i64) {
@@ -186,17 +186,17 @@ fn last_args() -> Vec<Vec<Val>> {
 }
 
 extern "C" fn rt_make_record() -> i64 {
-    keep(Val::Record(last_args().into_iter().flatten().collect()))
+    keep(Val::Record(std::rc::Rc::new(last_args().into_iter().flatten().collect())))
 }
 
 extern "C" fn rt_make_variant(tag: i64) -> i64 {
     let held = last_args().into_iter().flatten().next().unwrap_or(Val::Int(0));
-    keep(Val::Variant(tag as usize, Box::new(held)))
+    keep(Val::Variant(tag as usize, std::rc::Rc::new(held)))
 }
 
 extern "C" fn rt_field(h: i64, i: i64) -> i64 {
     match get(h) {
-        Val::Record(mut v) => bits(v.swap_remove(i as usize)),
+        Val::Record(v) => bits(v[i as usize].clone()),
         _ => 0,
     }
 }
@@ -210,9 +210,42 @@ extern "C" fn rt_tag(h: i64) -> i64 {
 
 extern "C" fn rt_payload(h: i64) -> i64 {
     match get(h) {
-        Val::Variant(_, v) => bits(*v),
+        Val::Variant(_, v) => bits((*v).clone()),
         _ => 0,
     }
+}
+
+// how many calls of each recursive function are running
+thread_local! {
+    static DEPTH: RefCell<HashMap<usize, i64>> = RefCell::new(HashMap::new());
+}
+
+extern "C" fn rt_enter(cmd: *const Command, limit: i64) {
+    let now = DEPTH.with(|d| {
+        let mut d = d.borrow_mut();
+        let n = d.entry(cmd as usize).or_insert(0);
+        *n += 1;
+        *n
+    });
+    if now > limit {
+        let c = unsafe { &*cmd };
+        die(&mk(
+            "E908",
+            &c.span,
+            &format!("{} went deeper than {} calls", c.name, limit),
+            "a function that calls itself may not go past its depth limit",
+            "a case that stops calling itself before the limit",
+            "raise the limit in /def, or make the function stop earlier",
+        ));
+    }
+}
+
+extern "C" fn rt_leave(cmd: *const Command) {
+    DEPTH.with(|d| {
+        if let Some(n) = d.borrow_mut().get_mut(&(cmd as usize)) {
+            *n -= 1;
+        }
+    });
 }
 
 extern "C" fn rt_mark() -> i64 {
@@ -917,7 +950,7 @@ impl<'a, 'f> Lower<'a, 'f> {
                 let r = self.builtin(c, &pend, ret)?;
                 Ok(r.map(blk).into_iter().collect())
             }
-            "shape" | "kinds" => Ok(vec![]),
+            "shape" | "kinds" | "gives" => Ok(vec![]),
             // the type block has already made the empty list
             "none" => Ok(vec![blk(one(&pend[0])?)]),
             "match" => self.lower_match(c, pend),
@@ -1291,6 +1324,8 @@ const RT: &[(&str, &[ir::Type], Option<ir::Type>)] = &[
     ("rt_print_float", &[types::F64], None),
     ("rt_print_bool", &[types::I64], None),
     ("rt_nl", &[], None),
+    ("rt_enter", &[types::I64, types::I64], None),
+    ("rt_leave", &[types::I64], None),
     ("rt_make_record", &[], Some(types::I64)),
     ("rt_make_variant", &[types::I64], Some(types::I64)),
     ("rt_field", &[types::I64, types::I64], Some(types::I64)),
@@ -1332,6 +1367,7 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     declare(items)?;
     TABLE.with(|t| t.borrow_mut().clear());
     ARGS.with(|a| a.borrow_mut().clear());
+    DEPTH.with(|d| d.borrow_mut().clear());
     let mut flags = settings::builder();
     flags.set("opt_level", "speed").map_err(|e| JitError::Internal(e.to_string()))?;
     let isa = cranelift_native::builder()
@@ -1343,6 +1379,8 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     jb.symbol("rt_print_float", rt_print_float as *const u8);
     jb.symbol("rt_print_bool", rt_print_bool as *const u8);
     jb.symbol("rt_nl", rt_nl as *const u8);
+    jb.symbol("rt_enter", rt_enter as *const u8);
+    jb.symbol("rt_leave", rt_leave as *const u8);
     jb.symbol("rt_make_record", rt_make_record as *const u8);
     jb.symbol("rt_make_variant", rt_make_variant as *const u8);
     jb.symbol("rt_field", rt_field as *const u8);
@@ -1392,14 +1430,21 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     for (idx, it) in items.iter().enumerate() {
         if let Item::Cmd(c) = it {
             if c.name.starts_with("def:") {
-                let fname = c.name[4..].to_string();
+                let (fname, limit) = match c.name[4..].split_once(':') {
+                    Some((n, l)) => (n.to_string(), l.trim_end_matches('^').parse::<i64>().ok()),
+                    None => (c.name[4..].to_string(), None),
+                };
                 let mut params: Vec<(String, T)> = Vec::new();
                 for p in &items[(last_cmd + 1) as usize..idx] {
                     if let Item::Data(db) = p {
                         if let Block::Atoms(atoms) = &db.block {
                             if atoms.len() == 2 {
                                 if let Atom::Name(n) = &atoms[0].atom {
-                                    let t = match atom_type(&atoms[1].atom) {
+                                    let shape = match &atoms[1].atom {
+                                        Atom::Name(s) => decl_id(&s[1..]).map(|id| T::One(Base::Named(id))),
+                                        _ => None,
+                                    };
+                                    let t = match shape.or_else(|| atom_type(&atoms[1].atom)) {
                                         Some(t) => t,
                                         None => return unsup("a function parameter without a type"),
                                     };
@@ -1427,6 +1472,12 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
                 let id = module
                     .declare_function(&format!("couqs_fn_{}", funcs.len()), Linkage::Local, &sig)
                     .map_err(|e| JitError::Internal(e.to_string()))?;
+                // known before its body is compiled, so that it can call itself
+                funcs.insert(format!("`{}", &fname[1..]), FuncInfo { id, params: params.iter().map(|p| p.1).collect(), ret });
+                let guard: Option<(*const Command, i64)> = limit.map(|l| {
+                    let cmd = Box::leak(Box::new(Command { name: fname.clone(), span: c.span.clone(), body: None }));
+                    (cmd as *const Command, l)
+                });
                 let mut ctx = module.make_context();
                 ctx.func.signature = sig.clone();
                 let mut fbc = FunctionBuilderContext::new();
@@ -1441,6 +1492,11 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
                         env.insert(n.clone(), JV::of(*t, v));
                     }
                     let mut lw = Lower { b, module: &mut module, rt: &rt, funcs: &funcs, env, out: None, cond_depth: 0 };
+                    if let Some((cmd, l)) = guard {
+                        let p = lw.iconst(cmd as i64);
+                        let l = lw.iconst(l);
+                        lw.call_rt("rt_enter", &[p, l]);
+                    }
                     let left = lw.lower_items(body)?;
                     if !left.is_empty() {
                         return unsup("unused data in a function");
@@ -1449,6 +1505,10 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
                         Some(v) if v.ty() == Some(ret) => lw.raw(&v)?,
                         _ => return unsup("a function result of another type"),
                     };
+                    if let Some((cmd, _)) = guard {
+                        let p = lw.iconst(cmd as i64);
+                        lw.call_rt("rt_leave", &[p]);
+                    }
                     lw.b.ins().return_(&[v]);
                     lw.b.seal_all_blocks();
                     lw.b.finalize();
@@ -1457,7 +1517,6 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
                     .define_function(id, &mut ctx)
                     .map_err(|e| JitError::Internal(e.to_string()))?;
                 module.clear_context(&mut ctx);
-                funcs.insert(format!("`{}", &fname[1..]), FuncInfo { id, params: params.iter().map(|p| p.1).collect(), ret });
             }
             last_cmd = idx as isize;
         }

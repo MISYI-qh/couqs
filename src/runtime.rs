@@ -3,6 +3,7 @@
 // Data blocks are evaluated lazily, when a command consumes them. That is
 // what lets /loop\ re-evaluate its condition block on every round.
 
+use std::rc::Rc;
 use crate::error::{mk, CqsError, Span};
 use crate::parser::Command;
 use std::io::{self, Write};
@@ -13,11 +14,11 @@ pub enum Val {
     Float(f64),
     Text(String),
     Bool(bool),
-    List(Vec<Val>),
+    List(Rc<Vec<Val>>),
     /// a value of a shape: its parts in declared order
-    Record(Vec<Val>),
+    Record(Rc<Vec<Val>>),
     /// a value of kinds: which kind, and what it holds
-    Variant(usize, Box<Val>),
+    Variant(usize, Rc<Val>),
 }
 
 impl Val {
@@ -360,7 +361,7 @@ impl Runtime {
                             return Err(part_error(&c.span, start, count, size, "list"));
                         }
                         let out = v[start as usize..(start + count) as usize].to_vec();
-                        vec![RPend::Val(Val::List(out))]
+                        vec![RPend::Val(Val::List(Rc::new(out)))]
                     }
                     _ => {
                         return Err(rt("E906", &c.span, "internal type error", "the checker let a wrong type through", "report this as a bug"));
@@ -398,20 +399,20 @@ impl Runtime {
                     ));
                 }
                 let items: Vec<Val> = t.split(sep.as_str()).map(|p| Val::Text(p.to_string())).collect();
-                vec![RPend::Val(Val::List(items))]
+                vec![RPend::Val(Val::List(Rc::new(items)))]
             }
             "join" => {
                 let (items, sep) = match (one(&args[0]), one(&args[1])) {
                     (Val::List(v), Val::Text(s)) => (v, s),
-                    _ => (Vec::new(), String::new()),
+                    _ => (Rc::new(Vec::new()), String::new()),
                 };
                 let parts: Vec<String> = items.iter().map(|x| x.show()).collect();
                 vec![RPend::Val(Val::Text(parts.join(sep.as_str())))]
             }
             "add" => {
-                let mut v = match one(&args[0]) { Val::List(v) => v, _ => Vec::new() };
+                let mut v = match one(&args[0]) { Val::List(v) => (*v).clone(), _ => Vec::new() };
                 v.push(one(&args[1]));
-                vec![RPend::Val(Val::List(v))]
+                vec![RPend::Val(Val::List(Rc::new(v)))]
             }
             "abs" => {
                 let v = match one(&args[0]) {
@@ -523,13 +524,13 @@ impl Runtime {
                     return Err(rt("E916", &c.span, &format!("a range of {} numbers is too big", size), "a range is built in memory, and couqs allows at most 10 million numbers", "use a smaller range"));
                 }
                 let v: Vec<Val> = if a <= b { (a..=b).map(Val::Int).collect() } else { Vec::new() };
-                vec![RPend::Val(Val::List(v))]
+                vec![RPend::Val(Val::List(Rc::new(v)))]
             }
             "!" => {
                 let b = matches!(one(&args[0]), Val::Bool(true));
                 vec![RPend::Val(Val::Bool(!b))]
             }
-            "list" => vec![RPend::Val(Val::List(args[0].clone()))],
+            "list" => vec![RPend::Val(Val::List(Rc::new(args[0].clone())))],
             "at" => {
                 let l = one(&args[0]);
                 let i = one(&args[1]);
