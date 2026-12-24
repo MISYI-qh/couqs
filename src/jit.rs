@@ -280,6 +280,40 @@ extern "C" fn rt_part(h: i64, start: i64, count: i64, cmd: *const Command) -> i6
     }
 }
 
+// /at\\ and /add\\ without collecting arguments first
+extern "C" fn rt_at(h: i64, i: i64, cmd: *const Command) -> i64 {
+    let item = TABLE.with(|t| match &t.borrow()[h as usize] {
+        Val::List(v) if i >= 0 && (i as usize) < v.len() => Some(v.get(i as usize)),
+        _ => None,
+    });
+    if let Some(v) = item {
+        return bits(v);
+    }
+    // out of range: the run time reports it
+    let c = unsafe { &*cmd };
+    let args = vec![vec![get(h)], vec![Val::Int(i)]];
+    match RUNTIME.with(|r| r.borrow_mut().builtin(c, args)) {
+        Ok(v) => v.map_or(0, bits),
+        Err(e) => die(&e),
+    }
+}
+
+fn add(h: i64, item: Val) -> i64 {
+    let list = match get(h) {
+        Val::List(v) => v,
+        _ => List::new(Vec::new()),
+    };
+    keep(Val::List(list.push(item)))
+}
+
+extern "C" fn rt_add_int(h: i64, v: i64) -> i64 {
+    add(h, Val::Int(v))
+}
+
+extern "C" fn rt_add_table(h: i64, item: i64) -> i64 {
+    add(h, get(item))
+}
+
 extern "C" fn rt_text_eq(a: i64, b: i64) -> i64 {
     TABLE.with(|t| {
         let t = t.borrow();
@@ -1065,6 +1099,34 @@ impl<'a, 'f> Lower<'a, 'f> {
                 x.push(self.iconst(cmd as *const Command as i64));
                 Ok(vec![blk(JV::Text(self.part_text(x[0], x[1], x[2], x[3])))])
             }
+            "at" if matches!(one(&pend[0])?.ty(), Some(T::List(_, _))) => {
+                let (list, i) = (one(&pend[0])?, one(&pend[1])?);
+                let t = match list.ty() {
+                    Some(t) => item_of(t)?,
+                    None => return unsup("/at\\ without a list"),
+                };
+                let cmd: &'static Command = Box::leak(Box::new(Command { name: c.name.clone(), span: c.span.clone(), body: None }));
+                let x = [self.raw(&list)?, self.raw(&i)?, self.iconst(cmd as *const Command as i64)];
+                let bits = self.call1("rt_at", &x);
+                Ok(vec![blk(self.from_bits(t, bits))])
+            }
+            // numbers and table values; decimals and ?1 / ?0 take the general path
+            "add" if matches!(one(&pend[1])?.ty(), Some(t) if t != FLOAT && t != BOOL) => {
+                let (list, item) = (one(&pend[0])?, one(&pend[1])?);
+                let t = match list.ty() {
+                    Some(t) => t,
+                    None => return unsup("/add\\ without a list"),
+                };
+                let f = if item.ty() == Some(INT) { "rt_add_int" } else { "rt_add_table" };
+                let x = [self.raw(&list)?, self.raw(&item)?];
+                let h = self.call1(f, &x);
+                Ok(vec![blk(JV::of(t, h))])
+            }
+            "len" if matches!(one(&pend[0])?.ty(), Some(T::List(_, _))) => {
+                let v = one(&pend[0])?;
+                let h = self.raw(&v)?;
+                Ok(vec![blk(JV::Int(self.call1("rt_list_len", &[h])))])
+            }
             "has" => {
                 let (a, b) = (one(&pend[0])?, one(&pend[1])?);
                 let x = [self.raw(&a)?, self.raw(&b)?];
@@ -1543,6 +1605,9 @@ const RT: &[(&str, &[ir::Type], Option<ir::Type>)] = &[
     ("rt_print_float", &[types::F64], None),
     ("rt_print_bool", &[types::I64], None),
     ("rt_nl", &[], None),
+    ("rt_at", &[types::I64, types::I64, types::I64], Some(types::I64)),
+    ("rt_add_int", &[types::I64, types::I64], Some(types::I64)),
+    ("rt_add_table", &[types::I64, types::I64], Some(types::I64)),
     ("rt_part", &[types::I64, types::I64, types::I64, types::I64], Some(types::I64)),
     ("rt_text_eq", &[types::I64, types::I64], Some(types::I64)),
     ("rt_has", &[types::I64, types::I64], Some(types::I64)),
@@ -1606,6 +1671,9 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     jb.symbol("rt_print_float", rt_print_float as *const u8);
     jb.symbol("rt_print_bool", rt_print_bool as *const u8);
     jb.symbol("rt_nl", rt_nl as *const u8);
+    jb.symbol("rt_at", rt_at as *const u8);
+    jb.symbol("rt_add_int", rt_add_int as *const u8);
+    jb.symbol("rt_add_table", rt_add_table as *const u8);
     jb.symbol("rt_part", rt_part as *const u8);
     jb.symbol("rt_text_eq", rt_text_eq as *const u8);
     jb.symbol("rt_has", rt_has as *const u8);
