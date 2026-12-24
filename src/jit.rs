@@ -126,7 +126,19 @@ extern "C" fn rt_empty_list() -> i64 {
     keep(Val::List(List::new(Vec::new())))
 }
 
-extern "C" fn rt_range(lo: i64, hi: i64) -> i64 {
+extern "C" fn rt_range(lo: i64, hi: i64, line: i64, col: i64, len: i64) -> i64 {
+    let size = if lo <= hi { hi as i128 - lo as i128 + 1 } else { 0 };
+    if size > 10_000_000 {
+        fail_with(
+            "E916",
+            &format!("a list of {} numbers is too big", size),
+            "this range is stored as a list, and a range stored that way holds at most 10 million numbers",
+            "go through the range with /each, /fold or /carry instead of storing it",
+            line,
+            col,
+            len,
+        );
+    }
     keep(Val::List(List::ints((lo..=hi).collect())))
 }
 
@@ -423,18 +435,11 @@ extern "C" fn rt_abs_int(v: i64, line: i64, col: i64, len: i64) -> i64 {
     }
 }
 
+// a loop only counts through a range, so any count that fits a whole number is fine
 extern "C" fn rt_range_check(lo: i64, hi: i64, line: i64, col: i64, len: i64) {
     let size = if lo <= hi { hi as i128 - lo as i128 + 1 } else { 0 };
-    if size > 10_000_000 {
-        fail_with(
-            "E916",
-            &format!("a range of {} numbers is too big", size),
-            "a range is built in memory, and couqs allows at most 10 million numbers",
-            "use a smaller range",
-            line,
-            col,
-            len,
-        );
+    if size > i64::MAX as i128 {
+        fail_with("E916", &format!("a range of {} numbers is too big", size), "its numbers cannot even be counted", "use a smaller range", line, col, len);
     }
 }
 
@@ -550,7 +555,8 @@ enum JV {
     Obj(T, Value),
     /// a name that has no value here (parameter blocks of /def)
     Nothing,
-    Range(Value, Value),
+    /// first, last, and where it was written (line, column, length)
+    Range(Value, Value, [Value; 3]),
 }
 
 impl JV {
@@ -561,7 +567,7 @@ impl JV {
             JV::Bool(_) => Some(BOOL),
             JV::Text(_) => Some(TEXT),
             JV::List(t, _) | JV::Obj(t, _) => Some(*t),
-            JV::Range(_, _) => Some(T::List(Base::Int, 1)),
+            JV::Range(..) => Some(T::List(Base::Int, 1)),
             JV::Nothing => None,
         }
     }
@@ -657,7 +663,7 @@ impl<'a, 'f> Lower<'a, 'f> {
     fn raw(&mut self, v: &JV) -> R<Value> {
         match v {
             JV::Int(x) | JV::Float(x) | JV::Bool(x) | JV::Text(x) | JV::List(_, x) | JV::Obj(_, x) => Ok(*x),
-            JV::Range(lo, hi) => Ok(self.call1("rt_range", &[*lo, *hi])),
+            JV::Range(lo, hi, sp) => Ok(self.call1("rt_range", &[*lo, *hi, sp[0], sp[1], sp[2]])),
             JV::Nothing => unsup("a name without a value"),
         }
     }
@@ -1093,7 +1099,7 @@ impl<'a, 'f> Lower<'a, 'f> {
                     (JV::Int(lo), JV::Int(hi)) => {
                         let sp = self.span_args(&span);
                         self.call_rt("rt_range_check", &[lo, hi, sp[0], sp[1], sp[2]]);
-                        Ok(vec![blk(JV::Range(lo, hi))])
+                        Ok(vec![blk(JV::Range(lo, hi, [sp[0], sp[1], sp[2]]))])
                     }
                     _ => unsup("range"),
                 }
@@ -1316,7 +1322,7 @@ impl<'a, 'f> Lower<'a, 'f> {
     /// The list that /each and /fold go through: how many items, and how to get one.
     fn source(&mut self, v: JV) -> R<(T, Value, JV)> {
         match v {
-            JV::Range(lo, hi) => Ok((INT, self.count_of_range(lo, hi), JV::Range(lo, hi))),
+            JV::Range(lo, hi, sp) => Ok((INT, self.count_of_range(lo, hi), JV::Range(lo, hi, sp))),
             JV::List(t, h) => Ok((item_of(t)?, self.call1("rt_list_len", &[h]), JV::List(t, h))),
             _ => unsup("going through something that is not a list"),
         }
@@ -1324,7 +1330,7 @@ impl<'a, 'f> Lower<'a, 'f> {
 
     fn item(&mut self, t: T, src: &JV, k: Value) -> R<JV> {
         match src {
-            JV::Range(lo, _) => Ok(JV::Int(self.b.ins().iadd(*lo, k))),
+            JV::Range(lo, _, _) => Ok(JV::Int(self.b.ins().iadd(*lo, k))),
             JV::List(_, h) => {
                 let bits = self.call1("rt_list_get", &[*h, k]);
                 Ok(self.from_bits(t, bits))
@@ -1699,7 +1705,7 @@ const RT: &[(&str, &[ir::Type], Option<ir::Type>)] = &[
     ("rt_tag", &[types::I64], Some(types::I64)),
     ("rt_payload", &[types::I64], Some(types::I64)),
     ("rt_empty_list", &[], Some(types::I64)),
-    ("rt_range", &[types::I64, types::I64], Some(types::I64)),
+    ("rt_range", &[types::I64, types::I64, types::I64, types::I64, types::I64], Some(types::I64)),
     ("rt_print_value", &[types::I64], None),
     ("rt_list_len", &[types::I64], Some(types::I64)),
     ("rt_list_get", &[types::I64, types::I64], Some(types::I64)),

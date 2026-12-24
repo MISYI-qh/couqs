@@ -376,7 +376,7 @@ EN_LEARN = r"""
 @@out:fold@@
 <p><code>{ list } { start } /fold:`acc:`x\ ( ... )</code> goes through a list. Before each round, <code>`acc</code> holds the running result (the start value at first) and <code>`x</code> holds the current item. The body ends with <code>{ new value } { example } /out\</code>, and that value becomes the next <code>`acc</code>. When the list is finished the fold gives back the last result, so you can print it or use it in the next command. The result always has the type of the start value. Like other loop names, <code>`acc</code> and <code>`x</code> exist only inside the body and can only be read.</p>
 
-<p><code>{ 1^ } { 5^ } /range\</code> builds the list of whole numbers from the first to the second, both included: <code>[1 2 3 4 5]</code>. A list can hold at most 10 million numbers.</p>
+<p><code>{ 1^ } { 5^ } /range\</code> builds the list of whole numbers from the first to the second, both included: <code>[1 2 3 4 5]</code>. Going through a range with /each, /fold or /carry has no size limit. A range stored as a list holds at most 10 million numbers.</p>
 @@code:sumrange@@
 @@out:sumrange@@
 <p>A function can take a list. In the parameter block, write an example of one item inside square brackets: <code>{ `xs [0^] }</code> is a list of whole numbers, <code>{ `names [""] }</code> a list of texts. The same <code>[0^]</code> form can be used after <code>/out\</code>, when a function or a fold gives back a list. It is only a type: it cannot be used as a value anywhere else.</p>
@@ -820,7 +820,7 @@ ID_LEARN = r"""
 @@out:fold@@
 <p><code>{ daftar } { awal } /fold:`acc:`x\ ( ... )</code> menelusuri sebuah daftar. Sebelum tiap putaran, <code>`acc</code> berisi hasil sementara (mula-mula nilai awal) dan <code>`x</code> berisi isi daftar saat itu. Isi fold diakhiri dengan <code>{ nilai baru } { contoh } /out\</code>, dan nilai itu menjadi <code>`acc</code> berikutnya. Setelah daftar habis, fold memberikan hasil terakhir, jadi bisa dicetak atau dipakai perintah berikutnya. Hasilnya selalu bertipe sama dengan nilai awal. Seperti nama loop lainnya, <code>`acc</code> dan <code>`x</code> hanya ada di dalam isi dan hanya bisa dibaca.</p>
 
-<p><code>{ 1^ } { 5^ } /range\</code> membuat daftar bilangan bulat dari yang pertama sampai yang kedua, keduanya termasuk: <code>[1 2 3 4 5]</code>. Sebuah daftar paling banyak berisi 10 juta angka.</p>
+<p><code>{ 1^ } { 5^ } /range\</code> membuat daftar bilangan bulat dari yang pertama sampai yang kedua, keduanya termasuk: <code>[1 2 3 4 5]</code>. Menelusuri range dengan /each, /fold, atau /carry tidak dibatasi. Range yang disimpan sebagai daftar paling banyak berisi 10 juta angka.</p>
 @@code:sumrange@@
 @@out:sumrange@@
 <p>Fungsi boleh menerima daftar. Di blok parameter, tulis contoh satu isi di dalam kurung siku: <code>{ `xs [0^] }</code> adalah daftar bilangan bulat, <code>{ `names [""] }</code> daftar teks. Bentuk <code>[0^]</code> yang sama bisa dipakai setelah <code>/out\</code>, ketika fungsi atau fold memberikan hasil berupa daftar. Itu hanya tipe: tidak bisa dipakai sebagai nilai di tempat lain.</p>
