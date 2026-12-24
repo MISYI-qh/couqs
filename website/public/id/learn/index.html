@@ -195,6 +195,7 @@ a-b-c
 <h2 id="shapes">Bentuk dan jenis</h2>
 <p>Bentuk adalah nilai dengan bagian bernama: <code>{ `node } /shape\\ ( { `value 0^ } { `kids [/node\\] } )</code>. Buat isinya dengan <code>/make:`node\\</code>, satu blok per bagian, dan ambil bagiannya dengan <code>{ `n } /get:`value\\</code>.</p>
 <p>Jenis berisi tepat satu dari beberapa tipe: <code>{ `item } /kinds\\ ( { `num 0^ } { `word "" } )</code>. Buat dengan <code>/make:`item.num\\</code> dan tangani dengan <code>/match\\</code>. Setiap jenis wajib punya cabang.</p>
+<p>Daftar kosong ditulis bersama tipenya: <code>{ [/node\\] } /none\\</code>. Daun sebuah pohon memakainya.</p>
 
 <h2 id="speed">Kecepatan: kompiler</h2>
 <p><code>chyls file.cqs --run</code> memeriksa program, mengompilasi seluruhnya menjadi kode mesin, lalu menjalankannya. Tidak ada penerjemah.</p>

@@ -92,7 +92,7 @@ struct Checker {
     fold_out: Option<Ty>,
 }
 
-const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range shape kinds make:`name get:`field match";
+const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range none shape kinds make:`name get:`field match";
 
 pub fn check(items: &[Item]) -> Vec<CqsError> {
     let mut c = Checker {
@@ -368,6 +368,9 @@ impl Checker {
         if name == "shape" || name == "kinds" {
             return self.exec_decl(c, pend, &span);
         }
+        if name == "none" {
+            return self.exec_none(pend, &span);
+        }
         if name == "match" {
             return self.exec_match(c, pend, allow_new, &span);
         }
@@ -556,6 +559,21 @@ impl Checker {
             let _ = self.want(p, "/make\\", w);
         }
         vec![Pend::Val(Some(Ty::Named(name.to_string())), span.clone())]
+    }
+
+    // { [/node\\] } /none\\   an empty list of the type shown
+    fn exec_none(&mut self, pend: Vec<Pend>, span: &Span) -> Vec<Pend> {
+        let t = match pend.as_slice() {
+            [Pend::Atoms(a, _)] if a.len() == 1 && a[0].missing.as_deref() == Some("example") => a[0].ty.clone(),
+            _ => None,
+        };
+        match t {
+            Some(t @ Ty::List(_)) if self.known(&t) => vec![Pend::Val(Some(t), span.clone())],
+            _ => {
+                self.shape_err(span, "/none\\ was not given a list type", "write { [0^] } /none\\ or { [/node\\] } /none\\ with a declared shape");
+                vec![Pend::Val(None, span.clone())]
+            }
+        }
     }
 
     // { `n } /get:`value\\

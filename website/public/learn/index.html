@@ -195,6 +195,7 @@ a-b-c
 <h2 id="shapes">Shapes and kinds</h2>
 <p>A shape is a value with named parts: <code>{ `node } /shape\\ ( { `value 0^ } { `kids [/node\\] } )</code>. Make one with <code>/make:`node\\</code>, one block per part, and read a part with <code>{ `n } /get:`value\\</code>.</p>
 <p>Kinds hold exactly one of several types: <code>{ `item } /kinds\\ ( { `num 0^ } { `word "" } )</code>. Make one with <code>/make:`item.num\\</code> and handle it with <code>/match\\</code>. Every kind needs its own branch.</p>
+<p>An empty list is written with its type: <code>{ [/node\\] } /none\\</code>. A leaf of a tree has one.</p>
 
 <h2 id="speed">Speed: the compiler</h2>
 <p><code>chyls file.cqs --run</code> checks the program, compiles all of it to machine code, then runs it. There is no interpreter.</p>

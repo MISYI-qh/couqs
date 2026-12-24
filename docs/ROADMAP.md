@@ -1,5 +1,8 @@
 # Roadmap
 
+Done in 0.11:
+- empty lists (/none), so trees can be built
+
 Done in 0.10:
 - shapes and kinds (/shape, /make, /get, /kinds, /match)
 - every program is compiled to machine code; the interpreter is removed

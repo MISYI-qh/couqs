@@ -918,6 +918,8 @@ impl<'a, 'f> Lower<'a, 'f> {
                 Ok(r.map(blk).into_iter().collect())
             }
             "shape" | "kinds" => Ok(vec![]),
+            // the type block has already made the empty list
+            "none" => Ok(vec![blk(one(&pend[0])?)]),
             "match" => self.lower_match(c, pend),
             n if n.starts_with("make:") => {
                 let full = &n[6..];

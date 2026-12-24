@@ -1,0 +1,34 @@
+';' (
+    { `node }
+    /shape\ (
+        { `value 0^ }
+        { `kids [/node\] }
+    )
+    { 2^ }
+    { { [/node\] } /none\ }
+    /make:`node\
+    /`a<-\
+    { 3^ }
+    { { [/node\] } /none\ }
+    /make:`node\
+    /`b<-\
+    { 1^ }
+    { { `a `b } /list\ }
+    /make:`node\
+    /`root<-\
+    { { `root } /get:`value\ }
+    /print\
+    { }
+    /nl\
+    { { `root } /get:`kids\ }
+    /each:`k\ (
+        { { `k } /get:`value\ }
+        /print\
+        { }
+        /nl\
+    )
+    { { { `root } /get:`kids\ } /len\ }
+    /print\
+    { }
+    /nl\
+)
