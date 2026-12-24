@@ -164,7 +164,7 @@ EN_HOME = r"""
   <h2>Strange on purpose.</h2>
   <p class="lead">couqs does not look like other languages, and that is a choice. Every odd rule serves one goal: a language as safe, as fast, as light and as frugal with memory as Rust, with a much shorter syntax.</p>
   <ul class="goals">
-    <li><b>Safe</b><span>Names are born once, values never change, types never mix, loops always have a limit. Whole families of bugs simply cannot be written. And it is built on Rust, with no <code>unsafe</code> code.</span></li>
+    <li><b>Safe</b><span>Names are born once, values never change, types never mix, loops always have a limit. Whole families of bugs simply cannot be written. And it is built on Rust.</span></li>
     <li><b>Fast</b><span>One fixed shape for every command, and nothing left to guess at run time. That is what lets a compiler turn a couqs program into machine code.</span></li>
     <li><b>Light, frugal</b><span>Values never change and names never repeat, so a compiler can know how long every value lives. No garbage collector is needed.</span></li>
     <li><b>Short</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. One shape, no ceremony.</span></li>
@@ -214,7 +214,7 @@ EN_HOME = r"""
   </div>
   <div>
     <p class="tag">/status\</p>
-    <h2>Honest about 0.1.</h2>
+    <h2>Honest about 0.13.</h2>
     <p>couqs 0.13 compiles every program to machine code before running it. The compiler and its run-time library are written in Rust. There is no interpreter.</p>
     <p>Commands on texts and lists still call the run-time library, so they are slower than number code. Matching Rust is the goal, not a claim.</p>
     <p><a href="@@u:about@@">About couqs</a> · <a href="@@u:learn@@">Learn the language</a></p>
@@ -544,7 +544,7 @@ EN_TERMS = r"""
 <p>You may use couqs.my.id and the couqs programs for anything lawful. The programs and this website are provided "as is", without any warranty. Use them at your own risk.</p>
 
 <h2>An early version</h2>
-<p>couqs is at version 0.1. Syntax, commands and error messages can change between versions, and things may break.</p>
+<p>couqs is at version 0.13. Syntax, commands and error messages can change between versions, and things may break.</p>
 
 <h2>Source code</h2>
 <p>The source code is published on GitHub at <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. It is released under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>; the full text is in the <code>LICENSE</code> file of the repository. Copyright 2026 Faqih Musyaffa.</p>
@@ -606,7 +606,7 @@ ID_HOME = r"""
   <h2>Aneh dengan sengaja.</h2>
   <p class="lead">couqs tidak mirip bahasa lain, dan itu pilihan. Setiap aturan yang aneh melayani satu tujuan: bahasa yang seaman, secepat, seringan, dan sehemat memori seperti Rust, dengan sintaks yang jauh lebih singkat.</p>
   <ul class="goals">
-    <li><b>Aman</b><span>Nama lahir sekali, nilai tidak berubah, tipe tidak dicampur, loop selalu ada batasnya. Satu keluarga bug sama sekali tidak bisa ditulis. Dan dibangun di atas Rust, tanpa kode <code>unsafe</code>.</span></li>
+    <li><b>Aman</b><span>Nama lahir sekali, nilai tidak berubah, tipe tidak dicampur, loop selalu ada batasnya. Satu keluarga bug sama sekali tidak bisa ditulis. Dan dibangun di atas Rust.</span></li>
     <li><b>Cepat</b><span>Satu bentuk tetap untuk setiap perintah, dan tidak ada yang perlu ditebak saat program berjalan. Itulah yang memungkinkan kompiler mengubah program couqs menjadi kode mesin.</span></li>
     <li><b>Ringan, hemat</b><span>Nilai tidak berubah dan nama tidak berulang, jadi kompiler bisa tahu berapa lama setiap nilai hidup. Tidak perlu garbage collector.</span></li>
     <li><b>Singkat</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. Satu bentuk, tanpa basa-basi.</span></li>
@@ -656,7 +656,7 @@ ID_HOME = r"""
   </div>
   <div>
     <p class="tag">/status\</p>
-    <h2>Jujur soal 0.1.</h2>
+    <h2>Jujur soal 0.13.</h2>
     <p>couqs 0.13 mengompilasi semua program menjadi kode mesin sebelum menjalankannya. Kompiler dan pustaka jalannya ditulis dengan Rust. Tidak ada penerjemah lagi.</p>
     <p>Perintah teks dan daftar masih memanggil pustaka jalan, jadi lebih lambat daripada kode angka. Setara Rust adalah tujuan, bukan klaim.</p>
     <p><a href="@@u:about@@">Tentang couqs</a> · <a href="@@u:learn@@">Belajar bahasanya</a></p>
@@ -986,7 +986,7 @@ ID_TERMS = r"""
 <p>Kamu boleh memakai couqs.my.id dan program couqs untuk keperluan apa pun yang sah. Program dan situs ini disediakan "apa adanya", tanpa jaminan apa pun. Pakailah dengan risiko sendiri.</p>
 
 <h2>Versi awal</h2>
-<p>couqs masih versi 0.1. Sintaks, perintah, dan pesan error bisa berubah antarversi, dan sesuatu bisa rusak.</p>
+<p>couqs masih versi 0.13. Sintaks, perintah, dan pesan error bisa berubah antarversi, dan sesuatu bisa rusak.</p>
 
 <h2>Kode sumber</h2>
 <p>Kode sumbernya diterbitkan di GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Kode itu dirilis dengan <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>; teks lengkapnya ada di file <code>LICENSE</code> di repositori. Hak cipta 2026 Faqih Musyaffa.</p>

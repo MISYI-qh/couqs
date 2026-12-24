@@ -20,7 +20,7 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/MISYI-qh/couqs/main/scripts/install.ps1 | iex
 ```
 
-Both download the latest GitHub release (push a `v0.1.0` tag to create one). Or build from source:
+Both download the latest GitHub release. Or build from source:
 
 ```
 cargo build --release
