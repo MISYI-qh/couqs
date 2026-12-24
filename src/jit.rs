@@ -14,6 +14,7 @@ use cranelift_frontend::{FunctionBuilder, FunctionBuilderContext};
 use cranelift_jit::{JITBuilder, JITModule};
 use cranelift_module::{FuncId, Linkage, Module};
 use std::cell::RefCell;
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::collections::HashMap;
 use std::io::Write;
 
@@ -86,10 +87,23 @@ thread_local! {
     static RUNTIME: RefCell<Runtime> = RefCell::new(Runtime::new());
 }
 
+// What the generated code may read on its own.
+// VIEW is the last ASCII text a character was taken from: handle, address, length.
+// TOP is the number of entries in the table.
+static VIEW: [AtomicI64; 3] = [AtomicI64::new(-1), AtomicI64::new(0), AtomicI64::new(0)];
+static TOP: AtomicI64 = AtomicI64::new(0);
+
+fn forget_view_from(mark: i64) {
+    if VIEW[0].load(Ordering::Relaxed) >= mark {
+        VIEW[0].store(-1, Ordering::Relaxed);
+    }
+}
+
 fn keep(v: Val) -> i64 {
     TABLE.with(|t| {
         let mut t = t.borrow_mut();
         t.push(v);
+        TOP.store(t.len() as i64, Ordering::Relaxed);
         (t.len() - 1) as i64
     })
 }
@@ -246,7 +260,13 @@ extern "C" fn rt_leave(cmd: *const Command) {
 // one ASCII character: no copy, its handle is its code
 extern "C" fn rt_part(h: i64, start: i64, count: i64, cmd: *const Command) -> i64 {
     let quick = TABLE.with(|t| match &t.borrow()[h as usize] {
-        Val::Text(s) if count == 1 && s.is_ascii_text() && start >= 0 && (start as usize) < s.len() => Some(s.as_bytes()[start as usize] as i64),
+        Val::Text(s) if count == 1 && s.is_ascii_text() && start >= 0 && (start as usize) < s.len() => {
+            // the bytes stay where they are for as long as the table holds this text
+            VIEW[1].store(s.as_ptr() as i64, Ordering::Relaxed);
+            VIEW[2].store(s.len() as i64, Ordering::Relaxed);
+            VIEW[0].store(h, Ordering::Relaxed);
+            Some(s.as_bytes()[start as usize] as i64)
+        }
         _ => None,
     });
     if let Some(c) = quick {
@@ -282,7 +302,10 @@ extern "C" fn rt_mark() -> i64 {
 }
 
 extern "C" fn rt_release(mark: i64) {
+    // the text behind VIEW may be freed here, so it must not be read again
+    forget_view_from(mark);
     TABLE.with(|t| t.borrow_mut().truncate(mark as usize));
+    TOP.store(mark, Ordering::Relaxed);
 }
 
 // like rt_release, but the value carried by /fold survives
@@ -637,6 +660,58 @@ impl<'a, 'f> Lower<'a, 'f> {
         self.b.block_params(done)[0]
     }
 
+    fn load(&mut self, cell: &AtomicI64) -> Value {
+        let p = self.iconst(cell.as_ptr() as i64);
+        self.b.ins().load(types::I64, ir::MemFlags::new(), p, 0)
+    }
+
+    /// /part\\ on a text. One character of the text in VIEW is read right here,
+    /// after checking the bounds; everything else goes to the run time.
+    fn part_text(&mut self, h: Value, start: Value, count: Value, cmd: Value) -> Value {
+        let check = self.b.create_block();
+        let fast = self.b.create_block();
+        let slow = self.b.create_block();
+        let done = self.b.create_block();
+        self.b.append_block_param(done, types::I64);
+        let seen = self.load(&VIEW[0]);
+        let same = self.b.ins().icmp(IntCC::Equal, h, seen);
+        let single = self.b.ins().icmp_imm(IntCC::Equal, count, 1);
+        let both = self.b.ins().band(same, single);
+        self.b.ins().brif(both, check, &[], slow, &[]);
+        self.b.switch_to_block(check);
+        let len = self.load(&VIEW[2]);
+        // unsigned: a negative position counts as too large
+        let inside = self.b.ins().icmp(IntCC::UnsignedLessThan, start, len);
+        self.b.ins().brif(inside, fast, &[], slow, &[]);
+        self.b.switch_to_block(fast);
+        let base = self.load(&VIEW[1]);
+        let at = self.b.ins().iadd(base, start);
+        let byte = self.b.ins().uload8(types::I64, ir::MemFlags::new(), at, 0);
+        self.b.ins().jump(done, &[byte]);
+        self.b.switch_to_block(slow);
+        let r = self.call1("rt_part", &[h, start, count, cmd]);
+        self.b.ins().jump(done, &[r]);
+        self.b.switch_to_block(done);
+        self.b.block_params(done)[0]
+    }
+
+    fn mark(&mut self) -> Value {
+        self.load(&TOP)
+    }
+
+    /// Cuts the table back, only if something was added since `mark`.
+    fn release(&mut self, mark: Value) {
+        let call = self.b.create_block();
+        let done = self.b.create_block();
+        let top = self.load(&TOP);
+        let grew = self.b.ins().icmp(IntCC::NotEqual, top, mark);
+        self.b.ins().brif(grew, call, &[], done, &[]);
+        self.b.switch_to_block(call);
+        self.call_rt("rt_release", &[mark]);
+        self.b.ins().jump(done, &[]);
+        self.b.switch_to_block(done);
+    }
+
     fn literal(&mut self, s: &str) -> Value {
         // made once, while compiling
         let h = match s.as_bytes() {
@@ -988,7 +1063,7 @@ impl<'a, 'f> Lower<'a, 'f> {
                 }
                 let cmd: &'static Command = Box::leak(Box::new(Command { name: c.name.clone(), span: c.span.clone(), body: None }));
                 x.push(self.iconst(cmd as *const Command as i64));
-                Ok(vec![blk(JV::Text(self.call1("rt_part", &x)))])
+                Ok(vec![blk(JV::Text(self.part_text(x[0], x[1], x[2], x[3])))])
             }
             "has" => {
                 let (a, b) = (one(&pend[0])?, one(&pend[1])?);
@@ -1145,7 +1220,7 @@ impl<'a, 'f> Lower<'a, 'f> {
         let more = self.b.ins().icmp(IntCC::SignedLessThan, k, max);
         self.b.ins().brif(more, test, &[], done, &[]);
         self.b.switch_to_block(test);
-        let mark = self.call1("rt_mark", &[]);
+        let mark = self.mark();
         let cond = match pend[0].lazy {
             Some(db) => one(&self.eval_block(db)?)?,
             None => one(&pend[0])?,
@@ -1159,7 +1234,7 @@ impl<'a, 'f> Lower<'a, 'f> {
         let saved = self.env.clone();
         self.lower_body(c)?;
         self.env = saved;
-        self.call_rt("rt_release", &[mark]);
+        self.release(mark);
         let k2 = self.b.ins().iadd_imm(k, 1);
         self.b.ins().jump(head, &[k2]);
         self.b.switch_to_block(done);
@@ -1317,9 +1392,9 @@ impl<'a, 'f> Lower<'a, 'f> {
         self.b.switch_to_block(body_b);
         let saved = self.env.clone();
         self.env.insert(var, JV::Int(k));
-        let mark = self.call1("rt_mark", &[]);
+        let mark = self.mark();
         self.lower_body(c)?;
-        self.call_rt("rt_release", &[mark]);
+        self.release(mark);
         self.env = saved;
         let k2 = self.b.ins().iadd_imm(k, 1);
         self.b.ins().jump(head, &[k2]);
@@ -1342,11 +1417,11 @@ impl<'a, 'f> Lower<'a, 'f> {
         self.b.ins().brif(cond, body_b, &[], done, &[]);
         self.b.switch_to_block(body_b);
         let saved = self.env.clone();
-        let mark = self.call1("rt_mark", &[]);
+        let mark = self.mark();
         let x = self.item(et, &src, k)?;
         self.env.insert(var, x);
         self.lower_body(c)?;
-        self.call_rt("rt_release", &[mark]);
+        self.release(mark);
         self.env = saved;
         let k2 = self.b.ins().iadd_imm(k, 1);
         self.b.ins().jump(head, &[k2]);
@@ -1369,7 +1444,7 @@ impl<'a, 'f> Lower<'a, 'f> {
         self.b.append_block_param(head, clif_ty(t));
         let zero = self.iconst(0);
         let sv = self.raw(&start)?;
-        let mark = self.call1("rt_mark", &[]);
+        let mark = self.mark();
         self.b.ins().jump(head, &[zero, sv]);
         self.b.switch_to_block(head);
         let k = self.b.block_params(head)[0];
@@ -1390,7 +1465,7 @@ impl<'a, 'f> Lower<'a, 'f> {
         let new_acc = if !matches!(t, T::One(Base::Int | Base::Float | Base::Bool)) {
             self.call1("rt_release_keep", &[mark, new_acc])
         } else {
-            self.call_rt("rt_release", &[mark]);
+            self.release(mark);
             new_acc
         };
         self.out = saved_out;
@@ -1515,6 +1590,8 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
         let mut t = t.borrow_mut();
         t.clear();
         t.extend((0..128u8).map(|b| Val::Text((b as char).to_string().into())));
+        TOP.store(128, Ordering::Relaxed);
+        forget_view_from(0);
     });
     ARGS.with(|a| a.borrow_mut().clear());
     DEPTH.with(|d| d.borrow_mut().clear());
