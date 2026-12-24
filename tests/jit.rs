@@ -14,7 +14,7 @@ fn run(example: &str) -> (String, i32) {
 
 #[test]
 fn examples_print_the_expected_output() {
-    for name in ["compute", "convert", "fold", "func", "hello", "math", "repeat", "sumrange", "text", "vars", "words", "shapes", "tree", "recurse", "pick"] {
+    for name in ["compute", "convert", "fold", "func", "hello", "math", "repeat", "sumrange", "text", "vars", "words", "shapes", "tree", "recurse", "pick", "carry"] {
         let file = format!("{}/tests/expected/{}.out", env!("CARGO_MANIFEST_DIR"), name);
         let expected = std::fs::read_to_string(file).unwrap();
         assert_eq!(run(name), (expected, 0), "{}", name);

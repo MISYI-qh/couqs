@@ -1,0 +1,24 @@
+';' (
+    { { 1^ } { 5^ } /range\ }
+    { `sum 0^ }
+    { `seen [0^] }
+    /carry:`x\ (
+        { { `sum } { `x } /+\ }
+        { { `seen } { `sum } /add\ }
+        /next\
+    )
+    /print\
+    { }
+    /nl\
+    { { "a" "b" "c" } /list\ }
+    { `all "" }
+    { `back "" }
+    /carry:`w\ (
+        { { `all } { `w } /+\ }
+        { { `w } { `back } /+\ }
+        /next\
+    )
+    /print\
+    { }
+    /nl\
+)

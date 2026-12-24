@@ -414,6 +414,7 @@ EN_LEARN = r"""
 <p>A function may call itself if it states a depth limit, <code>/def:`sum:100^\\</code>, and starts with its result type, <code>{ 0^ } /gives\\</code>. Going past the limit stops the program with an error. The limit is at most 10000.</p>
 <p>A branch can give a value: <code>{ condition } /pick\\ ( { a } /give\\ ) /else\\ ( { b } /give\\ )</code>. Both sides are required and give the same type. <code>/match\\</code> branches can give a value in the same way.</p>
 <p>A text cannot hold a quote or a line break, so two commands give them: <code>{ } /quote\\</code> and <code>{ } /line\\</code>.</p>
+<p>Two values can travel through a list: <code>{ list } { `a 0^ } { `b [0^] } /carry:`x\\</code>. The body ends with <code>{ new a } { new b } /next\\</code>, and the result is the second value.</p>
 
 <h2 id="speed">Speed: the compiler</h2>
 <p><code>chyls file.cqs --run</code> checks the program, compiles all of it to machine code, then runs it. There is no interpreter.</p>
@@ -857,6 +858,7 @@ ID_LEARN = r"""
 <p>Fungsi boleh memanggil dirinya sendiri kalau menulis batas kedalaman, <code>/def:`sum:100^\\</code>, dan diawali tipe hasilnya, <code>{ 0^ } /gives\\</code>. Melewati batas menghentikan program dengan error. Batasnya paling besar 10000.</p>
 <p>Cabang bisa menghasilkan nilai: <code>{ kondisi } /pick\\ ( { a } /give\\ ) /else\\ ( { b } /give\\ )</code>. Kedua sisi wajib ada dan tipenya sama. Cabang <code>/match\\</code> bisa menghasilkan nilai dengan cara yang sama.</p>
 <p>Teks tidak bisa memuat tanda kutip atau baris baru, jadi ada dua perintah: <code>{ } /quote\\</code> dan <code>{ } /line\\</code>.</p>
+<p>Dua nilai bisa dibawa menelusuri daftar: <code>{ daftar } { `a 0^ } { `b [0^] } /carry:`x\\</code>. Badannya diakhiri <code>{ a baru } { b baru } /next\\</code>, dan hasilnya adalah nilai kedua.</p>
 
 <h2 id="speed">Kecepatan: kompiler</h2>
 <p><code>chyls file.cqs --run</code> memeriksa program, mengompilasi seluruhnya menjadi kode mesin, lalu menjalankannya. Tidak ada penerjemah.</p>

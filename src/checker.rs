@@ -92,7 +92,7 @@ struct Checker {
     fold_out: Option<Ty>,
 }
 
-const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range quote line pick else give gives none shape kinds make:`name get:`field match";
+const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range carry:`x next quote line pick else give gives none shape kinds make:`name get:`field match";
 
 pub fn check(items: &[Item]) -> Vec<CqsError> {
     let mut c = Checker {
@@ -349,6 +349,7 @@ impl Checker {
             || name.starts_with("make:")
             || name.starts_with("get:")
             || name == "pick"
+            || name.starts_with("carry:")
             || name == "quote"
             || name == "line"
             || (name.starts_with('`') && !name.ends_with("<-"));
@@ -386,6 +387,13 @@ impl Checker {
         }
         if name == "give" {
             self.shape_err(&span, "/give\\ in the wrong place", "use /give\\ only as the last line of a /pick\\, /else\\ or /match\\ branch");
+            return Vec::new();
+        }
+        if let Some(var) = name.strip_prefix("carry:") {
+            return self.exec_carry(c, var, pend, &span);
+        }
+        if name == "next" {
+            self.shape_err(&span, "/next\\ in the wrong place", "use /next\\ only as the last line of a /carry:`x\\ body");
             return Vec::new();
         }
         if name == "match" {
@@ -635,6 +643,71 @@ impl Checker {
                 none
             }
         }
+    }
+
+    // { list } { `a 0^ } { `b [0^] } /carry:`x\\ ( ... { new a } { new b } /next\\ )
+    // two values travel from round to round; the second one is the result
+    fn exec_carry(&mut self, c: &Command, var: &str, pend: Vec<Pend>, span: &Span) -> Vec<Pend> {
+        let how = "write { list } { `a 0^ } { `b [0^] } /carry:`x\\ ( ... { new a } { new b } /next\\ )";
+        let none = vec![Pend::Val(None, span.clone())];
+        if pend.len() != 3 {
+            self.shape_err(span, "/carry\\ needs a list and two { `name start } blocks", how);
+            return none;
+        }
+        let item = match self.one_ty(&pend[0], "/carry\\") {
+            Some(Ty::List(t)) => *t,
+            Some(t) => {
+                self.shape_err(span, &format!("/carry\\ was given {}", t.name()), how);
+                return none;
+            }
+            None => return none,
+        };
+        let mut vars: Vec<(String, Ty)> = Vec::new();
+        for p in &pend[1..] {
+            let found = match p {
+                Pend::Atoms(a, _) if a.len() == 2 => match (&a[0].name, &a[1].name, &a[1].ty) {
+                    (Some(n), None, Some(t)) if self.known(t) => Some((n.clone(), t.clone())),
+                    _ => None,
+                },
+                _ => None,
+            };
+            match found {
+                Some(v) => vars.push(v),
+                None => {
+                    self.shape_err(span, "a carried value is not written as { `name start }", how);
+                    return none;
+                }
+            }
+        }
+        let names = [vars[0].0.clone(), vars[1].0.clone(), var.to_string()];
+        let clash = names.iter().enumerate().any(|(i, n)| !valid_name(n) || self.names.contains_key(n) || names[..i].contains(n));
+        if clash {
+            self.shape_err(span, "the names of /carry\\ are invalid, repeated or already in use", "use three different names that are not visible here");
+            return none;
+        }
+        for (n, t) in vars.iter().cloned().chain(std::iter::once((var.to_string(), item))) {
+            self.names.insert(n, Some(t));
+        }
+        let body = body_of(c);
+        let ends = matches!(body.last(), Some(Item::Cmd(g)) if g.name == "next");
+        self.created.push(Vec::new());
+        self.nested += 1;
+        let left = self.run_items(if ends { &body[..body.len() - 1] } else { body }, false);
+        if ends && left.len() == 2 {
+            for (p, (_, t)) in left.iter().zip(vars.iter()) {
+                let _ = self.want(p, "/next\\", t);
+            }
+        } else {
+            self.shape_err(span, "the body of /carry\\ must end with { new a } { new b } /next\\", how);
+        }
+        self.nested -= 1;
+        for n in self.created.pop().unwrap_or_default() {
+            self.names.remove(&n);
+        }
+        for n in &names {
+            self.names.remove(n);
+        }
+        vec![Pend::Val(Some(vars[1].1.clone()), span.clone())]
     }
 
     // { [/node\\] } /none\\   an empty list of the type shown

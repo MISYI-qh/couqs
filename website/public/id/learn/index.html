@@ -199,6 +199,7 @@ a-b-c
 <p>Fungsi boleh memanggil dirinya sendiri kalau menulis batas kedalaman, <code>/def:`sum:100^\\</code>, dan diawali tipe hasilnya, <code>{ 0^ } /gives\\</code>. Melewati batas menghentikan program dengan error. Batasnya paling besar 10000.</p>
 <p>Cabang bisa menghasilkan nilai: <code>{ kondisi } /pick\\ ( { a } /give\\ ) /else\\ ( { b } /give\\ )</code>. Kedua sisi wajib ada dan tipenya sama. Cabang <code>/match\\</code> bisa menghasilkan nilai dengan cara yang sama.</p>
 <p>Teks tidak bisa memuat tanda kutip atau baris baru, jadi ada dua perintah: <code>{ } /quote\\</code> dan <code>{ } /line\\</code>.</p>
+<p>Dua nilai bisa dibawa menelusuri daftar: <code>{ daftar } { `a 0^ } { `b [0^] } /carry:`x\\</code>. Badannya diakhiri <code>{ a baru } { b baru } /next\\</code>, dan hasilnya adalah nilai kedua.</p>
 
 <h2 id="speed">Kecepatan: kompiler</h2>
 <p><code>chyls file.cqs --run</code> memeriksa program, mengompilasi seluruhnya menjadi kode mesin, lalu menjalankannya. Tidak ada penerjemah.</p>

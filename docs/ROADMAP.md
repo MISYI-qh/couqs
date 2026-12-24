@@ -1,6 +1,7 @@
 # Roadmap
 
 Done in 0.14:
+- /carry: two values through one loop
 - /quote and /line, faster character access, appending to a list without copying it
 
 Done in 0.13:

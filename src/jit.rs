@@ -343,6 +343,15 @@ extern "C" fn rt_release(mark: i64) {
 }
 
 // like rt_release, but the value carried by /fold survives
+// two carried values survive; returns the first position, the second is next to it
+extern "C" fn rt_release_keep2(mark: i64, a: i64, b: i64) -> i64 {
+    let (x, y) = (get(a), get(b));
+    rt_release(mark);
+    let first = keep(x);
+    keep(y);
+    first
+}
+
 extern "C" fn rt_release_keep(mark: i64, h: i64) -> i64 {
     let v = get(h);
     rt_release(mark);
@@ -1203,6 +1212,7 @@ impl<'a, 'f> Lower<'a, 'f> {
                 let h = self.literal(if name == "quote" { "\"" } else { "\n" });
                 Ok(vec![blk(JV::Text(h))])
             }
+            n if n.starts_with("carry:") => self.lower_carry(c, pend),
             "drop" => {
                 for n in pend[0].names.iter().flatten() {
                     self.env.remove(n);
@@ -1435,6 +1445,75 @@ impl<'a, 'f> Lower<'a, 'f> {
         Ok(self.joined(done, result))
     }
 
+    fn lower_carry<'i>(&mut self, c: &Command, pend: Vec<Blk<'i>>) -> R<Vec<Blk<'i>>> {
+        let (et, count, src) = self.source(one(&pend[0])?)?;
+        let item_name = c.name[6..].to_string();
+        let mut names = Vec::new();
+        let mut tys = Vec::new();
+        let mut start = Vec::new();
+        for b in &pend[1..] {
+            let (name, v) = match (b.names.get(0), b.vals.get(1)) {
+                (Some(Some(n)), Some(v)) => (n.clone(), v.clone()),
+                _ => return unsup("a carried value without a name"),
+            };
+            tys.push(match v.ty() {
+                Some(t) => t,
+                None => return unsup("a carried value without a type"),
+            });
+            start.push(self.raw(&v)?);
+            names.push(name);
+        }
+        let in_table = |t: T| !matches!(t, T::One(Base::Int | Base::Float | Base::Bool));
+        let mark = self.mark();
+        let head = self.b.create_block();
+        let body_b = self.b.create_block();
+        let done = self.b.create_block();
+        self.b.append_block_param(head, types::I64);
+        for t in &tys {
+            self.b.append_block_param(head, clif_ty(*t));
+        }
+        let zero = self.iconst(0);
+        self.b.ins().jump(head, &[zero, start[0], start[1]]);
+        self.b.switch_to_block(head);
+        let p: Vec<Value> = self.b.block_params(head).to_vec();
+        let k = p[0];
+        let more = self.b.ins().icmp(IntCC::SignedLessThan, k, count);
+        self.b.ins().brif(more, body_b, &[], done, &[]);
+        self.b.switch_to_block(body_b);
+        let saved = self.env.clone();
+        let x = self.item(et, &src, k)?;
+        self.env.insert(item_name, x);
+        for i in 0..2 {
+            self.env.insert(names[i].clone(), JV::of(tys[i], p[i + 1]));
+        }
+        let body = body_of(c);
+        let left = self.lower_items(&body[..body.len().saturating_sub(1)])?;
+        if left.len() != 2 {
+            return unsup("/next\\ without two values");
+        }
+        let mut next = Vec::new();
+        for b in &left {
+            let v = one(b)?;
+            next.push(self.raw(&v)?);
+        }
+        // drop everything this round made, except what is carried on
+        match (in_table(tys[0]), in_table(tys[1])) {
+            (true, true) => {
+                let first = self.call1("rt_release_keep2", &[mark, next[0], next[1]]);
+                next[0] = first;
+                next[1] = self.b.ins().iadd_imm(first, 1);
+            }
+            (true, false) => next[0] = self.call1("rt_release_keep", &[mark, next[0]]),
+            (false, true) => next[1] = self.call1("rt_release_keep", &[mark, next[1]]),
+            (false, false) => self.release(mark),
+        }
+        self.env = saved;
+        let k2 = self.b.ins().iadd_imm(k, 1);
+        self.b.ins().jump(head, &[k2, next[0], next[1]]);
+        self.b.switch_to_block(done);
+        Ok(vec![blk(JV::of(tys[1], p[2]))])
+    }
+
     fn lower_repeat<'i>(&mut self, c: &Command, pend: Vec<Blk<'i>>) -> R<Vec<Blk<'i>>> {
         let n = match one(&pend[0])? {
             JV::Int(v) => v,
@@ -1605,6 +1684,7 @@ const RT: &[(&str, &[ir::Type], Option<ir::Type>)] = &[
     ("rt_print_float", &[types::F64], None),
     ("rt_print_bool", &[types::I64], None),
     ("rt_nl", &[], None),
+    ("rt_release_keep2", &[types::I64, types::I64, types::I64], Some(types::I64)),
     ("rt_at", &[types::I64, types::I64, types::I64], Some(types::I64)),
     ("rt_add_int", &[types::I64, types::I64], Some(types::I64)),
     ("rt_add_table", &[types::I64, types::I64], Some(types::I64)),
@@ -1671,6 +1751,7 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     jb.symbol("rt_print_float", rt_print_float as *const u8);
     jb.symbol("rt_print_bool", rt_print_bool as *const u8);
     jb.symbol("rt_nl", rt_nl as *const u8);
+    jb.symbol("rt_release_keep2", rt_release_keep2 as *const u8);
     jb.symbol("rt_at", rt_at as *const u8);
     jb.symbol("rt_add_int", rt_add_int as *const u8);
     jb.symbol("rt_add_table", rt_add_table as *const u8);

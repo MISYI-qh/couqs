@@ -227,6 +227,7 @@ impl Parser {
                         || nm.starts_with("repeat:")
                         || nm.starts_with("each:")
                         || nm.starts_with("fold:")
+                        || nm.starts_with("carry:")
                         || nm == "shape"
                         || nm == "kinds"
                         || nm == "match"
