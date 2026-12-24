@@ -9,27 +9,67 @@ use crate::error::{mk, CqsError, Span};
 use crate::parser::Command;
 use std::io::{self, Write};
 
+/// The items of a list. Whole numbers are packed, 8 bytes each.
+enum Store {
+    Ints(Vec<i64>),
+    Other(Vec<Val>),
+}
+
+impl Store {
+    fn new(v: Vec<Val>) -> Store {
+        if v.iter().all(|x| matches!(x, Val::Int(_))) {
+            Store::Ints(v.iter().map(|x| if let Val::Int(i) = x { *i } else { 0 }).collect())
+        } else {
+            Store::Other(v)
+        }
+    }
+    fn len(&self) -> usize {
+        match self {
+            Store::Ints(v) => v.len(),
+            Store::Other(v) => v.len(),
+        }
+    }
+    fn get(&self, i: usize) -> Val {
+        match self {
+            Store::Ints(v) => Val::Int(v[i]),
+            Store::Other(v) => v[i].clone(),
+        }
+    }
+    fn push(&mut self, item: Val) {
+        match (&mut *self, item) {
+            (Store::Ints(v), Val::Int(i)) => v.push(i),
+            (Store::Other(v), item) => v.push(item),
+            // a list holds one type, so only an empty packed list gets here
+            (Store::Ints(_), item) => *self = Store::Other(vec![item]),
+        }
+    }
+}
+
 /// A list that shares its storage. Appending to the newest version of a list
 /// reuses the storage, so building a list item by item does not copy it.
 /// Values stay unchangeable: every version only sees its own first `len` items.
 #[derive(Clone)]
 pub struct List {
-    buf: Rc<RefCell<Vec<Val>>>,
+    buf: Rc<RefCell<Store>>,
     len: usize,
 }
 
 impl List {
     pub fn new(v: Vec<Val>) -> List {
-        List { len: v.len(), buf: Rc::new(RefCell::new(v)) }
+        List { len: v.len(), buf: Rc::new(RefCell::new(Store::new(v))) }
+    }
+    pub fn ints(v: Vec<i64>) -> List {
+        List { len: v.len(), buf: Rc::new(RefCell::new(Store::Ints(v))) }
     }
     pub fn len(&self) -> usize {
         self.len
     }
     pub fn get(&self, i: usize) -> Val {
-        self.buf.borrow()[..self.len][i].clone()
+        assert!(i < self.len, "list position out of range");
+        self.buf.borrow().get(i)
     }
     pub fn to_vec(&self) -> Vec<Val> {
-        self.buf.borrow()[..self.len].to_vec()
+        (0..self.len).map(|i| self.get(i)).collect()
     }
     pub fn push(&self, item: Val) -> List {
         if self.buf.borrow().len() == self.len {
@@ -44,13 +84,13 @@ impl List {
 
 impl PartialEq for List {
     fn eq(&self, other: &List) -> bool {
-        self.buf.borrow()[..self.len] == other.buf.borrow()[..other.len]
+        self.len == other.len && (0..self.len).all(|i| self.get(i) == other.get(i))
     }
 }
 
 impl std::fmt::Debug for List {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        self.buf.borrow()[..self.len].fmt(f)
+        self.to_vec().fmt(f)
     }
 }
 

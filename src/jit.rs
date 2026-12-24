@@ -127,7 +127,7 @@ extern "C" fn rt_empty_list() -> i64 {
 }
 
 extern "C" fn rt_range(lo: i64, hi: i64) -> i64 {
-    keep(Val::List(List::new((lo..=hi).map(Val::Int).collect())))
+    keep(Val::List(List::ints((lo..=hi).collect())))
 }
 
 extern "C" fn rt_print_value(h: i64) {
