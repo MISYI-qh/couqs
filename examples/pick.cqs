@@ -1,0 +1,48 @@
+';' (
+    { `n 0^ }
+    /def:`fact:100^\ (
+        { 0^ }
+        /gives\
+        { { `n } { 2^ } /<<\ }
+        /pick\ (
+            { 1^ }
+            /give\
+        )
+        /else\ (
+            { { { `n } { 1^ } /-\ } /`fact\ }
+            { `n }
+            /*\
+            /give\
+        )
+        { 0^ }
+        /out\
+    )
+    { 5^ }
+    /`fact\
+    /print\
+    { }
+    /nl\
+    { `item }
+    /kinds\ (
+        { `num 0^ }
+        { `word "" }
+    )
+    { "couqs" }
+    /make:`item.word\
+    /`a<-\
+    { `a }
+    /match\ (
+        /`num:`x\ (
+            { `x }
+            /give\
+        )
+        /`word:`w\ (
+            { `w }
+            /len\
+            /give\
+        )
+    )
+    /print\
+    { }
+    /nl\
+)

@@ -197,6 +197,7 @@ a-b-c
 <p>Kinds hold exactly one of several types: <code>{ `item } /kinds\\ ( { `num 0^ } { `word "" } )</code>. Make one with <code>/make:`item.num\\</code> and handle it with <code>/match\\</code>. Every kind needs its own branch.</p>
 <p>An empty list is written with its type: <code>{ [/node\\] } /none\\</code>. A leaf of a tree has one.</p>
 <p>A function may call itself if it states a depth limit, <code>/def:`sum:100^\\</code>, and starts with its result type, <code>{ 0^ } /gives\\</code>. Going past the limit stops the program with an error. The limit is at most 10000.</p>
+<p>A branch can give a value: <code>{ condition } /pick\\ ( { a } /give\\ ) /else\\ ( { b } /give\\ )</code>. Both sides are required and give the same type. <code>/match\\</code> branches can give a value in the same way.</p>
 
 <h2 id="speed">Speed: the compiler</h2>
 <p><code>chyls file.cqs --run</code> checks the program, compiles all of it to machine code, then runs it. There is no interpreter.</p>

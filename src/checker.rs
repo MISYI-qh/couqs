@@ -92,7 +92,7 @@ struct Checker {
     fold_out: Option<Ty>,
 }
 
-const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range gives none shape kinds make:`name get:`field match";
+const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range pick else give gives none shape kinds make:`name get:`field match";
 
 pub fn check(items: &[Item]) -> Vec<CqsError> {
     let mut c = Checker {
@@ -348,6 +348,7 @@ impl Checker {
         ) || name.starts_with("fold:")
             || name.starts_with("make:")
             || name.starts_with("get:")
+            || name == "pick"
             || (name.starts_with('`') && !name.ends_with("<-"));
         if produces {
             vec![Pend::Val(None, span.clone())]
@@ -370,6 +371,13 @@ impl Checker {
         }
         if name == "none" {
             return self.exec_none(pend, &span);
+        }
+        if name == "pick" {
+            return self.exec_pick(c, pend, allow_new, &span);
+        }
+        if name == "give" {
+            self.shape_err(&span, "/give\\ in the wrong place", "use /give\\ only as the last line of a /pick\\, /else\\ or /match\\ branch");
+            return Vec::new();
         }
         if name == "match" {
             return self.exec_match(c, pend, allow_new, &span);
@@ -561,6 +569,65 @@ impl Checker {
         vec![Pend::Val(Some(Ty::Named(name.to_string())), span.clone())]
     }
 
+    // Runs one branch. Some(type) when it ends with { value } /give\\
+    fn run_branch(&mut self, b: &Command, allow_new: bool) -> Option<Option<Ty>> {
+        let body = body_of(b);
+        let gives = matches!(body.last(), Some(Item::Cmd(g)) if g.name == "give");
+        let items = if gives { &body[..body.len() - 1] } else { body };
+        self.created.push(Vec::new());
+        self.nested += 1;
+        let left = self.run_items(items, allow_new);
+        let mut result = None;
+        if gives {
+            if left.len() == 1 {
+                result = Some(self.one_ty(&left[0], "/give\\"));
+            } else {
+                self.shape_err(&b.span, "/give\\ needs exactly one value", "end the branch with { value } /give\\");
+                result = Some(None);
+            }
+        } else {
+            self.report_unused(&left);
+        }
+        self.nested -= 1;
+        for n in self.created.pop().unwrap_or_default() {
+            self.names.remove(&n);
+        }
+        result
+    }
+
+    // { condition } /pick\\ ( ... { a } /give\\ ) /else\\ ( ... { b } /give\\ )
+    fn exec_pick(&mut self, c: &Command, pend: Vec<Pend>, allow_new: bool, span: &Span) -> Vec<Pend> {
+        let how = "write { condition } /pick\\ ( { a } /give\\ ) /else\\ ( { b } /give\\ )";
+        let none = vec![Pend::Val(None, span.clone())];
+        if pend.len() != 1 {
+            self.shape_err(span, "/pick\\ needs exactly one condition", how);
+            return none;
+        }
+        let _ = self.want(&pend[0], "/pick\\", &Ty::Bool);
+        let mut tys = Vec::new();
+        for it in body_of(c) {
+            match it {
+                Item::Cmd(b) if b.name == "yes" || b.name == "no" => tys.push(self.run_branch(b, allow_new)),
+                _ => {}
+            }
+        }
+        match tys.as_slice() {
+            [Some(a), Some(b)] => {
+                if let (Some(x), Some(y)) = (a, b) {
+                    if x != y {
+                        self.shape_err(span, &format!("the branches give {} and {}", x.name(), y.name()), "give the same type in both branches");
+                        return none;
+                    }
+                }
+                vec![Pend::Val(a.clone(), span.clone())]
+            }
+            _ => {
+                self.shape_err(span, "/pick\\ without two branches that each end with /give\\", how);
+                none
+            }
+        }
+    }
+
     // { [/node\\] } /none\\   an empty list of the type shown
     fn exec_none(&mut self, pend: Vec<Pend>, span: &Span) -> Vec<Pend> {
         let t = match pend.as_slice() {
@@ -625,6 +692,7 @@ impl Checker {
             }
         };
         let mut seen: HashSet<String> = HashSet::new();
+        let mut given: Vec<Option<Option<Ty>>> = Vec::new();
         for it in body_of(c) {
             let branch = match it {
                 Item::Cmd(b) if b.body.is_some() => b.name.split_once(':').map(|(k, v)| (b, k.to_string(), v.to_string())),
@@ -647,20 +715,20 @@ impl Checker {
                 continue;
             }
             self.names.insert(var.clone(), ty);
-            self.created.push(Vec::new());
-            self.nested += 1;
-            let left = self.run_items(body_of(b), allow_new);
-            self.nested -= 1;
-            self.report_unused(&left);
-            for n in self.created.pop().unwrap_or_default() {
-                self.names.remove(&n);
-            }
+            given.push(self.run_branch(b, allow_new));
             self.names.remove(&var);
         }
         if seen.len() != kinds.len() {
             self.shape_err(span, "/match\\ does not handle every kind", how);
         }
-        Vec::new()
+        if given.iter().all(|g| g.is_none()) {
+            return Vec::new();
+        }
+        let first = given.iter().flatten().flatten().next().cloned();
+        if given.iter().any(|g| g.is_none()) || given.iter().flatten().flatten().any(|t| Some(t) != first.as_ref()) {
+            self.shape_err(span, "/match\\ branches that do not all give the same type", "end every branch with { value } /give\\ of one type, or none of them");
+        }
+        vec![Pend::Val(first, span.clone())]
     }
 
     // { list } { start } /fold:`acc:`x\ ( ... { new value } { example } /out\ )

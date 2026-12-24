@@ -221,6 +221,8 @@ impl Parser {
                     let mut cmd = Command { name: nm.clone(), span: t.span.clone(), body: None };
                     let wants = nm == "if"
                         || nm == "loop"
+                        || nm == "pick"
+                        || nm == "else"
                         || nm.starts_with("def:")
                         || nm.starts_with("repeat:")
                         || nm.starts_with("each:")
@@ -265,6 +267,18 @@ impl Parser {
                                 cmd.body = Some(body);
                             }
                         }
+                    }
+                    // /pick\\ ( ... ) /else\\ ( ... ) is kept as one command with two branches
+                    if nm == "else" {
+                        match out.last_mut() {
+                            Some(Item::Cmd(p)) if p.name == "pick" && p.body.as_ref().map_or(false, |b| !matches!(b.last(), Some(Item::Cmd(n)) if n.name == "no")) => {
+                                let yes = Command { name: "yes".to_string(), span: p.span.clone(), body: p.body.take() };
+                                let no = Command { name: "no".to_string(), span: cmd.span.clone(), body: cmd.body.take() };
+                                p.body = Some(vec![Item::Cmd(yes), Item::Cmd(no)]);
+                            }
+                            _ => self.err("E012", &cmd.span, "an /else\\ without /pick\\", "/else\\ is only written right after the ( ... ) of /pick\\", "a /pick\\ ( ... ) before it", "write { condition } /pick\\ ( ... ) /else\\ ( ... )"),
+                        }
+                        continue;
                     }
                     out.push(Item::Cmd(cmd));
                 }

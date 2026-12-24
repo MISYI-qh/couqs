@@ -1,5 +1,8 @@
 # Roadmap
 
+Done in 0.13:
+- branches that give a value (/pick, /else, /give, and /match)
+
 Done in 0.12:
 - recursion with a depth limit
 

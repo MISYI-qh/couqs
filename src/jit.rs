@@ -954,6 +954,7 @@ impl<'a, 'f> Lower<'a, 'f> {
             // the type block has already made the empty list
             "none" => Ok(vec![blk(one(&pend[0])?)]),
             "match" => self.lower_match(c, pend),
+            "pick" => self.lower_pick(c, pend),
             n if n.starts_with("make:") => {
                 let full = &n[6..];
                 let (name, kind) = match full.split_once('.') {
@@ -1115,6 +1116,70 @@ impl<'a, 'f> Lower<'a, 'f> {
         }
     }
 
+    /// Lowers one branch and jumps to `done`, passing the value of /give\\ if there is one.
+    fn lower_branch(&mut self, b: &Command, done: ir::Block, result: &mut Option<T>) -> R<()> {
+        let body = body_of(b);
+        let gives = matches!(body.last(), Some(Item::Cmd(g)) if g.name == "give");
+        let saved = self.env.clone();
+        self.cond_depth += 1;
+        if gives {
+            let left = self.lower_items(&body[..body.len() - 1])?;
+            if left.len() != 1 {
+                return unsup("/give\\ without one value");
+            }
+            let v = one(&left[0])?;
+            let t = match v.ty() {
+                Some(t) => t,
+                None => return unsup("a value without a type"),
+            };
+            if result.is_none() {
+                self.b.append_block_param(done, clif_ty(t));
+                *result = Some(t);
+            }
+            let x = self.raw(&v)?;
+            self.b.ins().jump(done, &[x]);
+        } else {
+            self.lower_body(b)?;
+            self.b.ins().jump(done, &[]);
+        }
+        self.cond_depth -= 1;
+        self.env = saved;
+        Ok(())
+    }
+
+    fn joined<'i>(&mut self, done: ir::Block, result: Option<T>) -> Vec<Blk<'i>> {
+        self.b.switch_to_block(done);
+        match result {
+            Some(t) => {
+                let v = self.b.block_params(done)[0];
+                vec![blk(JV::of(t, v))]
+            }
+            None => vec![],
+        }
+    }
+
+    fn lower_pick<'i>(&mut self, c: &Command, pend: Vec<Blk<'i>>) -> R<Vec<Blk<'i>>> {
+        let cv = match one(&pend[0])? {
+            JV::Bool(v) => v,
+            _ => return unsup("pick"),
+        };
+        let (yes, no) = match c.body.as_deref() {
+            Some([Item::Cmd(y), Item::Cmd(n)]) => (y, n),
+            _ => return unsup("/pick\\ without two branches"),
+        };
+        let yes_b = self.b.create_block();
+        let no_b = self.b.create_block();
+        let done = self.b.create_block();
+        let c8 = self.b.ins().icmp_imm(IntCC::NotEqual, cv, 0);
+        self.b.ins().brif(c8, yes_b, &[], no_b, &[]);
+        let mut result = None;
+        self.b.switch_to_block(yes_b);
+        self.lower_branch(yes, done, &mut result)?;
+        self.b.switch_to_block(no_b);
+        self.lower_branch(no, done, &mut result)?;
+        Ok(self.joined(done, result))
+    }
+
     fn lower_match<'i>(&mut self, c: &Command, pend: Vec<Blk<'i>>) -> R<Vec<Blk<'i>>> {
         let (h, id) = match one(&pend[0])? {
             JV::Obj(T::One(Base::Named(id)), h) => (h, id),
@@ -1122,7 +1187,9 @@ impl<'a, 'f> Lower<'a, 'f> {
         };
         let tag = self.call1("rt_tag", &[h]);
         let done = self.b.create_block();
-        for it in c.body.iter().flatten() {
+        let mut result = None;
+        let branches: Vec<&Item> = c.body.iter().flatten().collect();
+        for (n, it) in branches.iter().enumerate() {
             let b = match it {
                 Item::Cmd(b) => b,
                 _ => return unsup("a branch"),
@@ -1135,23 +1202,30 @@ impl<'a, 'f> Lower<'a, 'f> {
                 Some(x) => x,
                 None => return unsup("an unknown kind"),
             };
-            let yes = self.b.create_block();
-            let no = self.b.create_block();
-            let same = self.b.ins().icmp_imm(IntCC::Equal, tag, i as i64);
-            self.b.ins().brif(same, yes, &[], no, &[]);
-            self.b.switch_to_block(yes);
+            // every kind has a branch, so the last one needs no test
+            let next = if n + 1 < branches.len() {
+                let yes = self.b.create_block();
+                let no = self.b.create_block();
+                let same = self.b.ins().icmp_imm(IntCC::Equal, tag, i as i64);
+                self.b.ins().brif(same, yes, &[], no, &[]);
+                self.b.switch_to_block(yes);
+                Some(no)
+            } else {
+                None
+            };
             let bits = self.call1("rt_payload", &[h]);
-            let saved = self.env.clone();
             let x = self.from_bits(t, bits);
-            self.env.insert(var.to_string(), x);
-            self.lower_body(b)?;
-            self.env = saved;
-            self.b.ins().jump(done, &[]);
-            self.b.switch_to_block(no);
+            let old = self.env.insert(var.to_string(), x);
+            self.lower_branch(b, done, &mut result)?;
+            match old {
+                Some(o) => self.env.insert(var.to_string(), o),
+                None => self.env.remove(var),
+            };
+            if let Some(no) = next {
+                self.b.switch_to_block(no);
+            }
         }
-        self.b.ins().jump(done, &[]);
-        self.b.switch_to_block(done);
-        Ok(vec![])
+        Ok(self.joined(done, result))
     }
 
     fn lower_repeat<'i>(&mut self, c: &Command, pend: Vec<Blk<'i>>) -> R<Vec<Blk<'i>>> {
