@@ -426,6 +426,13 @@ extern "C" fn rt_forever(cmd: *const Command) {
     die(&mk("E910", &c.span, "/while.carry ran a billion rounds", "a condition that stays ?1 would run forever", "a condition that becomes ?0", "make the carried value move towards the end"));
 }
 
+extern "C" fn rt_text_len(h: i64) -> i64 {
+    TABLE.with(|t| match &t.borrow()[h as usize] {
+        Val::Text(s) => s.count() as i64,
+        _ => 0,
+    })
+}
+
 extern "C" fn rt_text_eq(a: i64, b: i64) -> i64 {
     TABLE.with(|t| {
         let t = t.borrow();
@@ -1328,6 +1335,11 @@ impl<'a, 'f> Lower<'a, 'f> {
                 let h = self.raw(&v)?;
                 Ok(vec![blk(JV::Int(self.call1("rt_list_len", &[h])))])
             }
+            "len" if one(&pend[0])?.ty() == Some(TEXT) => {
+                let v = one(&pend[0])?;
+                let h = self.raw(&v)?;
+                Ok(vec![blk(JV::Int(self.call1("rt_text_len", &[h])))])
+            }
             "has" => {
                 let (a, b) = (one(&pend[0])?, one(&pend[1])?);
                 let x = [self.raw(&a)?, self.raw(&b)?];
@@ -1971,6 +1983,7 @@ const RT: &[(&str, &[ir::Type], Option<ir::Type>)] = &[
     ("rt_print_float", &[types::F64], None),
     ("rt_print_bool", &[types::I64], None),
     ("rt_nl", &[], None),
+    ("rt_text_len", &[types::I64], Some(types::I64)),
     ("rt_forever", &[types::I64], None),
     ("rt_skip", &[types::I64, types::I64, types::I64, types::I64], Some(types::I64)),
     ("rt_open", &[types::I64, types::I64], Some(types::I64)),
@@ -2043,6 +2056,7 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     jb.symbol("rt_print_float", rt_print_float as *const u8);
     jb.symbol("rt_print_bool", rt_print_bool as *const u8);
     jb.symbol("rt_nl", rt_nl as *const u8);
+    jb.symbol("rt_text_len", rt_text_len as *const u8);
     jb.symbol("rt_forever", rt_forever as *const u8);
     jb.symbol("rt_skip", rt_skip as *const u8);
     jb.symbol("rt_open", rt_open as *const u8);

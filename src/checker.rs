@@ -729,6 +729,7 @@ impl Checker {
             let found = match p {
                 Pend::Atoms(a, _) if a.len() == 2 => match (&a[0].name, &a[1].name, &a[1].ty) {
                     (Some(n), None, Some(t)) if self.known(t) => Some((n.clone(), t.clone())),
+                    (Some(n), Some(from), Some(t)) if self.names.contains_key(from) => Some((n.clone(), t.clone())),
                     _ => None,
                 },
                 _ => None,

@@ -134,7 +134,7 @@ impl Str {
         (self.0).1
     }
 
-    fn count(&self) -> usize {
+    pub fn count(&self) -> usize {
         if (self.0).1 { (self.0).0.len() } else { self.chars().count() }
     }
 }
