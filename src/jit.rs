@@ -386,9 +386,20 @@ extern "C" fn rt_release_keep2(mark: i64, a: i64, b: i64) -> i64 {
 }
 
 extern "C" fn rt_release_keep(mark: i64, h: i64) -> i64 {
-    let v = get(h);
-    rt_release(mark);
-    keep(v)
+    if h < mark {
+        let v = get(h);
+        rt_release(mark);
+        return keep(v);
+    }
+    // the value was made this round: move it down instead of copying it
+    forget_view_from(mark);
+    TABLE.with(|t| {
+        let mut t = t.borrow_mut();
+        t.swap(mark as usize, h as usize);
+        t.truncate(mark as usize + 1);
+    });
+    TOP.store(mark + 1, Ordering::Relaxed);
+    mark
 }
 
 fn die(err: &CqsError) -> ! {
