@@ -92,6 +92,8 @@ thread_local! {
 // TOP is the number of entries in the table.
 static VIEW: [AtomicI64; 3] = [AtomicI64::new(-1), AtomicI64::new(0), AtomicI64::new(0)];
 static TOP: AtomicI64 = AtomicI64::new(0);
+// how many function bodies are being placed inside each other right now
+static INLINED: AtomicI64 = AtomicI64::new(0);
 // the last two ASCII sets given to /has: handle, then one bit per character
 static SETS: [[AtomicI64; 3]; 2] = [
     [AtomicI64::new(-1), AtomicI64::new(0), AtomicI64::new(0)],
@@ -646,6 +648,9 @@ struct FuncInfo {
     id: FuncId,
     params: Vec<T>,
     ret: T,
+    /// for functions that do not call themselves: their code is placed
+    /// directly where they are called
+    inline: Option<(Vec<String>, std::rc::Rc<Vec<Item>>)>,
 }
 
 struct Lower<'a, 'f> {
@@ -1725,6 +1730,28 @@ impl<'a, 'f> Lower<'a, 'f> {
             }
             args.push(self.raw(&v)?);
         }
+        // at most 3 functions inside each other, so the code cannot blow up
+        if let Some((names, body)) = info.inline.as_ref().filter(|_| INLINED.load(Ordering::Relaxed) < 3) {
+            // a function sees only its parameters, here too
+            let env = names.iter().cloned().zip(info.params.iter().zip(&args).map(|(t, a)| JV::of(*t, *a))).collect();
+            let saved_env = std::mem::replace(&mut self.env, env);
+            let saved_out = self.out.take();
+            let saved_depth = std::mem::replace(&mut self.cond_depth, 0);
+            INLINED.fetch_add(1, Ordering::Relaxed);
+            self.lower_items(body)?;
+            INLINED.fetch_sub(1, Ordering::Relaxed);
+            let v = self.out.take();
+            self.env = saved_env;
+            self.out = saved_out;
+            self.cond_depth = saved_depth;
+            return match v {
+                Some(v) if v.ty() == Some(info.ret) => {
+                    let x = self.raw(&v)?;
+                    Ok(vec![blk(JV::of(info.ret, x))])
+                }
+                _ => unsup("a function result of another type"),
+            };
+        }
         let fr = self.module.declare_func_in_func(info.id, self.b.func);
         let inst = self.b.ins().call(fr, &args);
         let r = self.b.inst_results(inst)[0];
@@ -1834,6 +1861,7 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     });
     ARGS.with(|a| a.borrow_mut().clear());
     DEPTH.with(|d| d.borrow_mut().clear());
+    INLINED.store(0, Ordering::Relaxed);
     let mut flags = settings::builder();
     flags.set("opt_level", "speed").map_err(|e| JitError::Internal(e.to_string()))?;
     let isa = cranelift_native::builder()
@@ -1944,7 +1972,11 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
                     .declare_function(&format!("couqs_fn_{}", funcs.len()), Linkage::Local, &sig)
                     .map_err(|e| JitError::Internal(e.to_string()))?;
                 // known before its body is compiled, so that it can call itself
-                funcs.insert(format!("`{}", &fname[1..]), FuncInfo { id, params: params.iter().map(|p| p.1).collect(), ret });
+                let inline = match limit {
+                    None => Some((params.iter().map(|p| p.0.clone()).collect(), std::rc::Rc::new(body.to_vec()))),
+                    Some(_) => None,
+                };
+                funcs.insert(format!("`{}", &fname[1..]), FuncInfo { id, params: params.iter().map(|p| p.1).collect(), ret, inline });
                 let guard: Option<(*const Command, i64)> = limit.map(|l| {
                     let cmd = Box::leak(Box::new(Command { name: fname.clone(), span: c.span.clone(), body: None }));
                     (cmd as *const Command, l)
