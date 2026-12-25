@@ -421,6 +421,11 @@ extern "C" fn rt_next_line(id: i64, cmd: *const Command) -> i64 {
     }
 }
 
+extern "C" fn rt_forever(cmd: *const Command) {
+    let c = unsafe { &*cmd };
+    die(&mk("E910", &c.span, "/while.carry ran a billion rounds", "a condition that stays ?1 would run forever", "a condition that becomes ?0", "make the carried value move towards the end"));
+}
+
 extern "C" fn rt_text_eq(a: i64, b: i64) -> i64 {
     TABLE.with(|t| {
         let t = t.borrow();
@@ -1131,7 +1136,8 @@ impl<'a, 'f> Lower<'a, 'f> {
             match it {
                 Item::Data(db) => {
                     let is_condition = matches!(items.get(i + 1), Some(Item::Data(_)))
-                        && matches!(items.get(i + 2), Some(Item::Cmd(c)) if c.name == "loop");
+                        && matches!(items.get(i + 2), Some(Item::Cmd(c)) if c.name == "loop")
+                        || matches!(items.get(i + 3), Some(Item::Cmd(c)) if c.name == "while.carry");
                     let b = if is_condition {
                         Blk { vals: Vec::new(), names: Vec::new(), lazy: Some(db) }
                     } else {
@@ -1398,7 +1404,7 @@ impl<'a, 'f> Lower<'a, 'f> {
                 let h = self.literal(if name == "quote" { "\"" } else { "\n" });
                 Ok(vec![blk(JV::Text(h))])
             }
-            n if n.starts_with("carry:") => self.lower_carry(c, pend),
+            n if n.starts_with("carry:") || n.starts_with("file.carry:") || n == "while.carry" => self.lower_carry(c, pend),
             "skip:to" => {
                 let mut x = Vec::new();
                 for b in &pend {
@@ -1667,8 +1673,18 @@ impl<'a, 'f> Lower<'a, 'f> {
     }
 
     fn lower_carry<'i>(&mut self, c: &Command, pend: Vec<Blk<'i>>) -> R<Vec<Blk<'i>>> {
-        let (et, count, src) = self.source(one(&pend[0])?)?;
-        let item_name = c.name[6..].to_string();
+        // what drives the rounds: a list, the lines of a file, or a condition
+        let item_name = c.name.split_once(':').map(|x| x.1.to_string());
+        let cmd: &'static Command = Box::leak(Box::new(Command { name: c.name.clone(), span: c.span.clone(), body: None }));
+        let cmd = self.iconst(cmd as *const Command as i64);
+        let list = if c.name.starts_with("carry:") { Some(self.source(one(&pend[0])?)?) } else { None };
+        let file = if c.name.starts_with("file.") {
+            let path = one(&pend[0])?;
+            let path = self.raw(&path)?;
+            Some(self.call1("rt_open", &[path, cmd]))
+        } else {
+            None
+        };
         let mut names = Vec::new();
         let mut tys = Vec::new();
         let mut start = Vec::new();
@@ -1698,14 +1714,42 @@ impl<'a, 'f> Lower<'a, 'f> {
         self.b.switch_to_block(head);
         let p: Vec<Value> = self.b.block_params(head).to_vec();
         let k = p[0];
-        let more = self.b.ins().icmp(IntCC::SignedLessThan, k, count);
-        self.b.ins().brif(more, body_b, &[], done, &[]);
-        self.b.switch_to_block(body_b);
         let saved = self.env.clone();
-        let x = self.item(et, &src, k)?;
-        self.env.insert(item_name, x);
         for i in 0..2 {
             self.env.insert(names[i].clone(), JV::of(tys[i], p[i + 1]));
+        }
+        if let Some((et, count, src)) = list {
+            let more = self.b.ins().icmp(IntCC::SignedLessThan, k, count);
+            self.b.ins().brif(more, body_b, &[], done, &[]);
+            self.b.switch_to_block(body_b);
+            let x = self.item(et, &src, k)?;
+            self.env.insert(item_name.unwrap_or_default(), x);
+        } else if let Some(id) = file {
+            let line = self.call1("rt_next_line", &[id, cmd]);
+            let more = self.b.ins().icmp_imm(IntCC::SignedGreaterThanOrEqual, line, 0);
+            self.b.ins().brif(more, body_b, &[], done, &[]);
+            self.b.switch_to_block(body_b);
+            self.env.insert(item_name.unwrap_or_default(), JV::Text(line));
+        } else {
+            let cond = match pend[0].lazy {
+                Some(db) => one(&self.eval_block(db)?)?,
+                None => return unsup("/while.carry\\ without a condition"),
+            };
+            let cv = match cond {
+                JV::Bool(v) => v,
+                _ => return unsup("loop condition"),
+            };
+            let go = self.b.create_block();
+            let stuck = self.b.create_block();
+            self.b.ins().brif(cv, go, &[], done, &[]);
+            self.b.switch_to_block(go);
+            // a safety net: a condition that never turns false must not hang forever
+            let fine = self.b.ins().icmp_imm(IntCC::SignedLessThan, k, 1_000_000_000);
+            self.b.ins().brif(fine, body_b, &[], stuck, &[]);
+            self.b.switch_to_block(stuck);
+            self.call_rt("rt_forever", &[cmd]);
+            self.b.ins().jump(body_b, &[]);
+            self.b.switch_to_block(body_b);
         }
         let body = body_of(c);
         let left = self.lower_items(&body[..body.len().saturating_sub(1)])?;
@@ -1927,6 +1971,7 @@ const RT: &[(&str, &[ir::Type], Option<ir::Type>)] = &[
     ("rt_print_float", &[types::F64], None),
     ("rt_print_bool", &[types::I64], None),
     ("rt_nl", &[], None),
+    ("rt_forever", &[types::I64], None),
     ("rt_skip", &[types::I64, types::I64, types::I64, types::I64], Some(types::I64)),
     ("rt_open", &[types::I64, types::I64], Some(types::I64)),
     ("rt_next_line", &[types::I64, types::I64], Some(types::I64)),
@@ -1998,6 +2043,7 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     jb.symbol("rt_print_float", rt_print_float as *const u8);
     jb.symbol("rt_print_bool", rt_print_bool as *const u8);
     jb.symbol("rt_nl", rt_nl as *const u8);
+    jb.symbol("rt_forever", rt_forever as *const u8);
     jb.symbol("rt_skip", rt_skip as *const u8);
     jb.symbol("rt_open", rt_open as *const u8);
     jb.symbol("rt_next_line", rt_next_line as *const u8);

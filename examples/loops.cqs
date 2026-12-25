@@ -1,0 +1,25 @@
+';' (
+    { { `p } { 100^ } /<<\ }
+    { `p 1^ }
+    { `seen [0^] }
+    /while.carry\ (
+        { { `p } { 2^ } /*\ }
+        { { `seen } { `p } /add\ }
+        /next\
+    )
+    /print\
+    { }
+    /nl\
+    { { "loops.txt" } { { "satu" } { { } /line\ } { "dua" } /+\ } /file.write\ }
+    { "loops.txt" }
+    { `count 0^ }
+    { `all "" }
+    /file.carry:`line\ (
+        { { `count } { 1^ } /+\ }
+        { { `all } { `line } /+\ }
+        /next\
+    )
+    /print\
+    { }
+    /nl\
+)

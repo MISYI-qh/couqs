@@ -79,7 +79,7 @@ def cmd_class(c):
         return "k"
     if n in ("print", "nl", "read", "list", "at", "as:int", "as:dec", "as:text",
              "len", "part", "has", "up", "low", "trim", "split", "join", "add", "abs", "pow", "sqrt", "min", "max",
-             "time.now", "time.sleep", "random.int", "file.read", "file.write", "range", "shape", "kinds", "match", "none", "gives", "pick", "else", "give", "quote", "line", "next", "skip:to") or n.startswith(("make:", "get:", "carry:", "file.each:")):
+             "time.now", "time.sleep", "random.int", "file.read", "file.write", "range", "shape", "kinds", "match", "none", "gives", "pick", "else", "give", "quote", "line", "next", "skip:to", "while.carry") or n.startswith(("make:", "get:", "carry:", "file.each:", "file.carry:")):
         return "c"
     if n in ("+", "-", "*", "%", "=", ">>", "<<", "!"):
         return "o"

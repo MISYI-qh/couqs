@@ -415,6 +415,7 @@ EN_LEARN = r"""
 <p>A branch can give a value: <code>{ condition } /pick\\ ( { a } /give\\ ) /else\\ ( { b } /give\\ )</code>. Both sides are required and give the same type. <code>/match\\</code> branches can give a value in the same way.</p>
 <p>A text cannot hold a quote or a line break, so two commands give them: <code>{ } /quote\\</code> and <code>{ } /line\\</code>.</p>
 <p><code>{ text } { from } { set } /skip:to\\</code> gives the first position at or after <code>from</code> that holds a character of the set, or the length of the text. <code>{ "a.txt" } /file.each:`line\\ ( ... )</code> reads a file one line at a time.</p>
+<p><code>{ condition } { `a 0^ } { `b [0^] } /while.carry\\</code> repeats while the condition is <code>?1</code>, at most a billion rounds. <code>{ "a.txt" } { `a 0^ } { `b [0^] } /file.carry:`line\\</code> carries two values through the lines of a file.</p>
 <p>Two values can travel through a list: <code>{ list } { `a 0^ } { `b [0^] } /carry:`x\\</code>. The body ends with <code>{ new a } { new b } /next\\</code>, and the result is the second value.</p>
 
 <h2 id="speed">Speed: the compiler</h2>
@@ -860,6 +861,7 @@ ID_LEARN = r"""
 <p>Cabang bisa menghasilkan nilai: <code>{ kondisi } /pick\\ ( { a } /give\\ ) /else\\ ( { b } /give\\ )</code>. Kedua sisi wajib ada dan tipenya sama. Cabang <code>/match\\</code> bisa menghasilkan nilai dengan cara yang sama.</p>
 <p>Teks tidak bisa memuat tanda kutip atau baris baru, jadi ada dua perintah: <code>{ } /quote\\</code> dan <code>{ } /line\\</code>.</p>
 <p><code>{ teks } { dari } { himpunan } /skip:to\\</code> memberi posisi pertama mulai <code>dari</code> yang berisi salah satu karakter himpunan, atau panjang teks. <code>{ "a.txt" } /file.each:`line\\ ( ... )</code> membaca file baris demi baris.</p>
+<p><code>{ kondisi } { `a 0^ } { `b [0^] } /while.carry\\</code> berulang selama kondisinya <code>?1</code>, paling banyak satu miliar putaran. <code>{ "a.txt" } { `a 0^ } { `b [0^] } /file.carry:`line\\</code> membawa dua nilai menelusuri baris file.</p>
 <p>Dua nilai bisa dibawa menelusuri daftar: <code>{ daftar } { `a 0^ } { `b [0^] } /carry:`x\\</code>. Badannya diakhiri <code>{ a baru } { b baru } /next\\</code>, dan hasilnya adalah nilai kedua.</p>
 
 <h2 id="speed">Kecepatan: kompiler</h2>

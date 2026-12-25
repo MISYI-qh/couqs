@@ -200,6 +200,7 @@ a-b-c
 <p>Cabang bisa menghasilkan nilai: <code>{ kondisi } /pick\\ ( { a } /give\\ ) /else\\ ( { b } /give\\ )</code>. Kedua sisi wajib ada dan tipenya sama. Cabang <code>/match\\</code> bisa menghasilkan nilai dengan cara yang sama.</p>
 <p>Teks tidak bisa memuat tanda kutip atau baris baru, jadi ada dua perintah: <code>{ } /quote\\</code> dan <code>{ } /line\\</code>.</p>
 <p><code>{ teks } { dari } { himpunan } /skip:to\\</code> memberi posisi pertama mulai <code>dari</code> yang berisi salah satu karakter himpunan, atau panjang teks. <code>{ "a.txt" } /file.each:`line\\ ( ... )</code> membaca file baris demi baris.</p>
+<p><code>{ kondisi } { `a 0^ } { `b [0^] } /while.carry\\</code> berulang selama kondisinya <code>?1</code>, paling banyak satu miliar putaran. <code>{ "a.txt" } { `a 0^ } { `b [0^] } /file.carry:`line\\</code> membawa dua nilai menelusuri baris file.</p>
 <p>Dua nilai bisa dibawa menelusuri daftar: <code>{ daftar } { `a 0^ } { `b [0^] } /carry:`x\\</code>. Badannya diakhiri <code>{ a baru } { b baru } /next\\</code>, dan hasilnya adalah nilai kedua.</p>
 
 <h2 id="speed">Kecepatan: kompiler</h2>

@@ -200,6 +200,7 @@ a-b-c
 <p>A branch can give a value: <code>{ condition } /pick\\ ( { a } /give\\ ) /else\\ ( { b } /give\\ )</code>. Both sides are required and give the same type. <code>/match\\</code> branches can give a value in the same way.</p>
 <p>A text cannot hold a quote or a line break, so two commands give them: <code>{ } /quote\\</code> and <code>{ } /line\\</code>.</p>
 <p><code>{ text } { from } { set } /skip:to\\</code> gives the first position at or after <code>from</code> that holds a character of the set, or the length of the text. <code>{ "a.txt" } /file.each:`line\\ ( ... )</code> reads a file one line at a time.</p>
+<p><code>{ condition } { `a 0^ } { `b [0^] } /while.carry\\</code> repeats while the condition is <code>?1</code>, at most a billion rounds. <code>{ "a.txt" } { `a 0^ } { `b [0^] } /file.carry:`line\\</code> carries two values through the lines of a file.</p>
 <p>Two values can travel through a list: <code>{ list } { `a 0^ } { `b [0^] } /carry:`x\\</code>. The body ends with <code>{ new a } { new b } /next\\</code>, and the result is the second value.</p>
 
 <h2 id="speed">Speed: the compiler</h2>
