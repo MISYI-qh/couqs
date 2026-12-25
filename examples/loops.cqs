@@ -10,7 +10,9 @@
     /print\
     { }
     /nl\
-    { { "loops.txt" } { { "satu" } { { } /line\ } { "dua" } /+\ } /file.write\ }
+    { "loops.txt" }
+    { { { "satu" } { { } /line\ } /+\ } { "dua" } /+\ }
+    /file.write\
     { "loops.txt" }
     { `count 0^ }
     { `all "" }
