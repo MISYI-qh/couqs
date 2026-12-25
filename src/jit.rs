@@ -92,8 +92,19 @@ thread_local! {
 // TOP is the number of entries in the table.
 static VIEW: [AtomicI64; 3] = [AtomicI64::new(-1), AtomicI64::new(0), AtomicI64::new(0)];
 static TOP: AtomicI64 = AtomicI64::new(0);
+// the last two ASCII sets given to /has: handle, then one bit per character
+static SETS: [[AtomicI64; 3]; 2] = [
+    [AtomicI64::new(-1), AtomicI64::new(0), AtomicI64::new(0)],
+    [AtomicI64::new(-1), AtomicI64::new(0), AtomicI64::new(0)],
+];
+static NEXT_SET: AtomicI64 = AtomicI64::new(0);
 
 fn forget_view_from(mark: i64) {
+    for set in &SETS {
+        if set[0].load(Ordering::Relaxed) >= mark {
+            set[0].store(-1, Ordering::Relaxed);
+        }
+    }
     if VIEW[0].load(Ordering::Relaxed) >= mark {
         VIEW[0].store(-1, Ordering::Relaxed);
     }
@@ -330,6 +341,20 @@ extern "C" fn rt_text_eq(a: i64, b: i64) -> i64 {
 }
 
 extern "C" fn rt_has(a: i64, b: i64) -> i64 {
+    // remember the set, so that the next single ASCII character is tested in machine code
+    if (0..128).contains(&b) && SETS.iter().all(|s| s[0].load(Ordering::Relaxed) != a) {
+        TABLE.with(|t| {
+            if let Val::Text(x) = &t.borrow()[a as usize] {
+                if x.is_ascii_text() {
+                    let mask = x.bytes().fold(0u128, |m, c| m | 1u128 << c);
+                    let set = &SETS[NEXT_SET.fetch_add(1, Ordering::Relaxed) as usize % 2];
+                    set[1].store(mask as u64 as i64, Ordering::Relaxed);
+                    set[2].store((mask >> 64) as u64 as i64, Ordering::Relaxed);
+                    set[0].store(a, Ordering::Relaxed);
+                }
+            }
+        });
+    }
     TABLE.with(|t| {
         let t = t.borrow();
         match (&t[a as usize], &t[b as usize]) {
@@ -735,6 +760,40 @@ impl<'a, 'f> Lower<'a, 'f> {
         self.b.ins().jump(done, &[byte]);
         self.b.switch_to_block(slow);
         let r = self.call1("rt_part", &[h, start, count, cmd]);
+        self.b.ins().jump(done, &[r]);
+        self.b.switch_to_block(done);
+        self.b.block_params(done)[0]
+    }
+
+    /// /has\\ with one ASCII character against a remembered set is a bit test.
+    fn has_text(&mut self, hay: Value, needle: Value) -> Value {
+        let slow = self.b.create_block();
+        let done = self.b.create_block();
+        self.b.append_block_param(done, types::I64);
+        let single = self.b.create_block();
+        let small = self.b.ins().icmp_imm(IntCC::UnsignedLessThan, needle, 128);
+        self.b.ins().brif(small, single, &[], slow, &[]);
+        self.b.switch_to_block(single);
+        for set in &SETS {
+            let hit = self.b.create_block();
+            let other = self.b.create_block();
+            let h = self.load(&set[0]);
+            let same = self.b.ins().icmp(IntCC::Equal, hay, h);
+            self.b.ins().brif(same, hit, &[], other, &[]);
+            self.b.switch_to_block(hit);
+            let lo = self.load(&set[1]);
+            let hi = self.load(&set[2]);
+            let low = self.b.ins().icmp_imm(IntCC::UnsignedLessThan, needle, 64);
+            let word = self.b.ins().select(low, lo, hi);
+            // the shift uses the lowest 6 bits of the character
+            let moved = self.b.ins().ushr(word, needle);
+            let bit = self.b.ins().band_imm(moved, 1);
+            self.b.ins().jump(done, &[bit]);
+            self.b.switch_to_block(other);
+        }
+        self.b.ins().jump(slow, &[]);
+        self.b.switch_to_block(slow);
+        let r = self.call1("rt_has", &[hay, needle]);
         self.b.ins().jump(done, &[r]);
         self.b.switch_to_block(done);
         self.b.block_params(done)[0]
@@ -1164,7 +1223,7 @@ impl<'a, 'f> Lower<'a, 'f> {
             "has" => {
                 let (a, b) = (one(&pend[0])?, one(&pend[1])?);
                 let x = [self.raw(&a)?, self.raw(&b)?];
-                Ok(vec![blk(JV::Bool(self.call1("rt_has", &x)))])
+                Ok(vec![blk(JV::Bool(self.has_text(x[0], x[1])))])
             }
             "as:int" | "as:dec" | "as:text" | "len" | "up" | "low" | "trim" | "part" | "split" | "join" | "add"
             | "list" | "at" | "read" | "time.now" | "time.sleep" | "random.int" | "file.read" | "file.write" => {
