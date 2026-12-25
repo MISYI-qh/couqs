@@ -320,11 +320,16 @@ extern "C" fn rt_at(h: i64, i: i64, cmd: *const Command) -> i64 {
 }
 
 fn add(h: i64, item: Val) -> i64 {
-    let list = match get(h) {
-        Val::List(v) => v,
-        _ => List::new(Vec::new()),
-    };
-    keep(Val::List(list.push(item)))
+    TABLE.with(|t| {
+        let mut t = t.borrow_mut();
+        let list = match &t[h as usize] {
+            Val::List(v) => v.push(item),
+            _ => List::new(vec![item]),
+        };
+        t.push(Val::List(list));
+        TOP.store(t.len() as i64, Ordering::Relaxed);
+        (t.len() - 1) as i64
+    })
 }
 
 extern "C" fn rt_add_int(h: i64, v: i64) -> i64 {
@@ -2047,6 +2052,9 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     INLINED.store(0, Ordering::Relaxed);
     let mut flags = settings::builder();
     flags.set("opt_level", "speed").map_err(|e| JitError::Internal(e.to_string()))?;
+    if !cfg!(debug_assertions) {
+        flags.set("enable_verifier", "false").map_err(|e| JitError::Internal(e.to_string()))?;
+    }
     let isa = cranelift_native::builder()
         .map_err(|e| JitError::Internal(e.to_string()))?
         .finish(settings::Flags::new(flags))
