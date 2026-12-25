@@ -11,36 +11,47 @@ use std::io::{self, Write};
 
 /// The items of a list. Whole numbers are packed, 8 bytes each.
 enum Store {
+    /// whole numbers from 0 to 255, one byte each
+    Bytes(Vec<u8>),
     Ints(Vec<i64>),
     Other(Vec<Val>),
 }
 
 impl Store {
     fn new(v: Vec<Val>) -> Store {
-        if v.iter().all(|x| matches!(x, Val::Int(_))) {
-            Store::Ints(v.iter().map(|x| if let Val::Int(i) = x { *i } else { 0 }).collect())
-        } else {
-            Store::Other(v)
+        // starts in the smallest form and widens as items need it
+        let mut s = Store::Bytes(Vec::with_capacity(v.len()));
+        for item in v {
+            s.push(item);
         }
+        s
     }
     fn len(&self) -> usize {
         match self {
+            Store::Bytes(v) => v.len(),
             Store::Ints(v) => v.len(),
             Store::Other(v) => v.len(),
         }
     }
     fn get(&self, i: usize) -> Val {
         match self {
+            Store::Bytes(v) => Val::Int(v[i] as i64),
             Store::Ints(v) => Val::Int(v[i]),
             Store::Other(v) => v[i].clone(),
         }
     }
     fn push(&mut self, item: Val) {
         match (&mut *self, item) {
+            (Store::Bytes(v), Val::Int(i)) if (0..256).contains(&i) => v.push(i as u8),
+            (Store::Bytes(v), Val::Int(i)) => {
+                let mut wide: Vec<i64> = v.iter().map(|&x| x as i64).collect();
+                wide.push(i);
+                *self = Store::Ints(wide);
+            }
             (Store::Ints(v), Val::Int(i)) => v.push(i),
             (Store::Other(v), item) => v.push(item),
             // a list holds one type, so only an empty packed list gets here
-            (Store::Ints(_), item) => *self = Store::Other(vec![item]),
+            (_, item) => *self = Store::Other(vec![item]),
         }
     }
 }
@@ -59,7 +70,7 @@ impl List {
         List { len: v.len(), buf: Rc::new(RefCell::new(Store::new(v))) }
     }
     pub fn ints(v: Vec<i64>) -> List {
-        List { len: v.len(), buf: Rc::new(RefCell::new(Store::Ints(v))) }
+        List { len: v.len(), buf: Rc::new(RefCell::new(if v.iter().all(|x| (0..256).contains(x)) { Store::Bytes(v.into_iter().map(|x| x as u8).collect()) } else { Store::Ints(v) })) }
     }
     pub fn len(&self) -> usize {
         self.len
