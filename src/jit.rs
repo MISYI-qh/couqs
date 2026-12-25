@@ -122,10 +122,6 @@ fn bits(v: Val) -> i64 {
     }
 }
 
-extern "C" fn rt_empty_list() -> i64 {
-    keep(Val::List(List::new(Vec::new())))
-}
-
 extern "C" fn rt_range(lo: i64, hi: i64, line: i64, col: i64, len: i64) -> i64 {
     let size = if lo <= hi { hi as i128 - lo as i128 + 1 } else { 0 };
     if size > 10_000_000 {
@@ -761,6 +757,25 @@ impl<'a, 'f> Lower<'a, 'f> {
         self.b.switch_to_block(done);
     }
 
+    /// Cuts the table back but keeps `h`. When `h` is already the only entry
+    /// above `mark` there is nothing to do.
+    fn release_keep(&mut self, mark: Value, h: Value) -> Value {
+        let call = self.b.create_block();
+        let done = self.b.create_block();
+        self.b.append_block_param(done, types::I64);
+        let top = self.load(&TOP);
+        let next = self.b.ins().iadd_imm(mark, 1);
+        let only = self.b.ins().icmp(IntCC::Equal, top, next);
+        let same = self.b.ins().icmp(IntCC::Equal, h, mark);
+        let settled = self.b.ins().band(only, same);
+        self.b.ins().brif(settled, done, &[h], call, &[]);
+        self.b.switch_to_block(call);
+        let r = self.call1("rt_release_keep", &[mark, h]);
+        self.b.ins().jump(done, &[r]);
+        self.b.switch_to_block(done);
+        self.b.block_params(done)[0]
+    }
+
     fn literal(&mut self, s: &str) -> Value {
         // made once, while compiling
         let h = match s.as_bytes() {
@@ -927,7 +942,11 @@ impl<'a, 'f> Lower<'a, 'f> {
                         Atom::Named(_) => return unsup("a shape name used as a value"),
                         Atom::ListEx(_) => {
                             let t = atom_type(&a.atom).map_or_else(|| unsup("a list type"), Ok)?;
-                            let h = self.call1("rt_empty_list", &[]);
+                            let h = {
+                                // made once, while compiling; values never change, so it can be shared
+                                let h = keep(Val::List(List::new(Vec::new())));
+                                self.iconst(h)
+                            };
                             vals.push(JV::List(t, h));
                             names.push(None);
                         }
@@ -1509,8 +1528,8 @@ impl<'a, 'f> Lower<'a, 'f> {
                 next[0] = first;
                 next[1] = self.b.ins().iadd_imm(first, 1);
             }
-            (true, false) => next[0] = self.call1("rt_release_keep", &[mark, next[0]]),
-            (false, true) => next[1] = self.call1("rt_release_keep", &[mark, next[1]]),
+            (true, false) => next[0] = self.release_keep(mark, next[0]),
+            (false, true) => next[1] = self.release_keep(mark, next[1]),
             (false, false) => self.release(mark),
         }
         self.env = saved;
@@ -1610,7 +1629,7 @@ impl<'a, 'f> Lower<'a, 'f> {
             _ => return unsup("a fold body without a usable /out\\"),
         };
         let new_acc = if !matches!(t, T::One(Base::Int | Base::Float | Base::Bool)) {
-            self.call1("rt_release_keep", &[mark, new_acc])
+            self.release_keep(mark, new_acc)
         } else {
             self.release(mark);
             new_acc
@@ -1704,7 +1723,6 @@ const RT: &[(&str, &[ir::Type], Option<ir::Type>)] = &[
     ("rt_field", &[types::I64, types::I64], Some(types::I64)),
     ("rt_tag", &[types::I64], Some(types::I64)),
     ("rt_payload", &[types::I64], Some(types::I64)),
-    ("rt_empty_list", &[], Some(types::I64)),
     ("rt_range", &[types::I64, types::I64, types::I64, types::I64, types::I64], Some(types::I64)),
     ("rt_print_value", &[types::I64], None),
     ("rt_list_len", &[types::I64], Some(types::I64)),
@@ -1771,7 +1789,6 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     jb.symbol("rt_field", rt_field as *const u8);
     jb.symbol("rt_tag", rt_tag as *const u8);
     jb.symbol("rt_payload", rt_payload as *const u8);
-    jb.symbol("rt_empty_list", rt_empty_list as *const u8);
     jb.symbol("rt_range", rt_range as *const u8);
     jb.symbol("rt_print_value", rt_print_value as *const u8);
     jb.symbol("rt_list_len", rt_list_len as *const u8);
