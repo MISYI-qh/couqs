@@ -1,6 +1,7 @@
 # Roadmap
 
 Done in 0.14:
+- /skip:to and /file.each (a line at a time)
 - /carry: two values through one loop
 - /quote and /line, faster character access, appending to a list without copying it
 

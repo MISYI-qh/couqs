@@ -335,6 +335,92 @@ extern "C" fn rt_add_table(h: i64, item: i64) -> i64 {
     add(h, get(item))
 }
 
+extern "C" fn rt_skip(h: i64, from: i64, set: i64, cmd: *const Command) -> i64 {
+    let found = TABLE.with(|t| {
+        let t = t.borrow();
+        let (s, set) = match (&t[h as usize], &t[set as usize]) {
+            (Val::Text(s), Val::Text(set)) => (s, set),
+            _ => return None,
+        };
+        if from < 0 {
+            return None;
+        }
+        let from = from as usize;
+        if s.is_ascii_text() && set.is_ascii_text() {
+            if from > s.len() {
+                return None;
+            }
+            let mask = set.bytes().fold(0u128, |m, c| m | 1u128 << c);
+            let rest = &s.as_bytes()[from..];
+            Some(rest.iter().position(|&c| mask >> c & 1 == 1).map_or(s.len(), |i| from + i) as i64)
+        } else {
+            let len = s.chars().count();
+            if from > len {
+                return None;
+            }
+            Some(s.chars().skip(from).position(|c| set.contains(c)).map_or(len, |i| from + i) as i64)
+        }
+    });
+    match found {
+        Some(p) => p,
+        None => {
+            let c = unsafe { &*cmd };
+            die(&mk("E902", &c.span, &format!("position {} is outside the text", from), "a search starts inside the text or right at its end", "a valid position", "use a position from 0 up to the length of the text"))
+        }
+    }
+}
+
+// files being read line by line
+thread_local! {
+    static FILES: RefCell<Vec<Option<std::io::BufReader<std::fs::File>>>> = RefCell::new(Vec::new());
+}
+
+fn file_error(cmd: *const Command, why: &str) -> ! {
+    let c = unsafe { &*cmd };
+    die(&mk("E909", &c.span, why, "the file must exist, be readable and hold UTF-8 text", "a readable text file", "check the path and the content"))
+}
+
+extern "C" fn rt_open(path: i64, cmd: *const Command) -> i64 {
+    let path = match get(path) {
+        Val::Text(p) => p.to_string(),
+        _ => String::new(),
+    };
+    match std::fs::File::open(&path) {
+        Ok(f) => FILES.with(|all| {
+            let mut all = all.borrow_mut();
+            all.push(Some(std::io::BufReader::new(f)));
+            (all.len() - 1) as i64
+        }),
+        Err(e) => file_error(cmd, &format!("cannot open {}: {}", path, e)),
+    }
+}
+
+// the next line without its line break, or -1 at the end of the file
+extern "C" fn rt_next_line(id: i64, cmd: *const Command) -> i64 {
+    use std::io::BufRead;
+    let mut line = String::new();
+    let read = FILES.with(|all| match all.borrow_mut()[id as usize].as_mut() {
+        Some(r) => r.read_line(&mut line),
+        None => Ok(0),
+    });
+    match read {
+        Ok(0) => {
+            FILES.with(|all| all.borrow_mut()[id as usize] = None);
+            -1
+        }
+        Ok(_) => {
+            if line.ends_with('\n') {
+                line.pop();
+                if line.ends_with('\r') {
+                    line.pop();
+                }
+            }
+            keep(Val::Text(line.into()))
+        }
+        Err(e) => file_error(cmd, &format!("cannot read a line: {}", e)),
+    }
+}
+
 extern "C" fn rt_text_eq(a: i64, b: i64) -> i64 {
     TABLE.with(|t| {
         let t = t.borrow();
@@ -1313,6 +1399,41 @@ impl<'a, 'f> Lower<'a, 'f> {
                 Ok(vec![blk(JV::Text(h))])
             }
             n if n.starts_with("carry:") => self.lower_carry(c, pend),
+            "skip:to" => {
+                let mut x = Vec::new();
+                for b in &pend {
+                    let v = one(b)?;
+                    x.push(self.raw(&v)?);
+                }
+                let cmd: &'static Command = Box::leak(Box::new(Command { name: c.name.clone(), span: c.span.clone(), body: None }));
+                x.push(self.iconst(cmd as *const Command as i64));
+                Ok(vec![blk(JV::Int(self.call1("rt_skip", &x)))])
+            }
+            n if n.starts_with("file.each:") => {
+                let path = one(&pend[0])?;
+                let path = self.raw(&path)?;
+                let cmd: &'static Command = Box::leak(Box::new(Command { name: c.name.clone(), span: c.span.clone(), body: None }));
+                let cmd = self.iconst(cmd as *const Command as i64);
+                let id = self.call1("rt_open", &[path, cmd]);
+                let head = self.b.create_block();
+                let body_b = self.b.create_block();
+                let done = self.b.create_block();
+                let mark = self.mark();
+                self.b.ins().jump(head, &[]);
+                self.b.switch_to_block(head);
+                let line = self.call1("rt_next_line", &[id, cmd]);
+                let more = self.b.ins().icmp_imm(IntCC::SignedGreaterThanOrEqual, line, 0);
+                self.b.ins().brif(more, body_b, &[], done, &[]);
+                self.b.switch_to_block(body_b);
+                let saved = self.env.clone();
+                self.env.insert(n[10..].to_string(), JV::Text(line));
+                self.lower_body(c)?;
+                self.env = saved;
+                self.release(mark);
+                self.b.ins().jump(head, &[]);
+                self.b.switch_to_block(done);
+                Ok(vec![])
+            }
             "drop" => {
                 for n in pend[0].names.iter().flatten() {
                     self.env.remove(n);
@@ -1806,6 +1927,9 @@ const RT: &[(&str, &[ir::Type], Option<ir::Type>)] = &[
     ("rt_print_float", &[types::F64], None),
     ("rt_print_bool", &[types::I64], None),
     ("rt_nl", &[], None),
+    ("rt_skip", &[types::I64, types::I64, types::I64, types::I64], Some(types::I64)),
+    ("rt_open", &[types::I64, types::I64], Some(types::I64)),
+    ("rt_next_line", &[types::I64, types::I64], Some(types::I64)),
     ("rt_release_keep2", &[types::I64, types::I64, types::I64], Some(types::I64)),
     ("rt_at", &[types::I64, types::I64, types::I64], Some(types::I64)),
     ("rt_add_int", &[types::I64, types::I64], Some(types::I64)),
@@ -1861,6 +1985,7 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     });
     ARGS.with(|a| a.borrow_mut().clear());
     DEPTH.with(|d| d.borrow_mut().clear());
+    FILES.with(|f| f.borrow_mut().clear());
     INLINED.store(0, Ordering::Relaxed);
     let mut flags = settings::builder();
     flags.set("opt_level", "speed").map_err(|e| JitError::Internal(e.to_string()))?;
@@ -1873,6 +1998,9 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     jb.symbol("rt_print_float", rt_print_float as *const u8);
     jb.symbol("rt_print_bool", rt_print_bool as *const u8);
     jb.symbol("rt_nl", rt_nl as *const u8);
+    jb.symbol("rt_skip", rt_skip as *const u8);
+    jb.symbol("rt_open", rt_open as *const u8);
+    jb.symbol("rt_next_line", rt_next_line as *const u8);
     jb.symbol("rt_release_keep2", rt_release_keep2 as *const u8);
     jb.symbol("rt_at", rt_at as *const u8);
     jb.symbol("rt_add_int", rt_add_int as *const u8);

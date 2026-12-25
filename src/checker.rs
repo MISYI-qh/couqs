@@ -92,7 +92,7 @@ struct Checker {
     fold_out: Option<Ty>,
 }
 
-const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range carry:`x next quote line pick else give gives none shape kinds make:`name get:`field match";
+const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range skip:to file.each:`x carry:`x next quote line pick else give gives none shape kinds make:`name get:`field match";
 
 pub fn check(items: &[Item]) -> Vec<CqsError> {
     let mut c = Checker {
@@ -349,6 +349,8 @@ impl Checker {
             || name.starts_with("make:")
             || name.starts_with("get:")
             || name == "pick"
+            || name == "skip:to"
+            || name.starts_with("file.each:")
             || name.starts_with("carry:")
             || name == "quote"
             || name == "line"
@@ -394,6 +396,36 @@ impl Checker {
         }
         if name == "next" {
             self.shape_err(&span, "/next\\ in the wrong place", "use /next\\ only as the last line of a /carry:`x\\ body");
+            return Vec::new();
+        }
+        // { text } { from } { set } /skip:to\\  the first position of a character in the set
+        if name == "skip:to" {
+            if pend.len() != 3 {
+                self.shape_err(&span, "/skip:to\\ needs a text, a position and the characters to stop at", "write { `s } { `i } { \" ()\" } /skip:to\\");
+            } else {
+                for (p, t) in pend.iter().zip([Ty::Text, Ty::Int, Ty::Text].iter()) {
+                    let _ = self.want(p, "/skip:to\\", t);
+                }
+            }
+            return vec![Pend::Val(Some(Ty::Int), span.clone())];
+        }
+        // { "file" } /file.each:`part\\ ( ... )   runs the body once for every line
+        if let Some(var) = name.strip_prefix("file.each:") {
+            if pend.len() != 1 || !valid_name(var) || self.names.contains_key(var) {
+                self.shape_err(&span, "/file.each needs one file path and a new name", "write { \"a.txt\" } /file.each:`line\\ ( ... )");
+                return Vec::new();
+            }
+            let _ = self.want(&pend[0], "/file.each", &Ty::Text);
+            self.names.insert(var.to_string(), Some(Ty::Text));
+            self.created.push(Vec::new());
+            self.nested += 1;
+            let left = self.run_items(body_of(c), false);
+            self.report_unused(&left);
+            self.nested -= 1;
+            for n in self.created.pop().unwrap_or_default() {
+                self.names.remove(&n);
+            }
+            self.names.remove(var);
             return Vec::new();
         }
         if name == "match" {
