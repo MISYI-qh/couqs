@@ -980,6 +980,18 @@ impl<'a, 'f> Lower<'a, 'f> {
         self.b.switch_to_block(cont);
     }
 
+    /// The number behind a value, when the program wrote it as a constant.
+    fn const_int(&self, v: Value) -> Option<i64> {
+        let inst = match self.b.func.dfg.value_def(v) {
+            ir::ValueDef::Result(i, _) => i,
+            _ => return None,
+        };
+        match self.b.func.dfg.insts[inst] {
+            ir::InstructionData::UnaryImm { opcode: ir::Opcode::Iconst, imm } => Some(imm.bits()),
+            _ => None,
+        }
+    }
+
     fn arith(&mut self, op: &str, a: JV, b: JV, span: &Span) -> R<JV> {
         match (a, b) {
             (JV::Int(x), JV::Int(y)) => {
@@ -1009,6 +1021,15 @@ impl<'a, 'f> Lower<'a, 'f> {
                         let ov = self.b.ins().icmp(IntCC::NotEqual, hi, sign);
                         self.fail_if(ov, 903, span);
                         lo
+                    }
+                    // a divisor written in the program that is a power of two:
+                    // it cannot be 0 or -1, and shifting gives the same result
+                    _ if self.const_int(y).map_or(false, |d| d > 1 && (d & (d - 1)) == 0) => {
+                        let k = self.const_int(y).unwrap_or(2).trailing_zeros() as i64;
+                        let sign = self.b.ins().sshr_imm(x, 63);
+                        let bias = self.b.ins().ushr_imm(sign, 64 - k);
+                        let t = self.b.ins().iadd(x, bias);
+                        self.b.ins().sshr_imm(t, k)
                     }
                     _ => {
                         let z = self.b.ins().icmp_imm(IntCC::Equal, y, 0);
