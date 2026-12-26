@@ -57,7 +57,7 @@
     <li><b>Light, frugal</b><span>Values never change and names never repeat, so a compiler can know how long every value lives. No garbage collector is needed.</span></li>
     <li><b>Short</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. One shape, no ceremony.</span></li>
   </ul>
-  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.14 compiles every program to machine code, and in a simple lexer test on 20 MB it is still about 6 times slower than C and Rust, so the target is not reached yet.</p>
+  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.14 compiles every program to machine code, and the target is not reached yet.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -113,6 +113,7 @@
     <p class="tag">/status\</p>
     <h2>Honest about 0.14.</h2>
     <p>couqs 0.14 compiles every program to machine code before running it. The compiler and its run-time library are written in Rust. There is no interpreter.</p>
+    <p>A first, simple lexer has already been written in couqs itself. The compiler still uses its Rust lexer.</p>
     <p>Commands on texts and lists still call the run-time library, so they are slower than number code. Matching Rust is the goal, not a claim.</p>
     <p><a href="/about/">About couqs</a> · <a href="/learn/">Learn the language</a></p>
   </div>

@@ -169,7 +169,7 @@ EN_HOME = r"""
     <li><b>Light, frugal</b><span>Values never change and names never repeat, so a compiler can know how long every value lives. No garbage collector is needed.</span></li>
     <li><b>Short</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. One shape, no ceremony.</span></li>
   </ul>
-  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.14 compiles every program to machine code, and in a simple lexer test on 20 MB it is still about 6 times slower than C and Rust, so the target is not reached yet.</p>
+  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.14 compiles every program to machine code, and the target is not reached yet.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -216,6 +216,7 @@ EN_HOME = r"""
     <p class="tag">/status\</p>
     <h2>Honest about 0.14.</h2>
     <p>couqs 0.14 compiles every program to machine code before running it. The compiler and its run-time library are written in Rust. There is no interpreter.</p>
+    <p>A first, simple lexer has already been written in couqs itself. The compiler still uses its Rust lexer.</p>
     <p>Commands on texts and lists still call the run-time library, so they are slower than number code. Matching Rust is the goal, not a claim.</p>
     <p><a href="@@u:about@@">About couqs</a> · <a href="@@u:learn@@">Learn the language</a></p>
   </div>
@@ -615,7 +616,7 @@ ID_HOME = r"""
     <li><b>Ringan, hemat</b><span>Nilai tidak berubah dan nama tidak berulang, jadi kompiler bisa tahu berapa lama setiap nilai hidup. Tidak perlu garbage collector.</span></li>
     <li><b>Singkat</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. Satu bentuk, tanpa basa-basi.</span></li>
   </ul>
-  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.14 mengompilasi semua program menjadi kode mesin, dan dalam uji lexer sederhana pada 20 MB, couqs masih sekitar 6 kali lebih lambat daripada C dan Rust, jadi target itu belum tercapai.</p>
+  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.14 mengompilasi semua program menjadi kode mesin, dan target itu belum tercapai.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -662,6 +663,7 @@ ID_HOME = r"""
     <p class="tag">/status\</p>
     <h2>Jujur soal 0.14.</h2>
     <p>couqs 0.14 mengompilasi semua program menjadi kode mesin sebelum menjalankannya. Kompiler dan pustaka jalannya ditulis dengan Rust. Tidak ada penerjemah lagi.</p>
+    <p>Lexer pertama yang sederhana sudah dibuat dengan bahasa couqs sendiri. Kompiler masih memakai lexer Rust.</p>
     <p>Perintah teks dan daftar masih memanggil pustaka jalan, jadi lebih lambat daripada kode angka. Setara Rust adalah tujuan, bukan klaim.</p>
     <p><a href="@@u:about@@">Tentang couqs</a> · <a href="@@u:learn@@">Belajar bahasanya</a></p>
   </div>

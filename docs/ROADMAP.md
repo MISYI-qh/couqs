@@ -1,6 +1,7 @@
 # Roadmap
 
 Done in 0.14:
+- a first, simple lexer written in couqs (the compiler still uses the Rust one)
 - /while.carry and /file.carry
 - /skip:to and /file.each (a line at a time)
 - /carry: two values through one loop
@@ -23,7 +24,7 @@ Done in 0.10:
 
 Not done yet, in the order that makes sense:
 
-**Target: Rust's level** (safe, fast, light, frugal with memory). It is a target, not a claim: In a simple lexer test on 20 MB, couqs 0.14 is still about 6 times slower than C and Rust.
+**Target: Rust's level** (safe, fast, light, frugal with memory). It is a target, not a claim: The target is not reached yet.
 
 1. **Native speed (in progress).** Next: texts and lists handled directly in machine code (they call the run-time library today), then standalone executables.
 

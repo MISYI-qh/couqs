@@ -57,7 +57,7 @@
     <li><b>Ringan, hemat</b><span>Nilai tidak berubah dan nama tidak berulang, jadi kompiler bisa tahu berapa lama setiap nilai hidup. Tidak perlu garbage collector.</span></li>
     <li><b>Singkat</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. Satu bentuk, tanpa basa-basi.</span></li>
   </ul>
-  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.14 mengompilasi semua program menjadi kode mesin, dan dalam uji lexer sederhana pada 20 MB, couqs masih sekitar 6 kali lebih lambat daripada C dan Rust, jadi target itu belum tercapai.</p>
+  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.14 mengompilasi semua program menjadi kode mesin, dan target itu belum tercapai.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -113,6 +113,7 @@
     <p class="tag">/status\</p>
     <h2>Jujur soal 0.14.</h2>
     <p>couqs 0.14 mengompilasi semua program menjadi kode mesin sebelum menjalankannya. Kompiler dan pustaka jalannya ditulis dengan Rust. Tidak ada penerjemah lagi.</p>
+    <p>Lexer pertama yang sederhana sudah dibuat dengan bahasa couqs sendiri. Kompiler masih memakai lexer Rust.</p>
     <p>Perintah teks dan daftar masih memanggil pustaka jalan, jadi lebih lambat daripada kode angka. Setara Rust adalah tujuan, bukan klaim.</p>
     <p><a href="/id/about/">Tentang couqs</a> · <a href="/id/learn/">Belajar bahasanya</a></p>
   </div>
