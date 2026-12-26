@@ -138,7 +138,7 @@ def render_body(lang, page, outs):
             return code_block(SAMPLES[arg]["code"], SAMPLES[arg].get("cap", "program.cqs"))
         if kind == "out":
             s = SAMPLES[arg]
-            cmd = "chyls program.cqs" + (" --run" if s["kind"] == "run" else "")
+            cmd = "chyls " + s.get("cap", "program.cqs") + (" --run" if s["kind"] == "run" else "")
             return term_block(cmd, outs[arg]["out"], T[lang]["ui"]["output"])
         if kind == "cmd":
             c = T[lang]["cmds"][arg]

@@ -43,7 +43,7 @@
   </div>
   <div>
     <div class="code"><div class="cap"><span>hello.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span> <span class="p">{</span></span><span class="l">    <span class="s">&quot;hello world&quot;</span></span><span class="l"><span class="p">}</span></span><span class="l">    <span class="c">/print\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-    <div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>keluaran</span></div><pre><code>hello world</code></pre></div>
+    <div class="term"><div class="cap"><span>$ chyls hello.cqs --run</span><span>keluaran</span></div><pre><code>hello world</code></pre></div>
   </div>
 </div></section>
 
@@ -57,7 +57,7 @@
     <li><b>Ringan, hemat</b><span>Nilai tidak berubah dan nama tidak berulang, jadi kompiler bisa tahu berapa lama setiap nilai hidup. Tidak perlu garbage collector.</span></li>
     <li><b>Singkat</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. Satu bentuk, tanpa basa-basi.</span></li>
   </ul>
-  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.14 mengompilasi semua program menjadi kode mesin, tapi kami belum mengukurnya secara adil melawan Rust, jadi kami tidak mengklaim target itu tercapai.</p>
+  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.14 mengompilasi semua program menjadi kode mesin, dan dalam uji lexer sederhana pada 20 MB, couqs masih sekitar 6 kali lebih lambat daripada C dan Rust, jadi target itu belum tercapai.</p>
 </div></section>
 
 <section><div class="wrap">

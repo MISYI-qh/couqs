@@ -43,7 +43,7 @@
   </div>
   <div>
     <div class="code"><div class="cap"><span>hello.cqs</span><span>couqs</span></div><pre><code><span class="l"><span class="k">&#x27;;&#x27;</span> <span class="p">(</span> <span class="p">{</span></span><span class="l">    <span class="s">&quot;hello world&quot;</span></span><span class="l"><span class="p">}</span></span><span class="l">    <span class="c">/print\</span></span><span class="l"><span class="p">)</span></span></code></pre></div>
-    <div class="term"><div class="cap"><span>$ chyls program.cqs --run</span><span>output</span></div><pre><code>hello world</code></pre></div>
+    <div class="term"><div class="cap"><span>$ chyls hello.cqs --run</span><span>output</span></div><pre><code>hello world</code></pre></div>
   </div>
 </div></section>
 
@@ -57,7 +57,7 @@
     <li><b>Light, frugal</b><span>Values never change and names never repeat, so a compiler can know how long every value lives. No garbage collector is needed.</span></li>
     <li><b>Short</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. One shape, no ceremony.</span></li>
   </ul>
-  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.14 compiles every program to machine code, but we have not measured it fairly against Rust, so we do not claim the target is reached.</p>
+  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.14 compiles every program to machine code, and in a simple lexer test on 20 MB it is still about 6 times slower than C and Rust, so the target is not reached yet.</p>
 </div></section>
 
 <section><div class="wrap">
