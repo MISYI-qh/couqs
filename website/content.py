@@ -244,7 +244,7 @@ EN_INSTALL = r"""
 <h3>From source</h3>
 @@cmd:src_clone@@
 @@cmd:src_build@@
-<p class="small">Needs Rust. The program is <code>target/release/chyls</code>. There are no other dependencies.</p>
+<p class="small">Needs Rust. The program is <code>target/release/chyls</code>. Cargo downloads the Cranelift libraries it uses.</p>
 </div>
 
 <h2>Check that it works</h2>
@@ -287,7 +287,7 @@ EN_LEARN = r"""
 <li><a href="#first">Your first program</a></li><li><a href="#data">Data, then command</a></li><li><a href="#values">Values</a></li>
 <li><a href="#names">Names</a></li><li><a href="#math">Math and comparing</a></li><li><a href="#convert">Changing types</a></li><li><a href="#if">Deciding</a></li>
 <li><a href="#loop">Repeating</a></li><li><a href="#repeat">Counting</a></li><li><a href="#text">Text</a></li><li><a href="#lists">Lists</a></li><li><a href="#fold">Folding</a></li><li><a href="#library">Library</a></li><li><a href="#functions">Functions</a></li>
-<li><a href="#io">Input and output</a></li><li><a href="#format">Comments and layout</a></li><li><a href="#speed">Speed</a></li><li><a href="#errors">Errors</a></li><li><a href="#reference">Reference</a></li></ol></nav>
+<li><a href="#io">Input and output</a></li><li><a href="#format">Comments and layout</a></li><li><a href="#shapes">Shapes and kinds</a></li><li><a href="#speed">Speed</a></li><li><a href="#errors">Errors</a></li><li><a href="#reference">Reference</a></li></ol></nav>
 
 <h2 id="first">Your first program</h2>
 @@code:hello@@
@@ -342,7 +342,7 @@ EN_LEARN = r"""
 <h2 id="if">Deciding</h2>
 @@code:if@@
 @@out:if@@
-<p>There is no "else". When you need the opposite, flip the condition with <code>/!\</code>:</p>
+<p><code>/if\</code> has no "else". When you need the opposite, flip the condition with <code>/!\</code>:</p>
 @@code:not@@
 @@out:not@@
 
@@ -395,7 +395,7 @@ EN_LEARN = r"""
 <p>Each parameter is a block with a name and an example value that gives its type: <code>{ `x 0^ }</code>. The last line of a function is <code>{ value } { example } /out\</code>: the result and its type. Call a function like any command, with its data first.</p>
 @@code:func2@@
 @@out:func2@@
-<p>Functions are defined at the top level, can use functions defined above them, and cannot call themselves. Inside a function only the parameters have names.</p>
+<p>Functions are defined at the top level and can use functions defined above them. A function may call itself only if it states a depth limit (see Shapes and kinds). Inside a function only the parameters have names.</p>
 
 <h2 id="io">Input and output</h2>
 @@code:read@@
@@ -408,15 +408,15 @@ EN_LEARN = r"""
 <p>A comment starts with <code>'#'</code> and ends with the next <code>'#'</code>. It can span lines. Layout rules: four spaces per level, no tabs, no spaces at the end of a line, and a closing bracket lines up with the line that opened it.</p>
 
 <h2 id="shapes">Shapes and kinds</h2>
-<p>A shape is a value with named parts: <code>{ `node } /shape\\ ( { `value 0^ } { `kids [/node\\] } )</code>. Make one with <code>/make:`node\\</code>, one block per part, and read a part with <code>{ `n } /get:`value\\</code>.</p>
-<p>Kinds hold exactly one of several types: <code>{ `item } /kinds\\ ( { `num 0^ } { `word "" } )</code>. Make one with <code>/make:`item.num\\</code> and handle it with <code>/match\\</code>. Every kind needs its own branch.</p>
-<p>An empty list is written with its type: <code>{ [/node\\] } /none\\</code>. A leaf of a tree has one.</p>
-<p>A function may call itself if it states a depth limit, <code>/def:`sum:100^\\</code>, and starts with its result type, <code>{ 0^ } /gives\\</code>. Going past the limit stops the program with an error. The limit is at most 10000.</p>
-<p>A branch can give a value: <code>{ condition } /pick\\ ( { a } /give\\ ) /else\\ ( { b } /give\\ )</code>. Both sides are required and give the same type. <code>/match\\</code> branches can give a value in the same way.</p>
-<p>A text cannot hold a quote or a line break, so two commands give them: <code>{ } /quote\\</code> and <code>{ } /line\\</code>.</p>
-<p><code>{ text } { from } { set } /skip:to\\</code> gives the first position at or after <code>from</code> that holds a character of the set, or the length of the text. <code>{ "a.txt" } /file.each:`line\\ ( ... )</code> reads a file one line at a time.</p>
-<p><code>{ condition } { `a 0^ } { `b [0^] } /while.carry\\</code> repeats while the condition is <code>?1</code>, at most a billion rounds. <code>{ "a.txt" } { `a 0^ } { `b [0^] } /file.carry:`line\\</code> carries two values through the lines of a file.</p>
-<p>Two values can travel through a list: <code>{ list } { `a 0^ } { `b [0^] } /carry:`x\\</code>. The body ends with <code>{ new a } { new b } /next\\</code>, and the result is the second value.</p>
+<p>A shape is a value with named parts: <code>{ `node } /shape\ ( { `value 0^ } { `kids [/node\] } )</code>. Make one with <code>/make:`node\</code>, one block per part, and read a part with <code>{ `n } /get:`value\</code>.</p>
+<p>Kinds hold exactly one of several types: <code>{ `item } /kinds\ ( { `num 0^ } { `word "" } )</code>. Make one with <code>/make:`item.num\</code> and handle it with <code>/match\</code>. Every kind needs its own branch.</p>
+<p>An empty list is written with its type: <code>{ [/node\] } /none\</code>. A leaf of a tree has one.</p>
+<p>A function may call itself if it states a depth limit, <code>/def:`sum:100^\</code>, and starts with its result type, <code>{ 0^ } /gives\</code>. Going past the limit stops the program with an error. The limit is at most 10000.</p>
+<p>A branch can give a value: <code>{ condition } /pick\ ( { a } /give\ ) /else\ ( { b } /give\ )</code>. Both sides are required and give the same type. <code>/match\</code> branches can give a value in the same way.</p>
+<p>A text cannot hold a quote or a line break, so two commands give them: <code>{ } /quote\</code> and <code>{ } /line\</code>.</p>
+<p><code>{ text } { from } { set } /skip:to\</code> gives the first position at or after <code>from</code> that holds a character of the set, or the length of the text. <code>{ "a.txt" } /file.each:`line\ ( ... )</code> reads a file one line at a time.</p>
+<p><code>{ condition } { `a 0^ } { `b [0^] } /while.carry\</code> repeats while the condition is <code>?1</code>, at most a billion rounds. <code>{ "a.txt" } { `a 0^ } { `b [0^] } /file.carry:`line\</code> carries two values through the lines of a file.</p>
+<p>Two values can travel through a list: <code>{ list } { `a 0^ } { `b [0^] } /carry:`x\</code>. The body ends with <code>{ new a } { new b } /next\</code>, and the result is the second value.</p>
 
 <h2 id="speed">Speed: the compiler</h2>
 <p><code>chyls file.cqs --run</code> checks the program, compiles all of it to machine code, then runs it. There is no interpreter.</p>
@@ -488,7 +488,7 @@ EN_ABOUT = r"""
 </ul>
 
 <h2>What it is not, yet</h2>
-<p>couqs is not as fast as Rust, C or C++ today. Version 0.14 compiles every program to machine code, but commands on texts and lists still call a run-time library. The strict rules make full compilation possible, and that is the direction, but texts and lists are not compiled yet. The plan is on the <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
+<p>couqs is not as fast as Rust, C or C++ today. Version 0.14 compiles every program to machine code, but commands on texts and lists still call a run-time library. Reaching that speed is the direction, not something we have done. The plan is on the <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
 
 <h2>Open source</h2>
 <p>The code is on GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Bugs, questions and ideas go in <a href="https://github.com/MISYI-qh/couqs/issues">Issues</a>.</p>
@@ -610,7 +610,7 @@ ID_HOME = r"""
   <h2>Aneh dengan sengaja.</h2>
   <p class="lead">couqs tidak mirip bahasa lain, dan itu pilihan. Setiap aturan yang aneh melayani satu tujuan: bahasa yang seaman, secepat, seringan, dan sehemat memori seperti Rust, dengan sintaks yang jauh lebih singkat.</p>
   <ul class="goals">
-    <li><b>Aman</b><span>Nama lahir sekali, nilai tidak berubah, tipe tidak dicampur, loop selalu ada batasnya. Satu keluarga bug sama sekali tidak bisa ditulis. Dan dibangun di atas Rust.</span></li>
+    <li><b>Aman</b><span>Nama lahir sekali, nilai tidak berubah, tipe tidak dicampur, loop selalu ada batasnya. Banyak jenis bug sama sekali tidak bisa ditulis. Dan dibangun di atas Rust.</span></li>
     <li><b>Cepat</b><span>Satu bentuk tetap untuk setiap perintah, dan tidak ada yang perlu ditebak saat program berjalan. Itulah yang memungkinkan kompiler mengubah program couqs menjadi kode mesin.</span></li>
     <li><b>Ringan, hemat</b><span>Nilai tidak berubah dan nama tidak berulang, jadi kompiler bisa tahu berapa lama setiap nilai hidup. Tidak perlu garbage collector.</span></li>
     <li><b>Singkat</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. Satu bentuk, tanpa basa-basi.</span></li>
@@ -690,7 +690,7 @@ ID_INSTALL = r"""
 <h3>Dari kode sumber</h3>
 @@cmd:src_clone@@
 @@cmd:src_build@@
-<p class="small">Perlu Rust. Programnya ada di <code>target/release/chyls</code>. Tidak ada dependensi lain.</p>
+<p class="small">Perlu Rust. Programnya ada di <code>target/release/chyls</code>. Cargo mengunduh library Cranelift yang dipakai.</p>
 </div>
 
 <h2>Cek apakah berhasil</h2>
@@ -733,7 +733,7 @@ ID_LEARN = r"""
 <li><a href="#first">Program pertama</a></li><li><a href="#data">Data, lalu perintah</a></li><li><a href="#values">Nilai</a></li>
 <li><a href="#names">Nama</a></li><li><a href="#math">Hitung dan banding</a></li><li><a href="#convert">Mengubah tipe</a></li><li><a href="#if">Memutuskan</a></li>
 <li><a href="#loop">Mengulang</a></li><li><a href="#repeat">Menghitung</a></li><li><a href="#text">Teks</a></li><li><a href="#lists">Daftar</a></li><li><a href="#fold">Melipat</a></li><li><a href="#library">Pustaka</a></li><li><a href="#functions">Fungsi</a></li>
-<li><a href="#io">Masukan dan keluaran</a></li><li><a href="#format">Komentar dan tata letak</a></li><li><a href="#speed">Kecepatan</a></li><li><a href="#errors">Error</a></li><li><a href="#reference">Referensi</a></li></ol></nav>
+<li><a href="#io">Masukan dan keluaran</a></li><li><a href="#format">Komentar dan tata letak</a></li><li><a href="#shapes">Bentuk dan jenis</a></li><li><a href="#speed">Kecepatan</a></li><li><a href="#errors">Error</a></li><li><a href="#reference">Referensi</a></li></ol></nav>
 
 <h2 id="first">Program pertama</h2>
 @@code:hello@@
@@ -788,7 +788,7 @@ ID_LEARN = r"""
 <h2 id="if">Memutuskan</h2>
 @@code:if@@
 @@out:if@@
-<p>Tidak ada "else". Kalau butuh kebalikannya, balik kondisinya dengan <code>/!\</code>:</p>
+<p><code>/if\</code> tidak punya "else" (untuk memilih satu dari dua nilai ada <code>/pick\</code> dengan <code>/else\</code>). Kalau butuh kebalikannya, balik kondisinya dengan <code>/!\</code>:</p>
 @@code:not@@
 @@out:not@@
 
@@ -841,7 +841,7 @@ ID_LEARN = r"""
 <p>Tiap parameter adalah blok berisi nama dan nilai contoh yang menentukan tipenya: <code>{ `x 0^ }</code>. Baris terakhir fungsi adalah <code>{ nilai } { contoh } /out\</code>: hasil dan tipenya. Panggil fungsi seperti perintah lain, dengan datanya lebih dulu.</p>
 @@code:func2@@
 @@out:func2@@
-<p>Fungsi didefinisikan di tingkat paling atas, boleh memakai fungsi di atasnya, dan tidak boleh memanggil dirinya sendiri. Di dalam fungsi hanya parameter yang punya nama.</p>
+<p>Fungsi didefinisikan di tingkat paling atas, boleh memakai fungsi di atasnya. Fungsi hanya boleh memanggil dirinya sendiri kalau menulis batas kedalaman (lihat Bentuk dan jenis). Di dalam fungsi hanya parameter yang punya nama.</p>
 
 <h2 id="io">Masukan dan keluaran</h2>
 @@code:read@@
@@ -854,15 +854,15 @@ ID_LEARN = r"""
 <p>Komentar dimulai dengan <code>'#'</code> dan berakhir di <code>'#'</code> berikutnya. Boleh lebih dari satu baris. Aturan tata letak: empat spasi per tingkat, tanpa tab, tanpa spasi di akhir baris, dan kurung penutup sejajar dengan baris yang membukanya.</p>
 
 <h2 id="shapes">Bentuk dan jenis</h2>
-<p>Bentuk adalah nilai dengan bagian bernama: <code>{ `node } /shape\\ ( { `value 0^ } { `kids [/node\\] } )</code>. Buat isinya dengan <code>/make:`node\\</code>, satu blok per bagian, dan ambil bagiannya dengan <code>{ `n } /get:`value\\</code>.</p>
-<p>Jenis berisi tepat satu dari beberapa tipe: <code>{ `item } /kinds\\ ( { `num 0^ } { `word "" } )</code>. Buat dengan <code>/make:`item.num\\</code> dan tangani dengan <code>/match\\</code>. Setiap jenis wajib punya cabang.</p>
-<p>Daftar kosong ditulis bersama tipenya: <code>{ [/node\\] } /none\\</code>. Daun sebuah pohon memakainya.</p>
-<p>Fungsi boleh memanggil dirinya sendiri kalau menulis batas kedalaman, <code>/def:`sum:100^\\</code>, dan diawali tipe hasilnya, <code>{ 0^ } /gives\\</code>. Melewati batas menghentikan program dengan error. Batasnya paling besar 10000.</p>
-<p>Cabang bisa menghasilkan nilai: <code>{ kondisi } /pick\\ ( { a } /give\\ ) /else\\ ( { b } /give\\ )</code>. Kedua sisi wajib ada dan tipenya sama. Cabang <code>/match\\</code> bisa menghasilkan nilai dengan cara yang sama.</p>
-<p>Teks tidak bisa memuat tanda kutip atau baris baru, jadi ada dua perintah: <code>{ } /quote\\</code> dan <code>{ } /line\\</code>.</p>
-<p><code>{ teks } { dari } { himpunan } /skip:to\\</code> memberi posisi pertama mulai <code>dari</code> yang berisi salah satu karakter himpunan, atau panjang teks. <code>{ "a.txt" } /file.each:`line\\ ( ... )</code> membaca file baris demi baris.</p>
-<p><code>{ kondisi } { `a 0^ } { `b [0^] } /while.carry\\</code> berulang selama kondisinya <code>?1</code>, paling banyak satu miliar putaran. <code>{ "a.txt" } { `a 0^ } { `b [0^] } /file.carry:`line\\</code> membawa dua nilai menelusuri baris file.</p>
-<p>Dua nilai bisa dibawa menelusuri daftar: <code>{ daftar } { `a 0^ } { `b [0^] } /carry:`x\\</code>. Badannya diakhiri <code>{ a baru } { b baru } /next\\</code>, dan hasilnya adalah nilai kedua.</p>
+<p>Bentuk adalah nilai dengan bagian bernama: <code>{ `node } /shape\ ( { `value 0^ } { `kids [/node\] } )</code>. Buat isinya dengan <code>/make:`node\</code>, satu blok per bagian, dan ambil bagiannya dengan <code>{ `n } /get:`value\</code>.</p>
+<p>Jenis berisi tepat satu dari beberapa tipe: <code>{ `item } /kinds\ ( { `num 0^ } { `word "" } )</code>. Buat dengan <code>/make:`item.num\</code> dan tangani dengan <code>/match\</code>. Setiap jenis wajib punya cabang.</p>
+<p>Daftar kosong ditulis bersama tipenya: <code>{ [/node\] } /none\</code>. Daun sebuah pohon memakainya.</p>
+<p>Fungsi boleh memanggil dirinya sendiri kalau menulis batas kedalaman, <code>/def:`sum:100^\</code>, dan diawali tipe hasilnya, <code>{ 0^ } /gives\</code>. Melewati batas menghentikan program dengan error. Batasnya paling besar 10000.</p>
+<p>Cabang bisa menghasilkan nilai: <code>{ kondisi } /pick\ ( { a } /give\ ) /else\ ( { b } /give\ )</code>. Kedua sisi wajib ada dan tipenya sama. Cabang <code>/match\</code> bisa menghasilkan nilai dengan cara yang sama.</p>
+<p>Teks tidak bisa memuat tanda kutip atau baris baru, jadi ada dua perintah: <code>{ } /quote\</code> dan <code>{ } /line\</code>.</p>
+<p><code>{ teks } { dari } { himpunan } /skip:to\</code> memberi posisi pertama mulai <code>dari</code> yang berisi salah satu karakter himpunan, atau panjang teks. <code>{ "a.txt" } /file.each:`line\ ( ... )</code> membaca file baris demi baris.</p>
+<p><code>{ kondisi } { `a 0^ } { `b [0^] } /while.carry\</code> berulang selama kondisinya <code>?1</code>, paling banyak satu miliar putaran. <code>{ "a.txt" } { `a 0^ } { `b [0^] } /file.carry:`line\</code> membawa dua nilai menelusuri baris file.</p>
+<p>Dua nilai bisa dibawa menelusuri daftar: <code>{ daftar } { `a 0^ } { `b [0^] } /carry:`x\</code>. Badannya diakhiri <code>{ a baru } { b baru } /next\</code>, dan hasilnya adalah nilai kedua.</p>
 
 <h2 id="speed">Kecepatan: kompiler</h2>
 <p><code>chyls file.cqs --run</code> memeriksa program, mengompilasi seluruhnya menjadi kode mesin, lalu menjalankannya. Tidak ada penerjemah.</p>
@@ -922,7 +922,7 @@ ID_ABOUT = r"""
 <p class="lead">couqs lahir pada 14 Desember 2026, dari satu gagasan: bahasa yang sintaksnya pendek, tapi tegas.</p>
 
 <h2>Kenapa</h2>
-<p>Kebanyakan bahasa membiarkan kamu menulis hampir apa saja dan baru belakangan bilang bahwa itu salah. couqs sebaliknya. Kalau sepotong kode tidak cocok, ia tidak jalan. Harganya adalah ketegasan. Untungnya, yang berjalan adalah yang kamu maksud.</p>
+<p>Kebanyakan bahasa membiarkan kamu menulis hampir apa saja dan baru belakangan bilang bahwa itu salah. couqs sebaliknya. Kalau sepotong kode tidak cocok, ia tidak jalan. Harganya adalah ketegasan. Hasilnya, yang berjalan adalah yang kamu maksud.</p>
 
 <h2>Yang menjadi pegangan</h2>
 <ul>
@@ -934,7 +934,7 @@ ID_ABOUT = r"""
 </ul>
 
 <h2>Yang belum</h2>
-<p>couqs belum secepat Rust, C, atau C++. Versi 0.14 mengompilasi semua program menjadi kode mesin, tapi perintah teks dan daftar masih memanggil pustaka jalan. Aturannya yang ketat memungkinkan kompilasi penuh, dan itu arahnya, tapi teks dan daftar belum dikompilasi. Rencananya ada di <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
+<p>couqs belum secepat Rust, C, atau C++. Versi 0.14 mengompilasi semua program menjadi kode mesin, tapi perintah teks dan daftar masih memanggil pustaka jalan. Mencapai kecepatan itu adalah arah kami, belum sesuatu yang sudah tercapai. Rencananya ada di <a href="https://github.com/MISYI-qh/couqs/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
 
 <h2>Sumber terbuka</h2>
 <p>Kodenya ada di GitHub: <a href="https://github.com/MISYI-qh/couqs">MISYI-qh/couqs</a>. Bug, pertanyaan, dan gagasan ditulis di <a href="https://github.com/MISYI-qh/couqs/issues">Issues</a>.</p>

@@ -23,11 +23,11 @@ Done in 0.10:
 
 Not done yet, in the order that makes sense:
 
-**Target: Rust's level** (safe, fast, light, frugal with memory). It is a target, not a claim: 0.9 still needs a fair side-by-side measurement.
+**Target: Rust's level** (safe, fast, light, frugal with memory). It is a target, not a claim: In a simple lexer test on 20 MB, couqs 0.14 is still about 6 times slower than C and Rust.
 
 1. **Native speed (in progress).** Next: texts and lists handled directly in machine code (they call the run-time library today), then standalone executables.
 
-2. **Open design questions** (decided by default, change if you disagree): names created inside `/if\` bodies are local to the body; function parameter names are local to their function; there is no `else`; there are no conversion commands between types.
+2. **Open design questions** (decided by default, change if you disagree): names created inside `/if\` bodies are local to the body; function parameter names are local to their function; `/if\` has no `else` (use `/pick\` and `/else\` to choose a value).
 3. A larger standard library (more math, dates, folders, ...). A first small one (math, time, random, files) is in.
 4. A formatter (`chyls fmt`) that rewrites a file with exact 4-space indentation.
 5. More error phases at once (today lexing, parsing and checking each stop the next phase).
