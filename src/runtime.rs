@@ -26,6 +26,13 @@ impl Store {
         }
         s
     }
+    fn truncate(&mut self, n: usize) {
+        match self {
+            Store::Bytes(v) => v.truncate(n),
+            Store::Ints(v) => v.truncate(n),
+            Store::Other(v) => v.truncate(n),
+        }
+    }
     fn len(&self) -> usize {
         match self {
             Store::Bytes(v) => v.len(),
@@ -82,7 +89,15 @@ impl List {
     pub fn to_vec(&self) -> Vec<Val> {
         (0..self.len).map(|i| self.get(i)).collect()
     }
+    /// The first `len` items, sharing the same storage.
+    pub fn front(&self, len: usize) -> List {
+        List { buf: self.buf.clone(), len: len.min(self.len) }
+    }
     pub fn push(&self, item: Val) -> List {
+        // nobody else holds this storage, so what lies past our end can go
+        if Rc::strong_count(&self.buf) == 1 {
+            self.buf.borrow_mut().truncate(self.len);
+        }
         if self.buf.borrow().len() == self.len {
             self.buf.borrow_mut().push(item);
             return List { buf: self.buf.clone(), len: self.len + 1 };

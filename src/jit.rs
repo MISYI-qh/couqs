@@ -438,6 +438,23 @@ extern "C" fn rt_text_len(h: i64) -> i64 {
     })
 }
 
+// /part\\ on a list. A part that starts at 0 shares the storage instead of copying.
+extern "C" fn rt_list_part(h: i64, start: i64, count: i64, cmd: *const Command) -> i64 {
+    let quick = TABLE.with(|t| match &t.borrow()[h as usize] {
+        Val::List(v) if start == 0 && count >= 0 && (count as usize) <= v.len() => Some(v.front(count as usize)),
+        _ => None,
+    });
+    if let Some(v) = quick {
+        return keep(Val::List(v));
+    }
+    let c = unsafe { &*cmd };
+    let args = vec![vec![get(h)], vec![Val::Int(start)], vec![Val::Int(count)]];
+    match RUNTIME.with(|r| r.borrow_mut().builtin(c, args)) {
+        Ok(v) => v.map_or(0, bits),
+        Err(e) => die(&e),
+    }
+}
+
 extern "C" fn rt_text_eq(a: i64, b: i64) -> i64 {
     TABLE.with(|t| {
         let t = t.borrow();
@@ -1366,6 +1383,17 @@ impl<'a, 'f> Lower<'a, 'f> {
                 let h = self.raw(&v)?;
                 Ok(vec![blk(JV::Int(self.call1("rt_text_len", &[h])))])
             }
+            "part" if matches!(one(&pend[0])?.ty(), Some(T::List(_, _))) => {
+                let (list, start, count) = (one(&pend[0])?, one(&pend[1])?, one(&pend[2])?);
+                let t = match list.ty() {
+                    Some(t) => t,
+                    None => return unsup("/part\\ without a list"),
+                };
+                let cmd: &'static Command = Box::leak(Box::new(Command { name: c.name.clone(), span: c.span.clone(), body: None }));
+                let x = [self.raw(&list)?, self.raw(&start)?, self.raw(&count)?, self.iconst(cmd as *const Command as i64)];
+                let h = self.call1("rt_list_part", &x);
+                Ok(vec![blk(JV::of(t, h))])
+            }
             "has" => {
                 let (a, b) = (one(&pend[0])?, one(&pend[1])?);
                 let x = [self.raw(&a)?, self.raw(&b)?];
@@ -2009,6 +2037,7 @@ const RT: &[(&str, &[ir::Type], Option<ir::Type>)] = &[
     ("rt_print_float", &[types::F64], None),
     ("rt_print_bool", &[types::I64], None),
     ("rt_nl", &[], None),
+    ("rt_list_part", &[types::I64, types::I64, types::I64, types::I64], Some(types::I64)),
     ("rt_text_len", &[types::I64], Some(types::I64)),
     ("rt_forever", &[types::I64], None),
     ("rt_skip", &[types::I64, types::I64, types::I64, types::I64], Some(types::I64)),
@@ -2085,6 +2114,7 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     jb.symbol("rt_print_float", rt_print_float as *const u8);
     jb.symbol("rt_print_bool", rt_print_bool as *const u8);
     jb.symbol("rt_nl", rt_nl as *const u8);
+    jb.symbol("rt_list_part", rt_list_part as *const u8);
     jb.symbol("rt_text_len", rt_text_len as *const u8);
     jb.symbol("rt_forever", rt_forever as *const u8);
     jb.symbol("rt_skip", rt_skip as *const u8);
