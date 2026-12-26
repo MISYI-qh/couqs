@@ -163,6 +163,12 @@ extern "C" fn rt_list_len(h: i64) -> i64 {
 }
 
 extern "C" fn rt_list_get(h: i64, k: i64) -> i64 {
+    if let Some(x) = TABLE.with(|t| match &t.borrow()[h as usize] {
+        Val::List(v) => v.int_at(k),
+        _ => None,
+    }) {
+        return x;
+    }
     let item = TABLE.with(|t| match &t.borrow()[h as usize] {
         Val::List(v) => v.get(k as usize),
         _ => Val::Int(0),
@@ -303,6 +309,12 @@ extern "C" fn rt_part(h: i64, start: i64, count: i64, cmd: *const Command) -> i6
 
 // /at\\ and /add\\ without collecting arguments first
 extern "C" fn rt_at(h: i64, i: i64, cmd: *const Command) -> i64 {
+    if let Some(x) = TABLE.with(|t| match &t.borrow()[h as usize] {
+        Val::List(v) => v.int_at(i),
+        _ => None,
+    }) {
+        return x;
+    }
     let item = TABLE.with(|t| match &t.borrow()[h as usize] {
         Val::List(v) if i >= 0 && (i as usize) < v.len() => Some(v.get(i as usize)),
         _ => None,

@@ -89,6 +89,19 @@ impl List {
     pub fn to_vec(&self) -> Vec<Val> {
         (0..self.len).map(|i| self.get(i)).collect()
     }
+    /// A whole number at `i`, read without building a value. None when the
+    /// position is outside the list or the list holds something else.
+    #[inline]
+    pub fn int_at(&self, i: i64) -> Option<i64> {
+        if i < 0 || i as usize >= self.len {
+            return None;
+        }
+        match &*self.buf.borrow() {
+            Store::Bytes(v) => Some(v[i as usize] as i64),
+            Store::Ints(v) => Some(v[i as usize]),
+            Store::Other(_) => None,
+        }
+    }
     /// The first `len` items, sharing the same storage.
     pub fn front(&self, len: usize) -> List {
         List { buf: self.buf.clone(), len: len.min(self.len) }
