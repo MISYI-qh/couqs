@@ -82,7 +82,7 @@ extern "C" fn rt_print_bool(v: i64) {
 
 // Texts and lists live in a table. Loops cut it back after every round.
 thread_local! {
-    static TABLE: RefCell<Vec<Val>> = RefCell::new(Vec::new());
+    static TABLE: RefCell<Vec<Val>> = const { RefCell::new(Vec::new()) };
     static ARGS: RefCell<Vec<Vec<Val>>> = RefCell::new(Vec::new());
     static RUNTIME: RefCell<Runtime> = RefCell::new(Runtime::new());
 }
@@ -512,11 +512,19 @@ extern "C" fn rt_release(mark: i64) {
 // like rt_release, but the value carried by /fold survives
 // two carried values survive; returns the first position, the second is next to it
 extern "C" fn rt_release_keep2(mark: i64, a: i64, b: i64) -> i64 {
-    let (x, y) = (get(a), get(b));
-    rt_release(mark);
-    let first = keep(x);
-    keep(y);
-    first
+    let (m, i, j) = (mark as usize, a as usize, b as usize);
+    forget_view_from(mark);
+    TABLE.with(|t| {
+        let mut t = t.borrow_mut();
+        // values made this round are moved into place, older ones are copied
+        let x = if i >= m && i != j { std::mem::replace(&mut t[i], Val::Int(0)) } else { t[i].clone() };
+        let y = if j >= m && i != j { std::mem::replace(&mut t[j], Val::Int(0)) } else { t[j].clone() };
+        t.truncate(m);
+        t.push(x);
+        t.push(y);
+    });
+    TOP.store(mark + 2, Ordering::Relaxed);
+    mark
 }
 
 extern "C" fn rt_release_keep(mark: i64, h: i64) -> i64 {
