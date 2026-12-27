@@ -312,6 +312,105 @@
         { "" }
         /out\
     )
+    { `types [""] } { `w "" }
+    /def:`lookup\ (
+        { `types }
+        { "" }
+        /fold:`acc:`x\ (
+            { { `x } { { `w } { ":" } /+\ } /has\ }
+            /pick\ (
+                { { { `x } { ":" } /split\ } { 1^ } /at\ }
+                /give\
+            )
+            /else\ (
+                { `acc }
+                /give\
+            )
+            { "" }
+            /out\
+        )
+        { "" }
+        /out\
+    )
+    { `types [""] } { `w "" } { `q "" }
+    /def:`typeof\ (
+        { { { `w } /`first\ } { "`" } /=\ }
+        /pick\ (
+            { `types } { `w }
+            /`lookup\
+            /give\
+        )
+        /else\ (
+            { `w } { `q }
+            /`literal\
+            /give\
+        )
+        { "" }
+        /out\
+    )
+    { `t [""] } { `i 0^ } { `nl "" }
+    /def:`back\ (
+        { { { `t } { { `i } { 1^ } /-\ } /`at\ } { `nl } /=\ }
+        /pick\ (
+            { `i } { 2^ }
+            /-\
+            /give\
+        )
+        /else\ (
+            { `i } { 1^ }
+            /-\
+            /give\
+        )
+        { 0^ }
+        /out\
+    )
+    { `types [""] } { `name "" } { `value "" } { `q "" }
+    /def:`remember\ (
+        { { { `types } { `value } { `q } /`typeof\ } { "" } /=\ }
+        /pick\ (
+            { `types }
+            /give\
+        )
+        /else\ (
+            { `types }
+            { { { `name } { ":" } /+\ } { { `types } { `value } { `q } /`typeof\ } /+\ }
+            /add\
+            /give\
+        )
+        { [""] }
+        /out\
+    )
+    { `types [""] } { `t [""] } { `i 0^ } { `nl "" } { `q "" }
+    /def:`keeptype\ (
+        { { { { `t } { `i } /`at\ } /`named\ } { "" } /=\ }
+        /pick\ (
+            { `types }
+            /give\
+        )
+        /else\ (
+            { { { `t } { { { `t } { `i } { `nl } /`back\ } { 0^ } /-\ } /`at\ } { "}" } /=\ }
+            /pick\ (
+                { { { `t } { { { `t } { `i } { `nl } /`back\ } { 2^ } /-\ } /`at\ } { "{" } /=\ }
+                /pick\ (
+                    { `types } { { { `t } { `i } /`at\ } /`named\ } { { `t } { { { `t } { `i } { `nl } /`back\ } { 1^ } /-\ } /`at\ } { `q }
+                    /`remember\
+                    /give\
+                )
+                /else\ (
+                    { `types }
+                    /give\
+                )
+                /give\
+            )
+            /else\ (
+                { `types }
+                /give\
+            )
+            /give\
+        )
+        { [""] }
+        /out\
+    )
     { `line 0^ } { `hit ?0 }
     /def:`count\ (
         { `hit }
@@ -609,6 +708,15 @@
     /`known<-\
     { `idx }
     { `line 1^ }
+    { `types [""] }
+    /carry:`i\ (
+        { { `line } { { { `t } { `i } /`at\ } { `nl } /=\ } /`count\ }
+        { { `types } { `t } { `i } { `nl } { `q } /`keeptype\ }
+        /next\
+    )
+    /`typed<-\
+    { `idx }
+    { `line 1^ }
     { `seen 0^ }
     /carry:`i\ (
         { { "/+ /- /* /% /= />> /<<" } { { `t } { `i } /`at\ } /`command\ }
@@ -621,15 +729,15 @@
                     /if\ (
                         { { { `t } { { `i } { 6^ } /-\ } /`at\ } { "{" } /=\ }
                         /if\ (
-                            { { { { { `t } { { `i } { 5^ } /-\ } /`at\ } { `q } /`literal\ } { { { `t } { { `i } { 2^ } /-\ } /`at\ } { `q } /`literal\ } /=\ } /!\ }
+                            { { { { `typed } { { `t } { { `i } { 5^ } /-\ } /`at\ } { `q } /`typeof\ } { { `typed } { { `t } { { `i } { 2^ } /-\ } /`at\ } { `q } /`typeof\ } /=\ } /!\ }
                             /if\ (
-                                { { { { `t } { { `i } { 5^ } /-\ } /`at\ } { `q } /`literal\ } { "" } /=\ }
+                                { { { `typed } { { `t } { { `i } { 5^ } /-\ } /`at\ } { `q } /`typeof\ } { "" } /=\ }
                                 /!\
                                 /if\ (
-                                    { { { { `t } { { `i } { 2^ } /-\ } /`at\ } { `q } /`literal\ } { "" } /=\ }
+                                    { { { `typed } { { `t } { { `i } { 2^ } /-\ } /`at\ } { `q } /`typeof\ } { "" } /=\ }
                                     /!\
                                     /if\ (
-                                        { { { { { { "line " } { { `line } /as:text\ } /+\ } { ": " } /+\ } { { { `t } { { `i } { 5^ } /-\ } /`at\ } { `q } /`literal\ } /+\ } { " and " } /+\ } { { { `t } { { `i } { 2^ } /-\ } /`at\ } { `q } /`literal\ } /+\ }
+                                        { { { { { { "line " } { { `line } /as:text\ } /+\ } { ": " } /+\ } { { `typed } { { `t } { { `i } { 5^ } /-\ } /`at\ } { `q } /`typeof\ } /+\ } { " and " } /+\ } { { `typed } { { `t } { { `i } { 2^ } /-\ } /`at\ } { `q } /`typeof\ } /+\ }
                                         /print\
                                         { " cannot be mixed" }
                                         /print\
