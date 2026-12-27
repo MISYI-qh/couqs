@@ -1,5 +1,9 @@
 # Roadmap
 
+Done in 0.15:
+- faster lists, and /drop gives back the memory of a text
+- a first structure parser written in couqs (the compiler still uses the Rust one)
+
 Done in 0.14:
 - a first, simple lexer written in couqs (the compiler still uses the Rust one)
 - /while.carry and /file.carry
