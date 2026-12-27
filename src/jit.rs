@@ -467,6 +467,43 @@ extern "C" fn rt_list_part(h: i64, start: i64, count: i64, cmd: *const Command) 
     }
 }
 
+// entries below this were made while compiling
+static FIXED: AtomicI64 = AtomicI64::new(0);
+
+thread_local! {
+    static TOP_DROPS: RefCell<std::collections::HashSet<usize>> = RefCell::new(Default::default());
+    static STILL_USED: RefCell<Vec<i64>> = RefCell::new(Vec::new());
+}
+
+extern "C" fn rt_still_used(h: i64) {
+    STILL_USED.with(|s| s.borrow_mut().push(h));
+}
+
+// Empties every table entry that holds the dropped text, so its storage is freed.
+// Nothing happens if another name, or the program itself, uses the same text.
+extern "C" fn rt_drop_text(h: i64) {
+    let used = STILL_USED.with(|s| std::mem::take(&mut *s.borrow_mut()));
+    let fixed = FIXED.load(Ordering::Relaxed) as usize;
+    TABLE.with(|t| {
+        let mut t = t.borrow_mut();
+        let gone = match &t[h as usize] {
+            Val::Text(s) => s.clone(),
+            _ => return,
+        };
+        let same = |v: &Val| matches!(v, Val::Text(s) if s.same_storage(&gone));
+        if t[..fixed].iter().any(same) || used.iter().any(|&u| same(&t[u as usize])) {
+            return;
+        }
+        for v in t[fixed..].iter_mut() {
+            if same(v) {
+                *v = Val::Int(0);
+            }
+        }
+    });
+    // the machine code must not keep reading the freed bytes
+    forget_view_from(0);
+}
+
 extern "C" fn rt_text_eq(a: i64, b: i64) -> i64 {
     TABLE.with(|t| {
         let t = t.borrow();
@@ -1530,6 +1567,17 @@ impl<'a, 'f> Lower<'a, 'f> {
                 for n in pend[0].names.iter().flatten() {
                     self.env.remove(n);
                 }
+                // Memory is given back only for a text, and only for a /drop
+                // written at the top level, where no loop can run it twice.
+                let top = TOP_DROPS.with(|d| d.borrow().contains(&(c as *const Command as usize)));
+                if let (true, Ok(JV::Text(h))) = (top, one(&pend[0])) {
+                    // tell the run time which texts other names still use
+                    let others: Vec<Value> = self.env.values().filter_map(|v| if let JV::Text(x) = v { Some(*x) } else { None }).collect();
+                    for x in others {
+                        self.call_rt("rt_still_used", &[x]);
+                    }
+                    self.call_rt("rt_drop_text", &[h]);
+                }
                 Ok(vec![])
             }
             "out" => {
@@ -2057,6 +2105,8 @@ const RT: &[(&str, &[ir::Type], Option<ir::Type>)] = &[
     ("rt_print_float", &[types::F64], None),
     ("rt_print_bool", &[types::I64], None),
     ("rt_nl", &[], None),
+    ("rt_still_used", &[types::I64], None),
+    ("rt_drop_text", &[types::I64], None),
     ("rt_list_part", &[types::I64, types::I64, types::I64, types::I64], Some(types::I64)),
     ("rt_text_len", &[types::I64], Some(types::I64)),
     ("rt_forever", &[types::I64], None),
@@ -2109,6 +2159,12 @@ pub fn compile(items: &[Item], file: &str, lines: &[String]) -> R<Compiled> {
 
 fn compile_inner(items: &[Item]) -> R<Compiled> {
     declare(items)?;
+    TOP_DROPS.with(|d| {
+        *d.borrow_mut() = items.iter().filter_map(|i| match i {
+            Item::Cmd(c) if c.name == "drop" => Some(c as *const Command as usize),
+            _ => None,
+        }).collect();
+    });
     TABLE.with(|t| {
         let mut t = t.borrow_mut();
         t.clear();
@@ -2134,6 +2190,8 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     jb.symbol("rt_print_float", rt_print_float as *const u8);
     jb.symbol("rt_print_bool", rt_print_bool as *const u8);
     jb.symbol("rt_nl", rt_nl as *const u8);
+    jb.symbol("rt_still_used", rt_still_used as *const u8);
+    jb.symbol("rt_drop_text", rt_drop_text as *const u8);
     jb.symbol("rt_list_part", rt_list_part as *const u8);
     jb.symbol("rt_text_len", rt_text_len as *const u8);
     jb.symbol("rt_forever", rt_forever as *const u8);
@@ -2319,5 +2377,7 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     module.clear_context(&mut ctx);
     module.finalize_definitions().map_err(|e| JitError::Internal(e.to_string()))?;
     let main = module.get_finalized_function(main_id);
+    // everything in the table so far was written in the program and stays
+    FIXED.store(TOP.load(Ordering::Relaxed), Ordering::Relaxed);
     Ok(Compiled { _module: module, main })
 }

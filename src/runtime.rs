@@ -158,6 +158,10 @@ impl std::fmt::Display for Str {
 }
 
 impl Str {
+    pub fn same_storage(&self, other: &Str) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+
     pub fn is_ascii_text(&self) -> bool {
         (self.0).1
     }

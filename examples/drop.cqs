@@ -1,0 +1,48 @@
+';' (
+    { "drop.txt" } { "isi file" }
+    /file.write\
+    { "drop.txt" }
+    /file.read\
+    /`a<-\
+    { `a }
+    /`b<-\
+    { `a } { 0^ } { 3^ }
+    /part\
+    /`p<-\
+    { `a }
+    /drop\
+    { `b }
+    /print\
+    { }
+    /nl\
+    { `p }
+    /print\
+    { }
+    /nl\
+    { `b }
+    /drop\
+    { "drop.txt" }
+    /file.read\
+    /`c<-\
+    { `c }
+    /list\
+    /`box<-\
+    { `c }
+    /drop\
+    { `box }
+    /print\
+    { }
+    /nl\
+    { "tetap" }
+    /`w<-\
+    { `w }
+    /drop\
+    { "tetap" }
+    /print\
+    { }
+    /nl\
+    { "selesai" }
+    /print\
+    { }
+    /nl\
+)
