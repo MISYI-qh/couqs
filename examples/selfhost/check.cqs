@@ -380,6 +380,87 @@
         { [""] }
         /out\
     )
+    { `set "" } { `w "" }
+    /def:`iscmd\ (
+        { { { `w } /`first\ } { "/" } /=\ }
+        /pick\ (
+            { `set }
+            { { `w } { 0^ } { { { `w } /len\ } { 1^ } /-\ } /part\ }
+            /has\
+            /give\
+        )
+        /else\ (
+            { ?0 }
+            /give\
+        )
+        { ?0 }
+        /out\
+    )
+    { `types [""] } { `t [""] } { `cmd "" } { `c 0^ } { `nl "" } { `q "" }
+    /def:`result\ (
+        { { "/len /abs /as:int /time.now /random.int /skip:to" } { `cmd } /`iscmd\ }
+        /pick\ (
+            { "a whole number" }
+            /give\
+        )
+        /else\ (
+            { { "/= />> /<< /! /has" } { `cmd } /`iscmd\ }
+            /pick\ (
+                { "?1 or ?0" }
+                /give\
+            )
+            /else\ (
+                { { "/as:text /up /low /trim /join /file.read" } { `cmd } /`iscmd\ }
+                /pick\ (
+                    { "a text" }
+                    /give\
+                )
+                /else\ (
+                    { { "/as:dec /sqrt" } { `cmd } /`iscmd\ }
+                    /pick\ (
+                        { "a decimal" }
+                        /give\
+                    )
+                    /else\ (
+                        { { "/+ /- /* /%" } { `cmd } /`iscmd\ }
+                        /pick\ (
+                            { `types }
+                            { { `t } { { { `t } { { { `t } { `c } { `nl } /`back\ } { 2^ } /-\ } { `nl } /`back\ } { 1^ } /-\ } /`at\ }
+                            { `q }
+                            /`typeof\
+                            /give\
+                        )
+                        /else\ (
+                            { "" }
+                            /give\
+                        )
+                        /give\
+                    )
+                    /give\
+                )
+                /give\
+            )
+            /give\
+        )
+        { "" }
+        /out\
+    )
+    { `types [""] } { `name "" } { `kind "" }
+    /def:`note\ (
+        { { `kind } { "" } /=\ }
+        /pick\ (
+            { `types }
+            /give\
+        )
+        /else\ (
+            { `types }
+            { { { `name } { ":" } /+\ } { `kind } /+\ }
+            /add\
+            /give\
+        )
+        { [""] }
+        /out\
+    )
     { `types [""] } { `t [""] } { `i 0^ } { `nl "" } { `q "" }
     /def:`keeptype\ (
         { { { { `t } { `i } /`at\ } /`named\ } { "" } /=\ }
@@ -397,13 +478,15 @@
                     /give\
                 )
                 /else\ (
-                    { `types }
+                    { `types } { { { `t } { `i } /`at\ } /`named\ } { { `types } { `t } { { `t } { { { `t } { `i } { `nl } /`back\ } { 1^ } /-\ } /`at\ } { { { `t } { `i } { `nl } /`back\ } { 1^ } /-\ } { `nl } { `q } /`result\ }
+                    /`note\
                     /give\
                 )
                 /give\
             )
             /else\ (
-                { `types }
+                { `types } { { { `t } { `i } /`at\ } /`named\ } { { `types } { `t } { { `t } { { `t } { `i } { `nl } /`back\ } /`at\ } { { `t } { `i } { `nl } /`back\ } { `nl } { `q } /`result\ }
+                /`note\
                 /give\
             )
             /give\
@@ -651,6 +734,13 @@
         /next\
     )
     /`left<-\
+    { { { `left } /len\ } { 0^ } />>\ }
+    /if\ (
+        { "the end of the file: a bracket, text or comment is never closed" }
+        /print\
+        { }
+        /nl\
+    )
     { `idx }
     { `line 1^ }
     { `decl [""] }
