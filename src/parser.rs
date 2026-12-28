@@ -229,7 +229,7 @@ impl Parser {
                         || nm.starts_with("fold:")
                         || nm.starts_with("carry:")
                         || nm.starts_with("file.carry:")
-                        || nm == "while.carry"
+                        || nm.starts_with("while.carry")
                         || nm.starts_with("file.each:")
                         || nm == "shape"
                         || nm == "kinds"

@@ -1,0 +1,51 @@
+';' (
+    { { 1^ } { 10^ } /range\ }
+    { `sum 0^ }
+    { `text "" }
+    { `seen [0^] }
+    { `last 0^ }
+    /carry:`x>`sum\ (
+        { { `sum } { `x } /+\ }
+        { { `text } { "." } /+\ }
+        { { `seen } { `x } /add\ }
+        { `x }
+        /next\
+    )
+    /print\
+    { }
+    /nl\
+    { { "a" "b" "c" "d" } /list\ }
+    { `all "" }
+    { `back "" }
+    { `rest [""] }
+    { `count 0^ }
+    /carry:`w>`back\ (
+        { { `all } { `w } /+\ }
+        { { `w } { `back } /+\ }
+        { { `rest } { { `all } { `back } /+\ } /add\ }
+        { { `count } { 1^ } /+\ }
+        /next\
+    )
+    /print\
+    { }
+    /nl\
+    { { `p } { 5^ } /<<\ }
+    { `p 0^ }
+    { `q 1^ }
+    { `log "" }
+    /while.carry>`q\ (
+        { { `p } { 1^ } /+\ }
+        { { `q } { 2^ } /*\ }
+        { { `log } { "x" } /+\ }
+        /next\
+    )
+    /print\
+    { }
+    /nl\
+    { { ?1 } { ?0 } /both\ }
+    /print\
+    { { ?1 } { ?0 } /any\ }
+    /print\
+    { }
+    /nl\
+)

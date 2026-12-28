@@ -196,6 +196,7 @@ a-b-c
 <p>Bentuk adalah nilai dengan bagian bernama: <code>{ `node } /shape\ ( { `value 0^ } { `kids [/node\] } )</code>. Buat isinya dengan <code>/make:`node\</code>, satu blok per bagian, dan ambil bagiannya dengan <code>{ `n } /get:`value\</code>.</p>
 <p>Jenis berisi tepat satu dari beberapa tipe: <code>{ `item } /kinds\ ( { `num 0^ } { `word "" } )</code>. Buat dengan <code>/make:`item.num\</code> dan tangani dengan <code>/match\</code>. Setiap jenis wajib punya cabang.</p>
 <p><code>{ `teks } /drop\</code> di tingkat paling atas juga melepas memori teks yang tidak dipakai nama lain.</p>
+<p><code>/carry:`x\</code> bisa membawa berapa pun nilai; <code>/carry:`x>`b\</code> menghasilkan <code>`b</code> setelah loop. <code>{ a } { b } /both\</code> berarti "dan", <code>/any\</code> berarti "atau".</p>
 <p>Daftar kosong ditulis bersama tipenya: <code>{ [/node\] } /none\</code>. Daun sebuah pohon memakainya.</p>
 <p>Fungsi boleh memanggil dirinya sendiri kalau menulis batas kedalaman, <code>/def:`sum:100^\</code>, dan diawali tipe hasilnya, <code>{ 0^ } /gives\</code>. Melewati batas menghentikan program dengan error. Batasnya paling besar 10000.</p>
 <p>Cabang bisa menghasilkan nilai: <code>{ kondisi } /pick\ ( { a } /give\ ) /else\ ( { b } /give\ )</code>. Kedua sisi wajib ada dan tipenya sama. Cabang <code>/match\</code> bisa menghasilkan nilai dengan cara yang sama.</p>

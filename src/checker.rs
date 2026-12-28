@@ -64,10 +64,14 @@ struct Decl {
     fields: Vec<(String, Ty)>,
 }
 
-fn c_span(it: Option<&Item>) -> Span {
-    match it {
-        Some(Item::Cmd(c)) => c.span.clone(),
-        _ => unreachable!("only called when a command is there"),
+// Some(command) when items[i] is the condition block of a /while.carry\\
+fn waits_for(items: &[Item], i: usize) -> Option<&Command> {
+    if i > 0 && matches!(items[i - 1], Item::Data(_)) {
+        return None;
+    }
+    match items[i + 1..].iter().find(|x| matches!(x, Item::Cmd(_))) {
+        Some(Item::Cmd(c)) if c.name.starts_with("while.carry") => Some(c),
+        _ => None,
     }
 }
 
@@ -101,7 +105,7 @@ struct Checker {
     fold_out: Option<Ty>,
 }
 
-const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range skip:to file.each:`x file.carry:`x while.carry carry:`x next quote line pick else give gives none shape kinds make:`name get:`field match";
+const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range skip:to file.each:`x file.carry:`x while.carry carry:`x next both any quote line pick else give gives none shape kinds make:`name get:`field match";
 
 pub fn check(items: &[Item]) -> Vec<CqsError> {
     let mut c = Checker {
@@ -174,9 +178,9 @@ impl Checker {
         for (i, it) in items.iter().enumerate() {
             match it {
                 Item::Data(db) => {
-                    let p = if matches!(items.get(i + 3), Some(Item::Cmd(c)) if c.name == "while.carry") {
+                    let p = if let Some(cmd) = waits_for(items, i) {
                         self.waiting = Some(db.clone());
-                        Pend::Val(None, c_span(items.get(i + 3)))
+                        Pend::Val(None, cmd.span.clone())
                     } else {
                         self.eval_block(db)
                     };
@@ -368,7 +372,9 @@ impl Checker {
             || name.starts_with("file.each:")
             || name.starts_with("carry:")
             || name.starts_with("file.carry:")
-            || name == "while.carry"
+            || name.starts_with("while.carry")
+            || name == "both"
+            || name == "any"
             || name == "quote"
             || name == "line"
             || (name.starts_with('`') && !name.ends_with("<-"));
@@ -411,7 +417,7 @@ impl Checker {
         if let Some(var) = name.strip_prefix("carry:").or_else(|| name.strip_prefix("file.carry:")) {
             return self.exec_carry(c, Some(var), pend, &span);
         }
-        if name == "while.carry" {
+        if name.starts_with("while.carry") {
             return self.exec_carry(c, None, pend, &span);
         }
         if name == "next" {
@@ -447,6 +453,17 @@ impl Checker {
             }
             self.names.remove(var);
             return Vec::new();
+        }
+        // { a } { b } /both\\  (and)      { a } { b } /any\\  (or)
+        if name == "both" || name == "any" {
+            if pend.len() != 2 {
+                self.shape_err(&span, &format!("/{}\\ needs two blocks", name), "write { a } { b } /both\\ or { a } { b } /any\\");
+            } else {
+                for p in &pend {
+                    let _ = self.want(p, &format!("/{}\\", name), &Ty::Bool);
+                }
+            }
+            return vec![Pend::Val(Some(Ty::Bool), span.clone())];
         }
         if name == "match" {
             return self.exec_match(c, pend, allow_new, &span);
@@ -703,10 +720,13 @@ impl Checker {
     // /while.carry\\ repeats for as long as its condition block is ?1
     fn exec_carry(&mut self, c: &Command, var: Option<&str>, pend: Vec<Pend>, span: &Span) -> Vec<Pend> {
         let condition = if var.is_none() { self.waiting.take() } else { None };
-        let how = "write { list } { `a 0^ } { `b [0^] } /carry:`x\\ ( ... { new a } { new b } /next\\ )";
+        let how = "write { list } { `a 0^ } { `b [0^] } /carry:`x>`b\\ ( ... { new a } { new b } /next\\ )";
+        // /carry:`x>`b\\ gives `b after the loop; without > it is the last one
+        let var = var.map(|v| v.split_once('>').map_or(v, |x| x.0));
+        let chosen = c.name.split_once('>').map(|x| x.1.to_string());
         let none = vec![Pend::Val(None, span.clone())];
-        if pend.len() != 3 {
-            self.shape_err(span, "/carry\\ needs a list and two { `name start } blocks", how);
+        if pend.len() < 2 {
+            self.shape_err(span, "/carry\\ needs a list and at least one { `name start } block", how);
             return none;
         }
         let item = if var.is_none() {
@@ -742,13 +762,23 @@ impl Checker {
                 }
             }
         }
-        let mut names = vec![vars[0].0.clone(), vars[1].0.clone()];
+        let mut names: Vec<String> = vars.iter().map(|v| v.0.clone()).collect();
         names.extend(var.map(|v| v.to_string()));
         let clash = names.iter().enumerate().any(|(i, n)| !valid_name(n) || self.names.contains_key(n) || names[..i].contains(n));
         if clash {
-            self.shape_err(span, "the names of /carry\\ are invalid, repeated or already in use", "use three different names that are not visible here");
+            self.shape_err(span, "the names of /carry\\ are invalid, repeated or already in use", "use different names that are not visible here");
             return none;
         }
+        let result = match &chosen {
+            Some(n) => match vars.iter().find(|v| &v.0 == n) {
+                Some(v) => v.1.clone(),
+                None => {
+                    self.shape_err(span, &format!("{} is not one of the carried names", n), "name one of the carried values after >");
+                    return none;
+                }
+            },
+            None => vars[vars.len() - 1].1.clone(),
+        };
         for (n, t) in vars.iter().cloned().chain(var.map(|v| v.to_string()).zip(item)) {
             self.names.insert(n, Some(t));
         }
@@ -766,12 +796,12 @@ impl Checker {
         self.created.push(Vec::new());
         self.nested += 1;
         let left = self.run_items(if ends { &body[..body.len() - 1] } else { body }, false);
-        if ends && left.len() == 2 {
+        if ends && left.len() == vars.len() {
             for (p, (_, t)) in left.iter().zip(vars.iter()) {
                 let _ = self.want(p, "/next\\", t);
             }
         } else {
-            self.shape_err(span, "the body of /carry\\ must end with { new a } { new b } /next\\", how);
+            self.shape_err(span, "the body of /carry\\ must end with one new value for every carried name, then /next\\", how);
         }
         self.nested -= 1;
         for n in self.created.pop().unwrap_or_default() {
@@ -780,7 +810,7 @@ impl Checker {
         for n in &names {
             self.names.remove(n);
         }
-        vec![Pend::Val(Some(vars[1].1.clone()), span.clone())]
+        vec![Pend::Val(Some(result), span.clone())]
     }
 
     // { [/node\\] } /none\\   an empty list of the type shown

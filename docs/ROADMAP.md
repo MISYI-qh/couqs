@@ -1,6 +1,7 @@
 # Roadmap
 
 Done in 0.15:
+- (not released yet) /both, /any, and /carry with any number of values
 - faster lists, and /drop gives back the memory of a text
 - a first structure parser written in couqs (the compiler still uses the Rust one)
 

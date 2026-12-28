@@ -504,6 +504,25 @@ extern "C" fn rt_drop_text(h: i64) {
     forget_view_from(0);
 }
 
+// three or more carried values survive the end of a round
+thread_local! {
+    static KEPT: RefCell<Vec<i64>> = RefCell::new(Vec::new());
+}
+
+extern "C" fn rt_keep_push(h: i64) {
+    KEPT.with(|k| k.borrow_mut().push(h));
+}
+
+// returns the position of the first one; the others follow it
+extern "C" fn rt_keep_commit(mark: i64) -> i64 {
+    let values: Vec<Val> = KEPT.with(|k| std::mem::take(&mut *k.borrow_mut())).into_iter().map(get).collect();
+    rt_release(mark);
+    for v in values {
+        keep(v);
+    }
+    mark
+}
+
 extern "C" fn rt_text_eq(a: i64, b: i64) -> i64 {
     TABLE.with(|t| {
         let t = t.borrow();
@@ -1244,7 +1263,8 @@ impl<'a, 'f> Lower<'a, 'f> {
                 Item::Data(db) => {
                     let is_condition = matches!(items.get(i + 1), Some(Item::Data(_)))
                         && matches!(items.get(i + 2), Some(Item::Cmd(c)) if c.name == "loop")
-                        || matches!(items.get(i + 3), Some(Item::Cmd(c)) if c.name == "while.carry");
+                        || (i == 0 || matches!(items[i - 1], Item::Cmd(_)))
+                            && matches!(items[i + 1..].iter().find(|x| matches!(x, Item::Cmd(_))), Some(Item::Cmd(c)) if c.name.starts_with("while.carry"));
                     let b = if is_condition {
                         Blk { vals: Vec::new(), names: Vec::new(), lazy: Some(db) }
                     } else {
@@ -1451,6 +1471,15 @@ impl<'a, 'f> Lower<'a, 'f> {
                 let h = self.call1("rt_list_part", &x);
                 Ok(vec![blk(JV::of(t, h))])
             }
+            "both" | "any" => {
+                match (one(&pend[0])?, one(&pend[1])?) {
+                    (JV::Bool(a), JV::Bool(b)) => {
+                        let r = if name == "both" { self.b.ins().band(a, b) } else { self.b.ins().bor(a, b) };
+                        Ok(vec![blk(JV::Bool(r))])
+                    }
+                    _ => unsup("/both\\ or /any\\ on something else"),
+                }
+            }
             "has" => {
                 let (a, b) = (one(&pend[0])?, one(&pend[1])?);
                 let x = [self.raw(&a)?, self.raw(&b)?];
@@ -1527,7 +1556,7 @@ impl<'a, 'f> Lower<'a, 'f> {
                 let h = self.literal(if name == "quote" { "\"" } else { "\n" });
                 Ok(vec![blk(JV::Text(h))])
             }
-            n if n.starts_with("carry:") || n.starts_with("file.carry:") || n == "while.carry" => self.lower_carry(c, pend),
+            n if n.starts_with("carry:") || n.starts_with("file.carry:") || n.starts_with("while.carry") => self.lower_carry(c, pend),
             "skip:to" => {
                 let mut x = Vec::new();
                 for b in &pend {
@@ -1808,7 +1837,9 @@ impl<'a, 'f> Lower<'a, 'f> {
 
     fn lower_carry<'i>(&mut self, c: &Command, pend: Vec<Blk<'i>>) -> R<Vec<Blk<'i>>> {
         // what drives the rounds: a list, the lines of a file, or a condition
-        let item_name = c.name.split_once(':').map(|x| x.1.to_string());
+        let chosen = c.name.split_once('>').map(|x| x.1.to_string());
+        let head_name = c.name.split('>').next().unwrap_or_default();
+        let item_name = head_name.split_once(':').map(|x| x.1.to_string());
         let cmd: &'static Command = Box::leak(Box::new(Command { name: c.name.clone(), span: c.span.clone(), body: None }));
         let cmd = self.iconst(cmd as *const Command as i64);
         let list = if c.name.starts_with("carry:") { Some(self.source(one(&pend[0])?)?) } else { None };
@@ -1844,12 +1875,14 @@ impl<'a, 'f> Lower<'a, 'f> {
             self.b.append_block_param(head, clif_ty(*t));
         }
         let zero = self.iconst(0);
-        self.b.ins().jump(head, &[zero, start[0], start[1]]);
+        let mut first = vec![zero];
+        first.extend(&start);
+        self.b.ins().jump(head, &first);
         self.b.switch_to_block(head);
         let p: Vec<Value> = self.b.block_params(head).to_vec();
         let k = p[0];
         let saved = self.env.clone();
-        for i in 0..2 {
+        for i in 0..names.len() {
             self.env.insert(names[i].clone(), JV::of(tys[i], p[i + 1]));
         }
         if let Some((et, count, src)) = list {
@@ -1887,8 +1920,8 @@ impl<'a, 'f> Lower<'a, 'f> {
         }
         let body = body_of(c);
         let left = self.lower_items(&body[..body.len().saturating_sub(1)])?;
-        if left.len() != 2 {
-            return unsup("/next\\ without two values");
+        if left.len() != names.len() {
+            return unsup("/next\\ with the wrong number of values");
         }
         let mut next = Vec::new();
         for b in &left {
@@ -1896,21 +1929,39 @@ impl<'a, 'f> Lower<'a, 'f> {
             next.push(self.raw(&v)?);
         }
         // drop everything this round made, except what is carried on
-        match (in_table(tys[0]), in_table(tys[1])) {
-            (true, true) => {
-                let first = self.call1("rt_release_keep2", &[mark, next[0], next[1]]);
-                next[0] = first;
-                next[1] = self.b.ins().iadd_imm(first, 1);
+        let held: Vec<usize> = (0..tys.len()).filter(|&i| in_table(tys[i])).collect();
+        match held.as_slice() {
+            [] => self.release(mark),
+            [a] => next[*a] = self.release_keep(mark, next[*a]),
+            [a, b] => {
+                let first = self.call1("rt_release_keep2", &[mark, next[*a], next[*b]]);
+                next[*a] = first;
+                next[*b] = self.b.ins().iadd_imm(first, 1);
             }
-            (true, false) => next[0] = self.release_keep(mark, next[0]),
-            (false, true) => next[1] = self.release_keep(mark, next[1]),
-            (false, false) => self.release(mark),
+            many => {
+                for &i in many {
+                    self.call_rt("rt_keep_push", &[next[i]]);
+                }
+                let first = self.call1("rt_keep_commit", &[mark]);
+                for (n, &i) in many.iter().enumerate() {
+                    next[i] = self.b.ins().iadd_imm(first, n as i64);
+                }
+            }
         }
         self.env = saved;
         let k2 = self.b.ins().iadd_imm(k, 1);
-        self.b.ins().jump(head, &[k2, next[0], next[1]]);
+        let mut again = vec![k2];
+        again.extend(&next);
+        self.b.ins().jump(head, &again);
         self.b.switch_to_block(done);
-        Ok(vec![blk(JV::of(tys[1], p[2]))])
+        let out = match &chosen {
+            Some(n) => match names.iter().position(|x| x == n) {
+                Some(i) => i,
+                None => return unsup("/carry\\ result is not a carried name"),
+            },
+            None => names.len() - 1,
+        };
+        Ok(vec![blk(JV::of(tys[out], p[out + 1]))])
     }
 
     fn lower_repeat<'i>(&mut self, c: &Command, pend: Vec<Blk<'i>>) -> R<Vec<Blk<'i>>> {
@@ -2105,6 +2156,8 @@ const RT: &[(&str, &[ir::Type], Option<ir::Type>)] = &[
     ("rt_print_float", &[types::F64], None),
     ("rt_print_bool", &[types::I64], None),
     ("rt_nl", &[], None),
+    ("rt_keep_push", &[types::I64], None),
+    ("rt_keep_commit", &[types::I64], Some(types::I64)),
     ("rt_still_used", &[types::I64], None),
     ("rt_drop_text", &[types::I64], None),
     ("rt_list_part", &[types::I64, types::I64, types::I64, types::I64], Some(types::I64)),
@@ -2190,6 +2243,8 @@ fn compile_inner(items: &[Item]) -> R<Compiled> {
     jb.symbol("rt_print_float", rt_print_float as *const u8);
     jb.symbol("rt_print_bool", rt_print_bool as *const u8);
     jb.symbol("rt_nl", rt_nl as *const u8);
+    jb.symbol("rt_keep_push", rt_keep_push as *const u8);
+    jb.symbol("rt_keep_commit", rt_keep_commit as *const u8);
     jb.symbol("rt_still_used", rt_still_used as *const u8);
     jb.symbol("rt_drop_text", rt_drop_text as *const u8);
     jb.symbol("rt_list_part", rt_list_part as *const u8);
