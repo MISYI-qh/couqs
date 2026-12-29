@@ -97,6 +97,8 @@ struct Checker {
     decls: HashMap<String, Decl>,
     /// the condition of /while.carry\\, checked once its names exist
     waiting: Option<DataBlock>,
+    /// how many ( bodies ) surround the current item
+    body_depth: usize,
     created: Vec<Vec<String>>,
     nested: usize,
     cur_fn: bool,
@@ -115,6 +117,7 @@ pub fn check(items: &[Item]) -> Vec<CqsError> {
         funcs: HashMap::new(),
         decls: HashMap::new(),
         waiting: None,
+        body_depth: 0,
         created: vec![Vec::new()],
         nested: 0,
         cur_fn: false,
@@ -227,7 +230,9 @@ impl Checker {
                 Pend::Atoms(infos, db.span.clone())
             }
             Block::Chain(items) => {
+                let outer = std::mem::replace(&mut self.body_depth, 0);
                 let left = self.run_items(items, false);
+                self.body_depth = outer;
                 if left.len() == 1 {
                     let ty = self.one_ty(&left[0], "a { } block");
                     Pend::Val(ty, db.span.clone())
@@ -385,7 +390,24 @@ impl Checker {
         }
     }
 
+    // A name created inside a ( body ) is visible only in that body.
     fn exec(&mut self, c: &Command, pend: Vec<Pend>, allow_new: bool) -> Vec<Pend> {
+        if c.body.is_none() {
+            return self.exec_command(c, pend, allow_new);
+        }
+        self.created.push(Vec::new());
+        self.body_depth += 1;
+        let out = self.exec_command(c, pend, allow_new);
+        self.body_depth -= 1;
+        for n in self.created.pop().unwrap_or_default() {
+            self.names.remove(&n);
+            // the name is free again once its body is over
+            self.ever.remove(&n);
+        }
+        out
+    }
+
+    fn exec_command(&mut self, c: &Command, pend: Vec<Pend>, allow_new: bool) -> Vec<Pend> {
         let name = c.name.as_str();
         let span = c.span.clone();
         let is_def = name.starts_with("def:");
@@ -677,6 +699,7 @@ impl Checker {
         self.nested -= 1;
         for n in self.created.pop().unwrap_or_default() {
             self.names.remove(&n);
+            self.ever.remove(&n);
         }
         result
     }
@@ -1092,14 +1115,15 @@ impl Checker {
             return Vec::new();
         }
         let ty = self.one_ty(&pend[0], "storing a value");
-        if !allow_new {
+        // at the top level, and inside any ( body ), but never inside a { } block
+        if !allow_new && self.body_depth == 0 {
             self.errs.push(mk(
                 "E041",
                 span,
                 &format!("the name {} is created here", base),
-                "names cannot be created inside loops or function bodies",
-                "a command that works without creating a name",
-                "create the name outside the loop or function",
+                "names cannot be created inside a { } block",
+                "a place where the name would stay visible",
+                "create the name outside the { } block",
             ));
             return Vec::new();
         }
@@ -1296,6 +1320,10 @@ impl Checker {
         self.nested -= 1;
         self.cur_fn = false;
         self.report_unused(&left);
+        // names made inside the function are free again
+        for n in self.created.iter().flatten() {
+            self.ever.remove(n);
+        }
         self.names = saved_names;
         self.created = saved_created;
 

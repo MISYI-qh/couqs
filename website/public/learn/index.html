@@ -83,7 +83,7 @@ text
 <li>A name starts with a backtick, then a lowercase letter, then lowercase letters, digits or <code>_</code>.</li>
 <li>Values never change. To "change" one, create a new name.</li>
 <li>A name can be created once, ever. <code>/drop\</code> removes it, but it stays locked.</li>
-<li>Names cannot be created inside loops or function bodies.</li>
+<li>A name created inside a <code>( ... )</code> body exists only in that body. Names cannot be created inside a <code>{ }</code> block.</li>
 </ul>
 
 <h2 id="math">Math and comparing</h2>

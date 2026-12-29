@@ -67,7 +67,7 @@ Types are never mixed and never converted automatically.
 - `{ 5^ } /`age<-\` stores a value. Names start with a backtick: `` `age ``.
 - Values never change. A name can be created once, ever.
 - `{ `age } /drop\` removes a name; it stays locked and cannot be reused.
-- Names cannot be created inside loops or function bodies.
+- A name created inside a `( ... )` body exists only there. Names cannot be created inside a `{ }` block.
 
 ## Commands
 

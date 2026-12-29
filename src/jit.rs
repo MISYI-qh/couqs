@@ -1638,7 +1638,10 @@ impl<'a, 'f> Lower<'a, 'f> {
     }
 
     fn lower_body(&mut self, c: &Command) -> R<()> {
+        // names made in the body end with it
+        let outer = self.env.clone();
         let left = self.lower_items(body_of(c))?;
+        self.env = outer;
         if !left.is_empty() {
             return unsup("unused data in a body");
         }

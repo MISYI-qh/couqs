@@ -184,7 +184,7 @@ EN_HOME = r"""
     <li><div><h3>Types never mix.</h3>
       <p><code>5^</code> is a whole number, <code>5.0^^</code> a decimal, <code>"5"</code> a text. Put one next to another and the program does not run. There is no automatic conversion.</p></div></li>
     <li><div><h3>A name is born once.</h3>
-      <p>Values never change. A name, once created, is locked for the whole program, even after you drop it.</p>
+      <p>Values never change. A top-level name, once created, is locked for the whole program, even after you drop it.</p>
       <p class="ex"><code>{ 5^ } /`age&lt;-\</code></p></div></li>
     <li><div><h3>Errors explain themselves.</h3>
       <p>Where it is, what is wrong, why, what is missing, how to fix it. You get every error of a phase at once, and nothing runs until they are gone.</p></div></li>
@@ -327,7 +327,7 @@ EN_LEARN = r"""
 <li>A name starts with a backtick, then a lowercase letter, then lowercase letters, digits or <code>_</code>.</li>
 <li>Values never change. To "change" one, create a new name.</li>
 <li>A name can be created once, ever. <code>/drop\</code> removes it, but it stays locked.</li>
-<li>Names cannot be created inside loops or function bodies.</li>
+<li>A name created inside a <code>( ... )</code> body exists only in that body. Names cannot be created inside a <code>{ }</code> block.</li>
 </ul>
 
 <h2 id="math">Math and comparing</h2>
@@ -776,7 +776,7 @@ ID_LEARN = r"""
 <li>Nama diawali backtick, lalu huruf kecil, lalu huruf kecil, angka, atau <code>_</code>.</li>
 <li>Nilai tidak pernah berubah. Untuk "mengubah", buat nama baru.</li>
 <li>Sebuah nama hanya bisa dibuat sekali, selamanya. <code>/drop\</code> menghapusnya, tapi namanya tetap terkunci.</li>
-<li>Nama tidak boleh dibuat di dalam loop atau badan fungsi.</li>
+<li>Nama yang dibuat di dalam badan <code>( ... )</code> hanya ada di badan itu. Nama tidak boleh dibuat di dalam blok <code>{ }</code>.</li>
 </ul>
 
 <h2 id="math">Hitung dan banding</h2>

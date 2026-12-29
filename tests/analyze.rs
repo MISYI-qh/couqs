@@ -96,11 +96,10 @@ fn repeat_needs_a_whole_number_and_each_needs_a_list() {
 }
 
 #[test]
-fn loops_still_cannot_create_names() {
-    has(
-        "';' (\n    { 2^ } /repeat:`i\\ (\n        { 1^ } /`z<-\\\n    )\n)\n",
-        "E041",
-    );
+fn a_name_made_in_a_body_ends_with_it() {
+    let inside = "';' (\n    { 2^ } /repeat:`i\\ (\n        { 1^ } /`z<-\\\n        { `z } /print\\\n    )\n)\n";
+    clean(inside);
+    has("';' (\n    { 2^ } /repeat:`i\\ (\n        { 1^ } /`z<-\\\n    )\n    { `z } /print\\\n)\n", "E022");
 }
 
 #[test]
