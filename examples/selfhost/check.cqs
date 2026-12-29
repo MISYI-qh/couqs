@@ -1,27 +1,4 @@
 ';' (
-    { `t [""] } { `i 0^ }
-    /def:`at\ (
-        { { `i } { 0^ } /<<\ }
-        /pick\ (
-            { "" }
-            /give\
-        )
-        /else\ (
-            { { `i } { { `t } /len\ } /<<\ }
-            /pick\ (
-                { `t } { `i }
-                /at\
-                /give\
-            )
-            /else\ (
-                { "" }
-                /give\
-            )
-            /give\
-        )
-        { "" }
-        /out\
-    )
     { `s [""] }
     /def:`top\ (
         { { { `s } /len\ } { 0^ } /=\ }
@@ -30,9 +7,7 @@
             /give\
         )
         /else\ (
-            { `s }
-            { { { `s } /len\ } { 1^ } /-\ }
-            /at\
+            { { `s } { { { `s } /len\ } { 1^ } /-\ } /at\ }
             /give\
         )
         { "" }
@@ -46,183 +21,21 @@
             /give\
         )
         /else\ (
-            { `s } { 0^ }
-            { { { `s } /len\ } { 1^ } /-\ }
-            /part\
+            { { `s } { 0^ } { { { `s } /len\ } { 1^ } /-\ } /part\ }
             /give\
         )
         { [""] }
         /out\
     )
     { `w "" }
-    /def:`first\ (
+    /def:`name_of\ (
         { { { `w } /len\ } { 0^ } /=\ }
         /pick\ (
             { "" }
             /give\
         )
         /else\ (
-            { `w } { 0^ } { 1^ }
-            /part\
-            /give\
-        )
-        { "" }
-        /out\
-    )
-    { `w "" }
-    /def:`last\ (
-        { { { `w } /len\ } { 0^ } /=\ }
-        /pick\ (
-            { "" }
-            /give\
-        )
-        /else\ (
-            { `w }
-            { { { `w } /len\ } { 1^ } /-\ }
-            { 1^ }
-            /part\
-            /give\
-        )
-        { "" }
-        /out\
-    )
-    { `s [""] } { `w "" } { `q "" }
-    /def:`step\ (
-        { { { `s } /`top\ } { `q } /=\ }
-        /pick\ (
-            { { { `w } /`last\ } { `q } /=\ }
-            /pick\ (
-                { `s }
-                /`pop\
-                /give\
-            )
-            /else\ (
-                { `s }
-                /give\
-            )
-            /give\
-        )
-        /else\ (
-            { { { `s } /`top\ } { "#" } /=\ }
-            /pick\ (
-                { { `w } { "#" } /=\ }
-                /pick\ (
-                    { `s }
-                    /`pop\
-                    /give\
-                )
-                /else\ (
-                    { `s }
-                    /give\
-                )
-                /give\
-            )
-            /else\ (
-                { { { `w } /`first\ } { `q } /=\ }
-                /pick\ (
-                    { { { `w } /len\ } { 1^ } /=\ }
-                    /pick\ (
-                        { `s } { `q }
-                        /add\
-                        /give\
-                    )
-                    /else\ (
-                        { { { `w } /`last\ } { `q } /=\ }
-                        /pick\ (
-                            { `s }
-                            /give\
-                        )
-                        /else\ (
-                            { `s } { `q }
-                            /add\
-                            /give\
-                        )
-                        /give\
-                    )
-                    /give\
-                )
-                /else\ (
-                    { { `w } { "#" } /=\ }
-                    /pick\ (
-                        { `s } { "#" }
-                        /add\
-                        /give\
-                    )
-                    /else\ (
-                        { { "{(" } { `w } /has\ }
-                        /pick\ (
-                            { { { `w } /len\ } { 1^ } /=\ }
-                            /pick\ (
-                                { `s } { `w }
-                                /add\
-                                /give\
-                            )
-                            /else\ (
-                                { `s }
-                                /give\
-                            )
-                            /give\
-                        )
-                        /else\ (
-                            { { `w } { "}" } /=\ }
-                            /pick\ (
-                                { { { `s } /`top\ } { "{" } /=\ }
-                                /pick\ (
-                                    { `s }
-                                    /`pop\
-                                    /give\
-                                )
-                                /else\ (
-                                    { `s }
-                                    /give\
-                                )
-                                /give\
-                            )
-                            /else\ (
-                                { { `w } { ")" } /=\ }
-                                /pick\ (
-                                    { { { `s } /`top\ } { "(" } /=\ }
-                                    /pick\ (
-                                        { `s }
-                                        /`pop\
-                                        /give\
-                                    )
-                                    /else\ (
-                                        { `s }
-                                        /give\
-                                    )
-                                    /give\
-                                )
-                                /else\ (
-                                    { `s }
-                                    /give\
-                                )
-                                /give\
-                            )
-                            /give\
-                        )
-                        /give\
-                    )
-                    /give\
-                )
-                /give\
-            )
-            /give\
-        )
-        { [""] }
-        /out\
-    )
-    { `w "" }
-    /def:`named\ (
-        { { `w } { "<-" } /has\ }
-        /pick\ (
-            { `w } { 1^ }
-            { { { `w } /len\ } { 4^ } /-\ }
-            /part\
-            /give\
-        )
-        /else\ (
-            { "" }
+            { { `w } { 1^ } { { { `w } /len\ } { 2^ } /-\ } /part\ }
             /give\
         )
         { "" }
@@ -230,33 +43,43 @@
     )
     { `w "" } { `q "" }
     /def:`literal\ (
-        { { { `w } /`first\ } { `q } /=\ }
+        { { `w } { 0^ } { 1^ } /part\ }
+        /`f<-\
+        { { `f } { `q } /=\ }
         /pick\ (
-            { "a text" }
+            { { "text " } { { `w } /`name_of\ } /+\ }
             /give\
         )
         /else\ (
-            { { { `w } /`last\ } { "^" } /=\ }
+            { { `f } { "`" } /=\ }
             /pick\ (
-                { { `w } { "^^" } /has\ }
-                /pick\ (
-                    { "a decimal" }
-                    /give\
-                )
-                /else\ (
-                    { "a whole number" }
-                    /give\
-                )
+                { { "name " } { `w } /+\ }
                 /give\
             )
             /else\ (
-                { { { `w } /`first\ } { "?" } /=\ }
+                { { `f } { "?" } /=\ }
                 /pick\ (
-                    { "?1 or ?0" }
+                    { { "bool " } { { `w } { 1^ } { 1^ } /part\ } /+\ }
                     /give\
                 )
                 /else\ (
-                    { "" }
+                    { { `f } { "/" } /=\ }
+                    /pick\ (
+                        { { "named " } { { `w } /`name_of\ } /+\ }
+                        /give\
+                    )
+                    /else\ (
+                        { { `w } { "^^" } /has\ }
+                        /pick\ (
+                            { { "dec " } { { `w } { 0^ } { { { `w } /len\ } { 2^ } /-\ } /part\ } /+\ }
+                            /give\
+                        )
+                        /else\ (
+                            { { "int " } { { `w } { 0^ } { { { `w } /len\ } { 1^ } /-\ } /part\ } /+\ }
+                            /give\
+                        )
+                        /give\
+                    )
                     /give\
                 )
                 /give\
@@ -266,365 +89,69 @@
         { "" }
         /out\
     )
-    { `list [""] } { `w "" }
-    /def:`found\ (
-        { { { "|" } { { `list } { "|" } /join\ } /+\ } { "|" } /+\ }
-        { { { "|" } { `w } /+\ } { "|" } /+\ }
-        /has\
-        { ?0 }
-        /out\
-    )
-    { `set "" } { `w "" }
-    /def:`iscmd\ (
-        { { { `w } /`first\ } { "/" } /=\ }
+    { `s [""] } { `desc "" } { `where "" }
+    /def:`opening:20^\ (
+        { "" }
+        /gives\
+        { { `s } /`top\ }
+        /`t<-\
+        { { { `t } { 0^ } { 1^ } /part\ } { "[" } /=\ }
         /pick\ (
-            { `set }
-            { { `w } { 0^ } { { { `w } /len\ } { 1^ } /-\ } /part\ }
-            /has\
+            { { { `s } /`pop\ } { { "list " } { `desc } /+\ } { { `t } { 2^ } { { { `t } /len\ } { 2^ } /-\ } /part\ } /`opening\ }
             /give\
         )
         /else\ (
-            { ?0 }
+            { { { `where } { " " } /+\ } { `desc } /+\ }
             /give\
         )
-        { ?0 }
+        { "" }
         /out\
     )
-    { `types [""] } { `w "" }
-    /def:`lookup\ (
-        { `types }
+    { `e "" }
+    /def:`bare\ (
+        { { { `e } /len\ } { 2^ } />>\ }
+        /pick\ (
+            { { { { `e } { 2^ } { { { `e } /len\ } { 2^ } /-\ } /part\ } { " " } /split\ } { 0^ } /at\ }
+            /give\
+        )
+        /else\ (
+            { "" }
+            /give\
+        )
         { "" }
-        /fold:`acc:`x\ (
-            { { `x } { { `w } { ":" } /+\ } /has\ }
+        /out\
+    )
+    { `l [""] } { `k 0^ }
+    /def:`word\ (
+        { { `k } { { `l } /len\ } /<<\ }
+        /pick\ (
+            { { `l } { `k } /at\ }
+            /give\
+        )
+        /else\ (
+            { "" }
+            /give\
+        )
+        { "" }
+        /out\
+    )
+    { `args [""] }
+    /def:`declared_in\ (
+        { `args }
+        { `acc [""] }
+        /carry:`a>`acc\ (
+            { { { { `a } { "            " } /+\ } { 0^ } { 2^ } /part\ } { "d:" } /=\ }
             /pick\ (
-                { { { `x } { ":" } /split\ } { 1^ } /at\ }
+                { { `acc } { { { `a } { "  " } /+\ } { 2^ } { { { `a } /len\ } { 2^ } /-\ } /part\ } /add\ }
                 /give\
             )
             /else\ (
                 { `acc }
                 /give\
             )
-            { "" }
-            /out\
-        )
-        { "" }
-        /out\
-    )
-    { `types [""] } { `w "" } { `q "" }
-    /def:`typeof\ (
-        { { { `w } /`first\ } { "`" } /=\ }
-        /pick\ (
-            { `types } { `w }
-            /`lookup\
-            /give\
-        )
-        /else\ (
-            { `w } { `q }
-            /`literal\
-            /give\
-        )
-        { "" }
-        /out\
-    )
-    { `t [""] } { `i 0^ } { `nl "" }
-    /def:`back\ (
-        { { { `t } { { `i } { 1^ } /-\ } /`at\ } { `nl } /=\ }
-        /pick\ (
-            { `i } { 2^ }
-            /-\
-            /give\
-        )
-        /else\ (
-            { `i } { 1^ }
-            /-\
-            /give\
-        )
-        { 0^ }
-        /out\
-    )
-    { `types [""] } { `t [""] } { `cmd "" } { `c 0^ } { `nl "" } { `q "" }
-    /def:`result\ (
-        { { "/len /abs /as:int /time.now /random.int /skip:to" } { `cmd } /`iscmd\ }
-        /pick\ (
-            { "a whole number" }
-            /give\
-        )
-        /else\ (
-            { { "/= />> /<< /! /has" } { `cmd } /`iscmd\ }
-            /pick\ (
-                { "?1 or ?0" }
-                /give\
-            )
-            /else\ (
-                { { "/as:text /up /low /trim /join /file.read" } { `cmd } /`iscmd\ }
-                /pick\ (
-                    { "a text" }
-                    /give\
-                )
-                /else\ (
-                    { { "/as:dec /sqrt" } { `cmd } /`iscmd\ }
-                    /pick\ (
-                        { "a decimal" }
-                        /give\
-                    )
-                    /else\ (
-                        { { "/+ /- /* /%" } { `cmd } /`iscmd\ }
-                        /pick\ (
-                            { `types }
-                            { { `t } { { { `t } { { { `t } { `c } { `nl } /`back\ } { 2^ } /-\ } { `nl } /`back\ } { 1^ } /-\ } /`at\ }
-                            { `q }
-                            /`typeof\
-                            /give\
-                        )
-                        /else\ (
-                            { "" }
-                            /give\
-                        )
-                        /give\
-                    )
-                    /give\
-                )
-                /give\
-            )
-            /give\
-        )
-        { "" }
-        /out\
-    )
-    { `types [""] } { `name "" } { `kind "" }
-    /def:`note\ (
-        { { `kind } { "" } /=\ }
-        /pick\ (
-            { `types }
-            /give\
-        )
-        /else\ (
-            { `types }
-            { { { `name } { ":" } /+\ } { `kind } /+\ }
-            /add\
-            /give\
-        )
-        { [""] }
-        /out\
-    )
-    { `t [""] } { `i 0^ } { `nl "" }
-    /def:`after\ (
-        { { { `t } { { `i } { 2^ } /+\ } /`at\ } { `nl } /=\ }
-        /pick\ (
-            { `t } { { `i } { 3^ } /+\ }
-            /`at\
-            /give\
-        )
-        /else\ (
-            { `t } { { `i } { 2^ } /+\ }
-            /`at\
-            /give\
-        )
-        { "" }
-        /out\
-    )
-    { `w "" }
-    /def:`parts\ (
-        { { `w } { ":`" } /split\ }
-        { [""] }
-        /out\
-    )
-    { `p [""] }
-    /def:`inner\ (
-        { `p }
-        { 1^ }
-        { { { `p } /len\ } { 1^ } /-\ }
-        /part\
-        { [""] }
-        /out\
-    )
-    { `names [""] } { `add [""] }
-    /def:`both\ (
-        { `add }
-        { `names }
-        /fold:`acc:`x\ (
-            { `acc }
-            { { "`" } { { { { { `x } { "\" } /split\ } { 0^ } /at\ } { ">" } /split\ } { 0^ } /at\ } /+\ }
-            /add\
-            { [""] }
-            /out\
-        )
-        { [""] }
-        /out\
-    )
-    { `names [""] } { `w "" } { `prev "" } { `next "" } { `later "" }
-    /def:`declare\ (
-        { { { `w } /`first\ } { "`" } /=\ }
-        /pick\ (
-            { { `prev } { "{" } /=\ }
-            /pick\ (
-                { { `next } { "}" } /=\ }
-                /pick\ (
-                    { { "/shape\ /kinds\" } { `later } /has\ }
-                    /pick\ (
-                        { `names } { `w }
-                        /add\
-                        /give\
-                    )
-                    /else\ (
-                        { `names }
-                        /give\
-                    )
-                    /give\
-                )
-                /else\ (
-                    { { { `next } /`first\ } { "`" } /=\ }
-                    /pick\ (
-                        { { `names } { `next } /`found\ }
-                        /pick\ (
-                            { `names } { `w }
-                            /add\
-                            /give\
-                        )
-                        /else\ (
-                            { `names }
-                            /give\
-                        )
-                        /give\
-                    )
-                    /else\ (
-                        { `names } { `w }
-                        /add\
-                        /give\
-                    )
-                    /give\
-                )
-                /give\
-            )
-            /else\ (
-                { `names }
-                /give\
-            )
-            /give\
-        )
-        /else\ (
-            { { `w } { ":`" } /has\ }
-            /pick\ (
-                { `names }
-                { { { `w } /`parts\ } /`inner\ }
-                /`both\
-                /give\
-            )
-            /else\ (
-                { `names }
-                /give\
-            )
-            /give\
-        )
-        { [""] }
-        /out\
-    )
-    { `seg [""] } { `j 0^ }
-    /def:`blank\ (
-        { { `j } { { { `j } { 2^ } /%\ } { 2^ } /*\ } /=\ }
-        /pick\ (
-            { { `seg } { `j } /at\ }
-            /give\
-        )
-        /else\ (
-            { { { `seg } { `j } /at\ } { " " } /split\ }
-            { "_" }
-            /join\
-            /give\
-        )
-        { "" }
-        /out\
-    )
-    { `list [""] } { `w "" }
-    /def:`keepword\ (
-        { { `w } { "" } /=\ }
-        /pick\ (
-            { `list }
-            /give\
-        )
-        /else\ (
-            { `list } { `w }
-            /add\
-            /give\
-        )
-        { [""] }
-        /out\
-    )
-    { `line 0^ } { `hit ?0 }
-    /def:`count\ (
-        { `hit }
-        /pick\ (
-            { { `line } { 1^ } /+\ }
-            /give\
-        )
-        /else\ (
-            { `line }
-            /give\
-        )
-        { 0^ }
-        /out\
-    )
-    { `names [""] } { `w "" }
-    /def:`learn\ (
-        { { { `w } /`named\ } { "" } /=\ }
-        /pick\ (
-            { `names }
-            /give\
-        )
-        /else\ (
-            { `names }
-            { { `w } /`named\ }
-            /add\
-            /give\
-        )
-        { [""] }
-        /out\
-    )
-    { `types [""] } { `name "" } { `value "" } { `q "" }
-    /def:`remember\ (
-        { { { `types } { `value } { `q } /`typeof\ } { "" } /=\ }
-        /pick\ (
-            { `types }
-            /give\
-        )
-        /else\ (
-            { `types }
-            { { { `name } { ":" } /+\ } { { `types } { `value } { `q } /`typeof\ } /+\ }
-            /add\
-            /give\
-        )
-        { [""] }
-        /out\
-    )
-    { `types [""] } { `t [""] } { `i 0^ } { `nl "" } { `q "" }
-    /def:`keeptype\ (
-        { { { { `t } { `i } /`at\ } /`named\ } { "" } /=\ }
-        /pick\ (
-            { `types }
-            /give\
-        )
-        /else\ (
-            { { { `t } { { { `t } { `i } { `nl } /`back\ } { 0^ } /-\ } /`at\ } { "}" } /=\ }
-            /pick\ (
-                { { { `t } { { { `t } { `i } { `nl } /`back\ } { 2^ } /-\ } /`at\ } { "{" } /=\ }
-                /pick\ (
-                    { `types } { { { `t } { `i } /`at\ } /`named\ } { { `t } { { { `t } { `i } { `nl } /`back\ } { 1^ } /-\ } /`at\ } { `q }
-                    /`remember\
-                    /give\
-                )
-                /else\ (
-                    { `types } { { { `t } { `i } /`at\ } /`named\ } { { `types } { `t } { { `t } { { { `t } { `i } { `nl } /`back\ } { 1^ } /-\ } /`at\ } { { { `t } { `i } { `nl } /`back\ } { 1^ } /-\ } { `nl } { `q } /`result\ }
-                    /`note\
-                    /give\
-                )
-                /give\
-            )
-            /else\ (
-                { `types } { { { `t } { `i } /`at\ } /`named\ } { { `types } { `t } { { `t } { { `t } { `i } { `nl } /`back\ } /`at\ } { { `t } { `i } { `nl } /`back\ } { `nl } { `q } /`result\ }
-                /`note\
-                /give\
-            )
-            /give\
+            /`r<-\
+            { `r }
+            /next\
         )
         { [""] }
         /out\
@@ -637,105 +164,1109 @@
     /`nl<-\
     { "input.cqs" }
     /file.read\
-    /`src<-\
-    { { `src } { `q } /split\ }
-    /`seg<-\
-    { { 0^ } { { { `seg } /len\ } { 1^ } /-\ } /range\ }
-    { `k 0^ }
-    { `clean [""] }
-    /carry:`j>`clean\ (
-        { { `k } { 1^ } /+\ }
-        { { `clean } { { `seg } { `j } /`blank\ } /add\ }
-        /next\
-    )
-    /`done_seg<-\
-    { { " " } { `nl } /+\ }
-    /`mid<-\
-    { { `mid } { " " } /+\ }
-    /`sep<-\
-    { { { { `done_seg } { `q } /join\ } { `nl } /split\ } { `sep } /join\ }
-    /`all<-\
-    { { `all } { " " } /split\ }
     /`raw<-\
-    { `raw }
-    { `words [""] }
-    /carry:`w\ (
-        { { `words } { `w } /`keepword\ }
+    { { `raw } { `nl } /+\ }
+    /`src<-\
+    { { 0^ } { { { `src } /len\ } { 1^ } /-\ } /range\ }
+    { `st 0^ }
+    { `start 0^ }
+    { `from "" }
+    { `row 1^ }
+    { `col 1^ }
+    { `toks [""] }
+    /carry:`i>`toks\ (
+        { { `src } { `i } { 1^ } /part\ }
+        /`c<-\
+        { { `c } { `q } /=\ }
+        /`isq<-\
+        { { "{}()[]" } { `c } /has\ }
+        /`punct<-\
+        { { `c } { `nl } /=\ }
+        /`isnl<-\
+        { { { `c } { " " } /=\ } { `isnl } /any\ }
+        /`blank<-\
+        { { `i } { { { `src } /len\ } { 1^ } /-\ } /<<\ }
+        /pick\ (
+            { { `src } { { `i } { 1^ } /+\ } { 1^ } /part\ }
+            /give\
+        )
+        /else\ (
+            { "" }
+            /give\
+        )
+        /`after<-\
+        { { { `c } { "'" } /=\ } { { `after } { "#" } /=\ } /both\ }
+        /`hash<-\
+        { { { { `isq } { `punct } /any\ } { `blank } /any\ } { `hash } /any\ }
+        /`delim<-\
+        { { { { `row } /as:text\ } { " " } /+\ } { { `col } /as:text\ } /+\ }
+        /`here<-\
+        { { `st } { 2^ } /<<\ }
+        /`normal<-\
+        { { `normal } { `isq } /both\ }
+        /`textopen<-\
+        { { `normal } { `hash } /both\ }
+        /`comopen<-\
+        { { { `st } { 2^ } /=\ } { `isq } /both\ }
+        /`textend<-\
+        { { { { `st } { 3^ } /=\ } { { `c } { "'" } /=\ } /both\ } { { { `i } { `start } /-\ } { 3^ } />>\ } /both\ }
+        /pick\ (
+            { { `src } { { `i } { 2^ } /-\ } { 2^ } /part\ }
+            /give\
+        )
+        /else\ (
+            { "" }
+            /give\
+        )
+        /`closing<-\
+        { { `closing } { "'#" } /=\ }
+        /`comend<-\
+        { { { `st } { 0^ } /=\ } { { `delim } /!\ } /both\ }
+        /`wordopen<-\
+        { { { `st } { 1^ } /=\ } { `delim } /both\ }
+        /`wordend<-\
+        { { `normal } { `punct } /both\ }
+        /`emitp<-\
+        { `textopen }
+        /pick\ (
+            { 2^ }
+            /give\
+        )
+        /else\ (
+            { `comopen }
+            /pick\ (
+                { 3^ }
+                /give\
+            )
+            /else\ (
+                { { `textend } { `comend } /any\ }
+                /pick\ (
+                    { 0^ }
+                    /give\
+                )
+                /else\ (
+                    { `wordopen }
+                    /pick\ (
+                        { 1^ }
+                        /give\
+                    )
+                    /else\ (
+                        { `wordend }
+                        /pick\ (
+                            { 0^ }
+                            /give\
+                        )
+                        /else\ (
+                            { `st }
+                            /give\
+                        )
+                        /give\
+                    )
+                    /give\
+                )
+                /give\
+            )
+            /give\
+        )
+        /`newst<-\
+        { { `textopen } { `wordopen } /any\ }
+        /`begin<-\
+        { { `begin } { `comopen } /any\ }
+        /pick\ (
+            { `i }
+            /give\
+        )
+        /else\ (
+            { `start }
+            /give\
+        )
+        /`newstart<-\
+        { `begin }
+        /pick\ (
+            { `here }
+            /give\
+        )
+        /else\ (
+            { `from }
+            /give\
+        )
+        /`newfrom<-\
+        { `textend }
+        /pick\ (
+            { 1^ }
+            /give\
+        )
+        /else\ (
+            { 0^ }
+            /give\
+        )
+        /`one<-\
+        { { `wordend } { `textend } /any\ }
+        /pick\ (
+            { { `toks } { { { `from } { " " } /+\ } { { `src } { `start } { { { `i } { `start } /-\ } { `one } /+\ } /part\ } /+\ } /add\ }
+            /give\
+        )
+        /else\ (
+            { `toks }
+            /give\
+        )
+        /`t1<-\
+        { `emitp }
+        /pick\ (
+            { { `t1 } { { { `here } { " " } /+\ } { `c } /+\ } /add\ }
+            /give\
+        )
+        /else\ (
+            { `t1 }
+            /give\
+        )
+        /`t2<-\
+        { `isnl }
+        /pick\ (
+            { { `row } { 1^ } /+\ }
+            /give\
+        )
+        /else\ (
+            { `row }
+            /give\
+        )
+        /`newrow<-\
+        { `isnl }
+        /pick\ (
+            { 1^ }
+            /give\
+        )
+        /else\ (
+            { { `col } { 1^ } /+\ }
+            /give\
+        )
+        /`newcol<-\
+        { `newst }
+        { `newstart }
+        { `newfrom }
+        { `newrow }
+        { `newcol }
+        { `t2 }
         /next\
     )
-    /`t<-\
-    { { `t } /len\ }
-    /`n<-\
-    { { 0^ } { { `n } { 1^ } /-\ } /range\ }
-    /`idx<-\
-    { `idx }
-    { `decl [""] }
-    /carry:`i\ (
-        { { `decl } { { `t } { `i } /`at\ } { { `t } { { `i } { 1^ } /-\ } /`at\ } { { `t } { { `i } { 1^ } /+\ } /`at\ } { { `t } { `i } { `nl } /`after\ } /`declare\ }
-        /next\
-    )
-    /`declared<-\
-    { `idx }
-    { `line 1^ }
-    { `stack [""] }
-    { `made [""] }
-    { `types [""] }
-    /carry:`i>`stack\ (
-        { { { { { `t } { `i } /`at\ } { "}" } /=\ } { { { { { `stack } /`top\ } { `q } /=\ } { { { `stack } /`top\ } { "#" } /=\ } /any\ } /!\ } /both\ } { { { { `stack } /`top\ } { "{" } /=\ } /!\ } /both\ }
-        /if\ (
-            { { { "line " } { { `line } /as:text\ } /+\ } { ": } has no matching {" } /+\ }
-            /print\
-            { }
-            /nl\
-        )
-        { { { { { `t } { `i } /`at\ } { ")" } /=\ } { { { { { `stack } /`top\ } { `q } /=\ } { { { `stack } /`top\ } { "#" } /=\ } /any\ } /!\ } /both\ } { { { { `stack } /`top\ } { "(" } /=\ } /!\ } /both\ }
-        /if\ (
-            { { { "line " } { { `line } /as:text\ } /+\ } { ": ) has no matching (" } /+\ }
-            /print\
-            { }
-            /nl\
-        )
-        { { { { { { `t } { `i } /`at\ } /`named\ } { "" } /=\ } /!\ } { { `made } { { { `t } { `i } /`at\ } /`named\ } /`found\ } /both\ }
-        /if\ (
-            { { { { "line " } { { `line } /as:text\ } /+\ } { ": the name " } /+\ } { { { `t } { `i } /`at\ } /`named\ } /+\ }
-            /print\
-            { " is created twice" }
-            /print\
-            { }
-            /nl\
-        )
-        { { { { { { { { `t } { `i } /`at\ } /`first\ } { "`" } /=\ } { { { `t } { { `i } { 1^ } /-\ } /`at\ } { "{" } /=\ } /both\ } { { { `t } { { `i } { 1^ } /+\ } /`at\ } { "}" } /=\ } /both\ } { { { `made } { { `t } { `i } /`at\ } /`found\ } /!\ } /both\ } { { { `declared } { { `t } { `i } /`at\ } /`found\ } /!\ } /both\ }
-        /if\ (
-            { { { { "line " } { { `line } /as:text\ } /+\ } { ": the name " } /+\ } { { `t } { `i } /`at\ } /+\ }
-            /print\
-            { " is not created yet" }
-            /print\
-            { }
-            /nl\
-        )
-        { { { { { { { { { "/+ /- /* /% /= />> /<<" } { { `t } { `i } /`at\ } /`iscmd\ } { { { `t } { { `i } { 1^ } /-\ } /`at\ } { "}" } /=\ } /both\ } { { { `t } { { `i } { 4^ } /-\ } /`at\ } { "}" } /=\ } /both\ } { { { `t } { { `i } { 3^ } /-\ } /`at\ } { "{" } /=\ } /both\ } { { { `t } { { `i } { 6^ } /-\ } /`at\ } { "{" } /=\ } /both\ } { { { { `types } { { `t } { { `i } { 5^ } /-\ } /`at\ } { `q } /`typeof\ } { "" } /=\ } /!\ } /both\ } { { { { `types } { { `t } { { `i } { 2^ } /-\ } /`at\ } { `q } /`typeof\ } { "" } /=\ } /!\ } /both\ } { { { { `types } { { `t } { { `i } { 5^ } /-\ } /`at\ } { `q } /`typeof\ } { { `types } { { `t } { { `i } { 2^ } /-\ } /`at\ } { `q } /`typeof\ } /=\ } /!\ } /both\ }
-        /if\ (
-            { { { { { "line " } { { `line } /as:text\ } /+\ } { ": " } /+\ } { { `types } { { `t } { { `i } { 5^ } /-\ } /`at\ } { `q } /`typeof\ } /+\ } { " and " } /+\ }
-            /print\
-            { { `types } { { `t } { { `i } { 2^ } /-\ } /`at\ } { `q } /`typeof\ }
-            /print\
-            { " cannot be mixed" }
-            /print\
-            { }
-            /nl\
-        )
-        { { `line } { { { `t } { `i } /`at\ } { `nl } /=\ } /`count\ }
-        { { `stack } { { `t } { `i } /`at\ } { `q } /`step\ }
-        { { `made } { { `t } { `i } /`at\ } /`learn\ }
-        { { `types } { `t } { `i } { `nl } { `q } /`keeptype\ }
-        /next\
-    )
-    /`left<-\
-    { { { `left } /len\ } { 0^ } />>\ }
+    /`toks<-\
+    { { { `toks } { 0^ } { 2^ } /part\ } { " " } /join\ }
+    /`head<-\
+    { { `head } { " " } /split\ }
+    /`headwords<-\
+    { { { { { `headwords } { 2^ } /at\ } { "';'" } /=\ } { { { `headwords } { 5^ } /at\ } { "(" } /=\ } /both\ } /!\ }
     /if\ (
-        { "the end of the file: a bracket, text or comment is never closed" }
+        { "ERROR 1 1 a program starts with ';' (" }
         /print\
         { }
         /nl\
     )
+    { { `toks } /len\ }
+    /`m<-\
+    { { 2^ } { { `m } { 1^ } /-\ } /range\ }
+    { `stack [""] }
+    { `prev "" }
+    { `ppos "" }
+    { `tree [""] }
+    /carry:`k>`tree\ (
+        { { { `toks } { `k } /at\ } { " " } /split\ }
+        /`words<-\
+        { { { { `words } { 0^ } /at\ } { " " } /+\ } { { `words } { 1^ } /at\ } /+\ }
+        /`pos<-\
+        { { { `words } { 2^ } { { { `words } /len\ } { 2^ } /-\ } /part\ } { " " } /join\ }
+        /`w<-\
+        { { `k } { { `m } { 1^ } /-\ } /<<\ }
+        /pick\ (
+            { { { { { `toks } { { `k } { 1^ } /+\ } /at\ } { " " } /split\ } { 2^ } { 1^ } /part\ } { "" } /join\ }
+            /give\
+        )
+        /else\ (
+            { "" }
+            /give\
+        )
+        /`next<-\
+        { { `stack } /`top\ }
+        /`tp<-\
+        { { { `tp } { " " } /+\ } { 0^ } { 1^ } /part\ }
+        /`tk<-\
+        { { `w } { 0^ } { 1^ } /part\ }
+        /`f<-\
+        { { `stack } /`pop\ }
+        /`rest<-\
+        { { `k } { { `m } { 1^ } /-\ } /=\ }
+        /`last<-\
+        { { `w } { "(" } /=\ }
+        /`isopen<-\
+        { { `w } { ")" } /=\ }
+        /`isclose<-\
+        { { `w } { "/else\" } /=\ }
+        /`iselse<-\
+        { { `isopen } { { `prev } { "/pick\" } /=\ } /both\ }
+        /`afterpick<-\
+        { { `isopen } { { `tk } { "W" } /=\ } /both\ }
+        /`afterelse<-\
+        { { `isclose } { { `tk } { "Y" } /=\ } /both\ }
+        /`closey<-\
+        { { `isclose } { { `tk } { "N" } /=\ } /both\ }
+        /`closen<-\
+        { { `isclose } { { `tk } { "(" } /=\ } /both\ }
+        /`closep<-\
+        { { `next } { "/else\" } /=\ }
+        /`more<-\
+        { { `w } { "{" } /=\ }
+        /pick\ (
+            { { `stack } { "{" } /add\ }
+            /give\
+        )
+        /else\ (
+            { { { `w } { "}" } /=\ } { { `tk } { "{" } /=\ } /both\ }
+            /pick\ (
+                { `rest }
+                /give\
+            )
+            /else\ (
+                { { `w } { "[" } /=\ }
+                /pick\ (
+                    { { `stack } { { "[ " } { `pos } /+\ } /add\ }
+                    /give\
+                )
+                /else\ (
+                    { { { `w } { "]" } /=\ } { { `tk } { "[" } /=\ } /both\ }
+                    /pick\ (
+                        { `rest }
+                        /give\
+                    )
+                    /else\ (
+                        { `afterpick }
+                        /pick\ (
+                            { { `stack } { "Y" } /add\ }
+                            /give\
+                        )
+                        /else\ (
+                            { `afterelse }
+                            /pick\ (
+                                { { `rest } { "N" } /add\ }
+                                /give\
+                            )
+                            /else\ (
+                                { `isopen }
+                                /pick\ (
+                                    { { `stack } { "(" } /add\ }
+                                    /give\
+                                )
+                                /else\ (
+                                    { { `closey } { `more } /both\ }
+                                    /pick\ (
+                                        { { `rest } { "W" } /add\ }
+                                        /give\
+                                    )
+                                    /else\ (
+                                        { { { `closey } { `closen } /any\ } { `closep } /any\ }
+                                        /pick\ (
+                                            { `rest }
+                                            /give\
+                                        )
+                                        /else\ (
+                                            { `stack }
+                                            /give\
+                                        )
+                                        /give\
+                                    )
+                                    /give\
+                                )
+                                /give\
+                            )
+                            /give\
+                        )
+                        /give\
+                    )
+                    /give\
+                )
+                /give\
+            )
+            /give\
+        )
+        /`newstack<-\
+        { { { { { { { `w } { "}" } /=\ } { { { `tk } { "{" } /=\ } /!\ } /both\ } { { { `w } { "]" } /=\ } { { { `tk } { "[" } /=\ } /!\ } /both\ } /any\ } { { `isclose } { { { { { { `tk } { "Y" } /=\ } { { `tk } { "N" } /=\ } /any\ } { { `tk } { "(" } /=\ } /any\ } { `last } /any\ } /!\ } /both\ } /any\ } { { `iselse } { { { `tk } { "W" } /=\ } /!\ } /both\ } /any\ } { { `isopen } { { { { { `prev } { " " } /+\ } { 0^ } { 1^ } /part\ } { "/" } /=\ } /!\ } /both\ } /any\ }
+        /`bad<-\
+        { `bad }
+        /pick\ (
+            { { `tree } { { { { "ERROR " } { `pos } /+\ } { " unexpected " } /+\ } { `w } /+\ } /add\ }
+            /give\
+        )
+        /else\ (
+            { { `w } { "{" } /=\ }
+            /pick\ (
+                { { `tree } { { "D " } { `pos } /+\ } /add\ }
+                /give\
+            )
+            /else\ (
+                { { `w } { "}" } /=\ }
+                /pick\ (
+                    { { `tree } { "E" } /add\ }
+                    /give\
+                )
+                /else\ (
+                    { { { `w } { "[" } /=\ } { { `w } { "]" } /=\ } /any\ }
+                    /pick\ (
+                        { `tree }
+                        /give\
+                    )
+                    /else\ (
+                        { `afterpick }
+                        /pick\ (
+                            { { { { `tree } { "(" } /add\ } { { { "C " } { `ppos } /+\ } { " yes" } /+\ } /add\ } { "(" } /add\ }
+                            /give\
+                        )
+                        /else\ (
+                            { `isopen }
+                            /pick\ (
+                                { { `tree } { "(" } /add\ }
+                                /give\
+                            )
+                            /else\ (
+                                { { `closey } { { `more } /!\ } /both\ }
+                                /pick\ (
+                                    { { { `tree } { ")" } /add\ } { ")" } /add\ }
+                                    /give\
+                                )
+                                /else\ (
+                                    { `closen }
+                                    /pick\ (
+                                        { { { `tree } { ")" } /add\ } { ")" } /add\ }
+                                        /give\
+                                    )
+                                    /else\ (
+                                        { { `closey } { `closep } /any\ }
+                                        /pick\ (
+                                            { { `tree } { ")" } /add\ }
+                                            /give\
+                                        )
+                                        /else\ (
+                                            { `isclose }
+                                            /pick\ (
+                                                { `tree }
+                                                /give\
+                                            )
+                                            /else\ (
+                                                { `iselse }
+                                                /pick\ (
+                                                    { { `tree } { { { "C " } { `pos } /+\ } { " no" } /+\ } /add\ }
+                                                    /give\
+                                                )
+                                                /else\ (
+                                                    { { { `f } { "/" } /=\ } { { { `tk } { "[" } /=\ } /!\ } /both\ }
+                                                    /pick\ (
+                                                        { { `tree } { { { { "C " } { `pos } /+\ } { " " } /+\ } { { `w } /`name_of\ } /+\ } /add\ }
+                                                        /give\
+                                                    )
+                                                    /else\ (
+                                                        { { `tk } { "[" } /=\ }
+                                                        /pick\ (
+                                                            { { `tree } { { "A " } { { `stack } { { `w } { `q } /`literal\ } { "" } /`opening\ } /+\ } /add\ }
+                                                            /give\
+                                                        )
+                                                        /else\ (
+                                                            { { `tree } { { { { "A " } { `pos } /+\ } { " " } /+\ } { { `w } { `q } /`literal\ } /+\ } /add\ }
+                                                            /give\
+                                                        )
+                                                        /give\
+                                                    )
+                                                    /give\
+                                                )
+                                                /give\
+                                            )
+                                            /give\
+                                        )
+                                        /give\
+                                    )
+                                    /give\
+                                )
+                                /give\
+                            )
+                            /give\
+                        )
+                        /give\
+                    )
+                    /give\
+                )
+                /give\
+            )
+            /give\
+        )
+        /`newtree<-\
+        { { `last } { { { { `w } { ")" } /=\ } /!\ } { { { `stack } /len\ } { 0^ } />>\ } /any\ } /both\ }
+        /`unclosed<-\
+        { `unclosed }
+        /pick\ (
+            { { `newtree } { { { "ERROR " } { `pos } /+\ } { " never closed" } /+\ } /add\ }
+            /give\
+        )
+        /else\ (
+            { `newtree }
+            /give\
+        )
+        /`checked<-\
+        { `newstack }
+        { `w }
+        { `pos }
+        { `checked }
+        /next\
+    )
+    /`tree<-\
+    { `list [""] } { `mk "" }
+    /def:`lastpos\ (
+        { { 0^ } { { `list } /len\ } /range\ }
+        /`span<-\
+        { `span }
+        { `found -1^ }
+        /carry:`i>`found\ (
+            { { `i } { { `list } /len\ } /<<\ }
+            /pick\ (
+                { { { `list } { `i } /at\ } { `mk } /=\ }
+                /pick\ (
+                    { `i }
+                    /give\
+                )
+                /else\ (
+                    { `found }
+                    /give\
+                )
+                /give\
+            )
+            /else\ (
+                { `found }
+                /give\
+            )
+            /next\
+        )
+        { 0^ }
+        /out\
+    )
+    { `list [""] } { `n "" }
+    /def:`entry\ (
+        { { 0^ } { { `list } /len\ } /range\ }
+        { `got "" }
+        /carry:`i>`got\ (
+            { { `i } { { `list } /len\ } /<<\ }
+            /pick\ (
+                { { { { { `list } { `i } /at\ } { "=" } /split\ } { 0^ } /at\ } { `n } /=\ }
+                /pick\ (
+                    { { `list } { `i } /at\ }
+                    /give\
+                )
+                /else\ (
+                    { `got }
+                    /give\
+                )
+                /give\
+            )
+            /else\ (
+                { `got }
+                /give\
+            )
+            /next\
+        )
+        { "" }
+        /out\
+    )
+    { `e "" }
+    /def:`type_of\ (
+        { { { { `e } { "            " } /+\ } { 0^ } { 2^ } /part\ } { "t:" } /=\ }
+        /pick\ (
+            { { `e } { 2^ } { { { `e } /len\ } { 2^ } /-\ } /part\ }
+            /give\
+        )
+        /else\ (
+            { "" }
+            /give\
+        )
+        { "" }
+        /out\
+    )
+    { `n "" } { `left "" }
+    /def:`result_of\ (
+        { { "/len/abs/as:int/time.now/random.int/skip:to/" } { { { "/" } { `n } /+\ } { "/" } /+\ } /has\ }
+        /pick\ (
+            { "t:a whole number" }
+            /give\
+        )
+        /else\ (
+            { { "/=/>>/<</!/has/both/any/" } { { { "/" } { `n } /+\ } { "/" } /+\ } /has\ }
+            /pick\ (
+                { "t:?1 or ?0" }
+                /give\
+            )
+            /else\ (
+                { { "/as:text/up/low/trim/join/file.read/quote/line/" } { { { "/" } { `n } /+\ } { "/" } /+\ } /has\ }
+                /pick\ (
+                    { "t:a text" }
+                    /give\
+                )
+                /else\ (
+                    { { "/as:dec/sqrt/" } { { { "/" } { `n } /+\ } { "/" } /+\ } /has\ }
+                    /pick\ (
+                        { "t:a decimal" }
+                        /give\
+                    )
+                    /else\ (
+                        { { "/+/-/*/%/" } { { { "/" } { `n } /+\ } { "/" } /+\ } /has\ }
+                        /pick\ (
+                            { { "t:" } { `left } /+\ }
+                            /give\
+                        )
+                        /else\ (
+                            { { "/print/nl/drop/if/yes/no/else/give/next/out/gives/shape/kinds/file.write/time.sleep/" } { { { "/" } { `n } /+\ } { "/" } /+\ } /has\ }
+                            /pick\ (
+                                { "" }
+                                /give\
+                            )
+                            /else\ (
+                                { { { { { { { `n } { "            " } /+\ } { 0^ } { 4^ } /part\ } { "def:" } /=\ } { { { { `n } { "            " } /+\ } { 0^ } { 7^ } /part\ } { "repeat:" } /=\ } /any\ } { { { { `n } { "            " } /+\ } { 0^ } { 5^ } /part\ } { "each:" } /=\ } /any\ } { { { { `n } { "            " } /+\ } { 0^ } { 10^ } /part\ } { "file.each:" } /=\ } /any\ }
+                                /pick\ (
+                                    { "" }
+                                    /give\
+                                )
+                                /else\ (
+                                    { { `n } { "<-" } /has\ }
+                                    /pick\ (
+                                        { "" }
+                                        /give\
+                                    )
+                                    /else\ (
+                                        { "t:" }
+                                        /give\
+                                    )
+                                    /give\
+                                )
+                                /give\
+                            )
+                            /give\
+                        )
+                        /give\
+                    )
+                    /give\
+                )
+                /give\
+            )
+            /give\
+        )
+        { "" }
+        /out\
+    )
+    { `n "" }
+    /def:`introduced\ (
+        { { `n } { ">" } /split\ }
+        /`cut<-\
+        { { { `cut } { 0^ } /at\ } { ":`" } /split\ }
+        /`p<-\
+        { { 0^ } { { `p } /len\ } /range\ }
+        { `names [""] }
+        /carry:`i>`names\ (
+            { { { `i } { 0^ } />>\ } { { `i } { { `p } /len\ } /<<\ } /both\ }
+            /pick\ (
+                { { `names } { { { "`" } { { `p } { `i } /at\ } /+\ } { "=" } /+\ } /add\ }
+                /give\
+            )
+            /else\ (
+                { `names }
+                /give\
+            )
+            /next\
+        )
+        { [""] }
+        /out\
+    )
+    { `list [""] } { `tail [""] }
+    /def:`append\ (
+        { `tail }
+        { `list }
+        /fold:`acc:`x\ (
+            { { `acc } { `x } /add\ }
+            { [""] }
+            /out\
+        )
+        { [""] }
+        /out\
+    )
+    { `tree }
+    /each:`bad\ (
+        { { { { `bad } { "            " } /+\ } { 0^ } { 5^ } /part\ } { "ERROR" } /=\ }
+        /if\ (
+            { `bad }
+            /print\
+            { }
+            /nl\
+        )
+    )
+    { { `tree } /len\ }
+    /`count<-\
+    { { 0^ } { `count } /range\ }
+    { `declared [""] }
+    /carry:`i>`declared\ (
+        { { `i } { `count } /<<\ }
+        /pick\ (
+            { { { `tree } { `i } /at\ } { " " } /split\ }
+            /give\
+        )
+        /else\ (
+            { { "E" } { " " } /split\ }
+            /give\
+        )
+        /`n0<-\
+        { { { `i } { 1^ } /+\ } { `count } /<<\ }
+        /pick\ (
+            { { { `tree } { { `i } { 1^ } /+\ } /at\ } { " " } /split\ }
+            /give\
+        )
+        /else\ (
+            { { "E" } { " " } /split\ }
+            /give\
+        )
+        /`n1<-\
+        { { { `i } { 2^ } /+\ } { `count } /<<\ }
+        /pick\ (
+            { { { `tree } { { `i } { 2^ } /+\ } /at\ } { " " } /split\ }
+            /give\
+        )
+        /else\ (
+            { { "E" } { " " } /split\ }
+            /give\
+        )
+        /`n2<-\
+        { { { `i } { 3^ } /+\ } { `count } /<<\ }
+        /pick\ (
+            { { { `tree } { { `i } { 3^ } /+\ } /at\ } { " " } /split\ }
+            /give\
+        )
+        /else\ (
+            { { "E" } { " " } /split\ }
+            /give\
+        )
+        /`n3<-\
+        { { { { { { `n0 } { 0^ } /`word\ } { "D" } /=\ } { { { `n1 } { 0^ } /`word\ } { "A" } /=\ } /both\ } { { { `n1 } { 3^ } /`word\ } { "name" } /=\ } /both\ } { { { `n2 } { 0^ } /`word\ } { "A" } /=\ } /both\ }
+        /`isdecl<-\
+        { `isdecl }
+        /pick\ (
+            { { `declared } { { `n1 } { 4^ } /`word\ } /add\ }
+            /give\
+        )
+        /else\ (
+            { `declared }
+            /give\
+        )
+        /`grown<-\
+        { `grown }
+        /next\
+    )
+    /`known<-\
+    { { 0^ } { `count } /range\ }
+    { `pend [""] }
+    { `names [""] }
+    { `stash [""] }
+    /carry:`i>`pend\ (
+        { { `i } { `count } /<<\ }
+        /pick\ (
+            { { { `tree } { `i } /at\ } { " " } /split\ }
+            /give\
+        )
+        /else\ (
+            { { "?" } { " " } /split\ }
+            /give\
+        )
+        /`nd<-\
+        { { `nd } { 0^ } /`word\ }
+        /`kd<-\
+        { { "line " } { { `nd } { 1^ } /`word\ } /+\ }
+        /`where<-\
+        { { `kd } { "D" } /=\ }
+        /`isdata<-\
+        { { `kd } { "A" } /=\ }
+        /`isatom<-\
+        { { `kd } { "E" } /=\ }
+        /`isend<-\
+        { { `kd } { "C" } /=\ }
+        /`iscom<-\
+        { { `kd } { "(" } /=\ }
+        /`opening_<-\
+        { { `kd } { ")" } /=\ }
+        /`atclose<-\
+        { { `nd } { 3^ } /`word\ }
+        /`akind<-\
+        { { `nd } { 4^ } /`word\ }
+        /`aval<-\
+        { { `nd } { 3^ } /`word\ }
+        /`cname<-\
+        { { `names } { `aval } /`entry\ }
+        /`found<-\
+        { { { { `found } { "=" } /+\ } { "=" } /split\ } { 1^ } /`word\ }
+        /`foundtype<-\
+        { { `akind } { "int" } /=\ }
+        /pick\ (
+            { "t:a whole number" }
+            /give\
+        )
+        /else\ (
+            { { `akind } { "dec" } /=\ }
+            /pick\ (
+                { "t:a decimal" }
+                /give\
+            )
+            /else\ (
+                { { `akind } { "bool" } /=\ }
+                /pick\ (
+                    { "t:?1 or ?0" }
+                    /give\
+                )
+                /else\ (
+                    { { `akind } { "text" } /=\ }
+                    /pick\ (
+                        { "t:a text" }
+                        /give\
+                    )
+                    /else\ (
+                        { { { `akind } { "name" } /=\ } { { { `found } { "" } /=\ } /!\ } /both\ }
+                        /pick\ (
+                            { { "t:" } { `foundtype } /+\ }
+                            /give\
+                        )
+                        /else\ (
+                            { { `akind } { "name" } /=\ }
+                            /pick\ (
+                                { { { { "u:" } { `aval } /+\ } { " " } /+\ } { { `nd } { 1^ } /`word\ } /+\ }
+                                /give\
+                            )
+                            /else\ (
+                                { "t:" }
+                                /give\
+                            )
+                            /give\
+                        )
+                        /give\
+                    )
+                    /give\
+                )
+                /give\
+            )
+            /give\
+        )
+        /`atomentry<-\
+        { { `pend } { "|" } /`lastpos\ }
+        /`md<-\
+        { { { { `pend } /len\ } { `md } /-\ } { 1^ } /-\ }
+        /`held<-\
+        { { `isend } { { `md } { -1^ } />>\ } /both\ }
+        /pick\ (
+            { { `pend } { { `md } { 1^ } /+\ } { `held } /part\ }
+            /give\
+        )
+        /else\ (
+            { { `pend } { 0^ } { 0^ } /part\ }
+            /give\
+        )
+        /`items<-\
+        { { { `items } /len\ } { 0^ } />>\ }
+        /pick\ (
+            { { `items } { 0^ } /at\ }
+            /give\
+        )
+        /else\ (
+            { "" }
+            /give\
+        )
+        /`first<-\
+        { { { `items } /len\ } { 1^ } />>\ }
+        /pick\ (
+            { { `items } { 1^ } /at\ }
+            /give\
+        )
+        /else\ (
+            { "" }
+            /give\
+        )
+        /`second<-\
+        { { { `items } /len\ } { 1^ } /=\ }
+        /pick\ (
+            { `first }
+            /give\
+        )
+        /else\ (
+            { { { { `items } /len\ } { 2^ } /=\ } { { { { `first } { "            " } /+\ } { 0^ } { 2^ } /part\ } { "u:" } /=\ } /both\ }
+            /pick\ (
+                { { { { "d:" } { { `first } /`bare\ } /+\ } { "=" } /+\ } { { `second } /`type_of\ } /+\ }
+                /give\
+            )
+            /else\ (
+                { "t:" }
+                /give\
+            )
+            /give\
+        )
+        /`blockentry<-\
+        { { `pend } { "(" } /`lastpos\ }
+        /`pm<-\
+        { { `md } { `pm } />>\ }
+        /pick\ (
+            { { `md } { 1^ } /+\ }
+            /give\
+        )
+        /else\ (
+            { { `pm } { 1^ } /+\ }
+            /give\
+        )
+        /`from<-\
+        { `iscom }
+        /pick\ (
+            { { `pend } { `from } { { { `pend } /len\ } { `from } /-\ } /part\ }
+            /give\
+        )
+        /else\ (
+            { { `pend } { 0^ } { 0^ } /part\ }
+            /give\
+        )
+        /`args<-\
+        { { { `args } /len\ } { 0^ } />>\ }
+        /pick\ (
+            { { { `args } { 0^ } /at\ } /`type_of\ }
+            /give\
+        )
+        /else\ (
+            { "" }
+            /give\
+        )
+        /`a0<-\
+        { { { `args } /len\ } { 1^ } />>\ }
+        /pick\ (
+            { { { `args } { 1^ } /at\ } /`type_of\ }
+            /give\
+        )
+        /else\ (
+            { "" }
+            /give\
+        )
+        /`a1<-\
+        { { { `args } /len\ } { 0^ } />>\ }
+        /pick\ (
+            { { { `args } { { { `args } /len\ } { 1^ } /-\ } /at\ } /`type_of\ }
+            /give\
+        )
+        /else\ (
+            { "" }
+            /give\
+        )
+        /`alast<-\
+        { { `iscom } { { { "/shape/kinds/" } { { { "/" } { `cname } /+\ } { "/" } /+\ } /has\ } /!\ } /both\ }
+        /if\ (
+            { `args }
+            /each:`a\ (
+                { { { { `a } { "            " } /+\ } { 0^ } { 2^ } /part\ } { "u:" } /=\ }
+                /if\ (
+                    { { `a } /`bare\ }
+                    /`who<-\
+                    { { { { { "|" } { { `known } { "|" } /join\ } /+\ } { "|" } /+\ } { { { "|" } { `who } /+\ } { "|" } /+\ } /has\ } /!\ }
+                    /if\ (
+                        { { { { { "line " } { { { `a } { " " } /split\ } { 1^ } /at\ } /+\ } { ": the name " } /+\ } { `who } /+\ } { " does not exist here" } /+\ }
+                        /print\
+                        { }
+                        /nl\
+                    )
+                )
+            )
+        )
+        { { { { { `iscom } { { "/+/-/*/%/=/>>/<</" } { { { "/" } { `cname } /+\ } { "/" } /+\ } /has\ } /both\ } { { { `a0 } { "" } /=\ } /!\ } /both\ } { { { `a1 } { "" } /=\ } /!\ } /both\ } { { { `a0 } { `a1 } /=\ } /!\ } /both\ }
+        /if\ (
+            { { { { { { `where } { ": " } /+\ } { `a0 } /+\ } { " and " } /+\ } { `a1 } /+\ } { " cannot be mixed" } /+\ }
+            /print\
+            { }
+            /nl\
+        )
+        { { `iscom } { { `cname } { "<-" } /has\ } /both\ }
+        /`isnew<-\
+        { `isnew }
+        /pick\ (
+            { { `cname } { 0^ } { { { `cname } /len\ } { 2^ } /-\ } /part\ }
+            /give\
+        )
+        /else\ (
+            { "" }
+            /give\
+        )
+        /`newname<-\
+        { { `isnew } { { { { `names } { `newname } /`entry\ } { "" } /=\ } /!\ } /both\ }
+        /if\ (
+            { { { { `where } { ": the name " } /+\ } { `newname } /+\ } { " is created twice" } /+\ }
+            /print\
+            { }
+            /nl\
+        )
+        { { `cname } { `a0 } /`result_of\ }
+        /`res<-\
+        { { `isend } { { `md } { -1^ } />>\ } /both\ }
+        /pick\ (
+            { { `pend } { 0^ } { `md } /part\ }
+            /give\
+        )
+        /else\ (
+            { `pend }
+            /give\
+        )
+        /`popped<-\
+        { { `atclose } { { `pm } { -1^ } />>\ } /both\ }
+        /pick\ (
+            { { `pend } { 0^ } { `pm } /part\ }
+            /give\
+        )
+        /else\ (
+            { `pend }
+            /give\
+        )
+        /`closed<-\
+        { `iscom }
+        /pick\ (
+            { { `pend } { 0^ } { `from } /part\ }
+            /give\
+        )
+        /else\ (
+            { `pend }
+            /give\
+        )
+        /`taken<-\
+        { `isdata }
+        /pick\ (
+            { { `pend } { "|" } /add\ }
+            /give\
+        )
+        /else\ (
+            { `isatom }
+            /pick\ (
+                { { `pend } { `atomentry } /add\ }
+                /give\
+            )
+            /else\ (
+                { `isend }
+                /pick\ (
+                    { { `popped } { `blockentry } /add\ }
+                    /give\
+                )
+                /else\ (
+                    { { `iscom } { { `res } { "" } /=\ } /both\ }
+                    /pick\ (
+                        { `taken }
+                        /give\
+                    )
+                    /else\ (
+                        { `iscom }
+                        /pick\ (
+                            { { `taken } { `res } /add\ }
+                            /give\
+                        )
+                        /else\ (
+                            { `opening_ }
+                            /pick\ (
+                                { { `pend } { "(" } /add\ }
+                                /give\
+                            )
+                            /else\ (
+                                { `atclose }
+                                /pick\ (
+                                    { `closed }
+                                    /give\
+                                )
+                                /else\ (
+                                    { `pend }
+                                    /give\
+                                )
+                                /give\
+                            )
+                            /give\
+                        )
+                        /give\
+                    )
+                    /give\
+                )
+                /give\
+            )
+            /give\
+        )
+        /`newpend<-\
+        { { `names } { "(" } /`lastpos\ }
+        /`nm<-\
+        { { `atclose } { { `nm } { -1^ } />>\ } /both\ }
+        /pick\ (
+            { { `names } { 0^ } { `nm } /part\ }
+            /give\
+        )
+        /else\ (
+            { `names }
+            /give\
+        )
+        /`scoped<-\
+        { `isnew }
+        /pick\ (
+            { { `names } { { { `newname } { "=" } /+\ } { `alast } /+\ } /add\ }
+            /give\
+        )
+        /else\ (
+            { `opening_ }
+            /pick\ (
+                { { { `names } { "(" } /add\ } { `stash } /`append\ }
+                /give\
+            )
+            /else\ (
+                { `atclose }
+                /pick\ (
+                    { `scoped }
+                    /give\
+                )
+                /else\ (
+                    { `names }
+                    /give\
+                )
+                /give\
+            )
+            /give\
+        )
+        /`newnames<-\
+        { `iscom }
+        /pick\ (
+            { { `args } /`declared_in\ }
+            /give\
+        )
+        /else\ (
+            { { `names } { 0^ } { 0^ } /part\ }
+            /give\
+        )
+        /`decls<-\
+        { `opening_ }
+        /pick\ (
+            { { `stash } { 0^ } { 0^ } /part\ }
+            /give\
+        )
+        /else\ (
+            { { `iscom } { { `cname } { ":`" } /has\ } /both\ }
+            /pick\ (
+                { { `decls } { { `cname } /`introduced\ } /`append\ }
+                /give\
+            )
+            /else\ (
+                { { `iscom } { { { { { `cname } { "            " } /+\ } { 0^ } { 11^ } /part\ } { "while.carry" } /=\ } { { { { `cname } { "            " } /+\ } { 0^ } { 4^ } /part\ } { "def:" } /=\ } /any\ } /both\ }
+                /pick\ (
+                    { `decls }
+                    /give\
+                )
+                /else\ (
+                    { `stash }
+                    /give\
+                )
+                /give\
+            )
+            /give\
+        )
+        /`newstash<-\
+        { `newpend }
+        { `newnames }
+        { `newstash }
+        /next\
+    )
+    /`end<-\
 )
