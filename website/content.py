@@ -413,6 +413,7 @@ EN_LEARN = r"""
 <p>Kinds hold exactly one of several types: <code>{ `item } /kinds\ ( { `num 0^ } { `word "" } )</code>. Make one with <code>/make:`item.num\</code> and handle it with <code>/match\</code>. Every kind needs its own branch.</p>
 <p><code>{ `text } /drop\</code> at the top level also gives back the memory of a text that no other name uses.</p>
 <p><code>/carry:`x\</code> can carry any number of values; <code>/carry:`x>`b\</code> gives <code>`b</code> after the loop. <code>{ a } { b } /both\</code> is "and", <code>/any\</code> is "or".</p>
+<p><code>{ "other.cqs" } /join.file\</code> at the top level brings in the functions, shapes and kinds of another file. A joined file may only hold definitions, must be inside the folder of the main file, and files may not join each other in a circle.</p>
 <p>An empty list is written with its type: <code>{ [/node\] } /none\</code>. A leaf of a tree has one.</p>
 <p>A function may call itself if it states a depth limit, <code>/def:`sum:100^\</code>, and starts with its result type, <code>{ 0^ } /gives\</code>. Going past the limit stops the program with an error. The limit is at most 10000.</p>
 <p>A branch can give a value: <code>{ condition } /pick\ ( { a } /give\ ) /else\ ( { b } /give\ )</code>. Both sides are required and give the same type. <code>/match\</code> branches can give a value in the same way.</p>
@@ -862,6 +863,7 @@ ID_LEARN = r"""
 <p>Jenis berisi tepat satu dari beberapa tipe: <code>{ `item } /kinds\ ( { `num 0^ } { `word "" } )</code>. Buat dengan <code>/make:`item.num\</code> dan tangani dengan <code>/match\</code>. Setiap jenis wajib punya cabang.</p>
 <p><code>{ `teks } /drop\</code> di tingkat paling atas juga melepas memori teks yang tidak dipakai nama lain.</p>
 <p><code>/carry:`x\</code> bisa membawa berapa pun nilai; <code>/carry:`x>`b\</code> menghasilkan <code>`b</code> setelah loop. <code>{ a } { b } /both\</code> berarti "dan", <code>/any\</code> berarti "atau".</p>
+<p><code>{ "lain.cqs" } /join.file\</code> di tingkat paling atas membawa fungsi, bentuk, dan jenis dari file lain. File yang dibawa hanya boleh berisi definisi, harus berada di dalam folder file utama, dan file tidak boleh saling memanggil melingkar.</p>
 <p>Daftar kosong ditulis bersama tipenya: <code>{ [/node\] } /none\</code>. Daun sebuah pohon memakainya.</p>
 <p>Fungsi boleh memanggil dirinya sendiri kalau menulis batas kedalaman, <code>/def:`sum:100^\</code>, dan diawali tipe hasilnya, <code>{ 0^ } /gives\</code>. Melewati batas menghentikan program dengan error. Batasnya paling besar 10000.</p>
 <p>Cabang bisa menghasilkan nilai: <code>{ kondisi } /pick\ ( { a } /give\ ) /else\ ( { b } /give\ )</code>. Kedua sisi wajib ada dan tipenya sama. Cabang <code>/match\</code> bisa menghasilkan nilai dengan cara yang sama.</p>

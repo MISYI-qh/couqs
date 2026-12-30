@@ -6,7 +6,7 @@
 // Every error found in a phase is shown at once, and the program does not
 // run at all until the file has no errors.
 
-use couqs::{analyze, error, jit};
+use couqs::{analyze_at, error, jit};
 use std::env;
 use std::fs;
 use std::process;
@@ -60,7 +60,7 @@ fn main() {
     };
     let lines: Vec<String> = src.lines().map(|l| l.to_string()).collect();
 
-    let (errs, program) = analyze(&src);
+    let (errs, program) = analyze_at(Some(std::path::Path::new(&path)), &src);
     if !errs.is_empty() {
         for e in &errs {
             eprint!("{}", error::render(&path, &lines, e));

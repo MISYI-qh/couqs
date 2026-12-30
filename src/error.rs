@@ -41,7 +41,40 @@ pub fn mk(
     }
 }
 
+// Sources of joined files. File number n uses line numbers from n * FILE_SPAN.
+const FILE_SPAN: usize = 1_000_000;
+
+thread_local! {
+    static JOINED: std::cell::RefCell<Vec<(String, Vec<String>)>> = std::cell::RefCell::new(Vec::new());
+}
+
+pub fn clear_sources() {
+    JOINED.with(|j| j.borrow_mut().clear());
+}
+
+/// Remembers a joined file and returns the number to add to its line numbers.
+pub fn add_source(name: &str, src: &str) -> usize {
+    JOINED.with(|j| {
+        let mut j = j.borrow_mut();
+        j.push((name.to_string(), src.lines().map(|l| l.to_string()).collect()));
+        j.len() * FILE_SPAN
+    })
+}
+
+/// The joined file a line belongs to, and the line inside it. None: the main file.
+pub fn joined_line(line: usize) -> Option<(String, Vec<String>, usize)> {
+    JOINED.with(|j| {
+        let n = line / FILE_SPAN;
+        j.borrow().get(n.checked_sub(1)?).map(|(f, l)| (f.clone(), l.clone(), line % FILE_SPAN))
+    })
+}
+
 pub fn render(file: &str, lines: &[String], e: &CqsError) -> String {
+    if let Some((name, theirs, line)) = joined_line(e.span.line) {
+        let mut own = e.clone();
+        own.span.line = line;
+        return render(&name, &theirs, &own);
+    }
     let mut out = String::new();
     out.push_str(&format!(
         "/ERROR {}\\ {} {}:{}\n",

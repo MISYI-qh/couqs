@@ -1,0 +1,9 @@
+';' (
+    { "lib/math.cqs" }
+    /join.file\
+    { 21^ }
+    /`double\
+    /print\
+    { }
+    /nl\
+)

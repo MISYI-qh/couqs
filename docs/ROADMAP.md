@@ -1,6 +1,7 @@
 # Roadmap
 
 Done in 0.15:
+- (not released yet) /join.file: programs in several files
 - (not released yet) names inside bodies; a parser written in couqs that builds the same tree as the Rust one
 - (not released yet) /both, /any, and /carry with any number of values
 - faster lists, and /drop gives back the memory of a text

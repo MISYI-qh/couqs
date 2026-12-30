@@ -107,7 +107,7 @@ struct Checker {
     fold_out: Option<Ty>,
 }
 
-const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range skip:to file.each:`x file.carry:`x while.carry carry:`x next both any quote line pick else give gives none shape kinds make:`name get:`field match";
+const KNOWN: &str = "print nl read + - * % = >> << ! list at drop if loop repeat:`i each:`x fold:`acc:`x def:`name out as:int as:dec as:text len part has up low trim split join add abs pow sqrt min max time.now time.sleep random.int file.read file.write range skip:to file.each:`x file.carry:`x while.carry carry:`x next join.file both any quote line pick else give gives none shape kinds make:`name get:`field match";
 
 pub fn check(items: &[Item]) -> Vec<CqsError> {
     let mut c = Checker {
@@ -379,6 +379,7 @@ impl Checker {
             || name.starts_with("file.carry:")
             || name.starts_with("while.carry")
             || name == "both"
+            || name == "join.file"
             || name == "any"
             || name == "quote"
             || name == "line"
@@ -486,6 +487,18 @@ impl Checker {
                 }
             }
             return vec![Pend::Val(Some(Ty::Bool), span.clone())];
+        }
+        // the loader has already replaced every /join.file\\ that is written correctly
+        if name == "join.file" {
+            self.errs.push(mk(
+                "E080",
+                &span,
+                "/join.file\\ cannot be used here",
+                "files are joined before the program runs",
+                "a written path at the top level",
+                "write { \"other.cqs\" } /join.file\\ at the top level of a file",
+            ));
+            return Vec::new();
         }
         if name == "match" {
             return self.exec_match(c, pend, allow_new, &span);

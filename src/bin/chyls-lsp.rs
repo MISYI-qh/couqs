@@ -4,7 +4,7 @@
 // open file as diagnostics (full document sync). Works with any editor that
 // has an LSP client: VS Code, Neovim, Helix, Emacs, Sublime Text, Kate, Zed...
 
-use couqs::analyze;
+use couqs::{analyze_at, error};
 use std::io::{self, BufRead, Write};
 use std::process;
 
@@ -279,17 +279,25 @@ fn publish_list(uri: &str, diags: Vec<J>) {
 }
 
 fn publish(uri: &str, src: &str) {
-    let (errs, _) = analyze(src);
+    // a file:// address gives the folder that /join.file\\ looks in
+    let path = uri.strip_prefix("file://").map(|p| std::path::PathBuf::from(p.replace("%20", " ")));
+    let (errs, _) = analyze_at(path.as_deref(), src);
     let diags: Vec<J> = errs
         .iter()
         .map(|e| {
-            let line = e.span.line.saturating_sub(1);
+            // a mistake inside a joined file is shown at the top of this one
+            let theirs = error::joined_line(e.span.line);
+            let line = if theirs.is_some() { 0 } else { e.span.line.saturating_sub(1) };
             let c0 = e.span.col.saturating_sub(1);
             let c1 = c0 + e.span.len.max(1);
             let msg = format!(
                 "{}\nWHY: {}\nMISSING: {}\nFIX: {}",
                 e.wrong, e.why, e.missing, e.fix
             );
+            let msg = match &theirs {
+                Some((name, _, at)) => format!("in {} line {}: {}", name, at, msg),
+                None => msg,
+            };
             obj(vec![
                 ("range", obj(vec![("start", pos(line, c0)), ("end", pos(line, c1))])),
                 ("severity", J::Num(1.0)),
