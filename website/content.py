@@ -634,7 +634,7 @@ ID_HOME = r"""
     <li><div><h3>Tipe tidak pernah dicampur.</h3>
       <p><code>5^</code> adalah bilangan bulat, <code>5.0^^</code> desimal, <code>"5"</code> teks. Menyandingkannya membuat program tidak jalan. Tidak ada konversi otomatis.</p></div></li>
     <li><div><h3>Sebuah nama lahir sekali.</h3>
-      <p>Nilai tidak pernah berubah. Nama yang pernah dibuat terkunci selama program berjalan, bahkan setelah kamu menghapusnya.</p>
+      <p>Nilai tidak pernah berubah. Nama di tingkat paling atas, sekali dibuat, terkunci selama program berjalan, bahkan setelah kamu menghapusnya.</p>
       <p class="ex"><code>{ 5^ } /`age&lt;-\</code></p></div></li>
     <li><div><h3>Error menjelaskan dirinya sendiri.</h3>
       <p>Letaknya di mana, apa yang salah, kenapa, apa yang kurang, cara memperbaikinya. Semua error satu tahap muncul sekaligus, dan tidak ada yang jalan sampai semuanya beres.</p></div></li>
