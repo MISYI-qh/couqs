@@ -166,10 +166,10 @@ EN_HOME = r"""
   <ul class="goals">
     <li><b>Safe</b><span>Names are born once, values never change, types never mix, loops always have a limit. Whole families of bugs simply cannot be written. And it is built on Rust.</span></li>
     <li><b>Fast</b><span>One fixed shape for every command, and nothing left to guess at run time. That is what lets a compiler turn a couqs program into machine code.</span></li>
-    <li><b>Light, frugal</b><span>Values never change and names never repeat, so a compiler can know how long every value lives. No garbage collector is needed.</span></li>
+    <li><b>Light, frugal</b><span>Values never change and every name has a clear scope, so a compiler can know how long a value lives. No garbage collector is needed.</span></li>
     <li><b>Short</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. One shape, no ceremony.</span></li>
   </ul>
-  <p class="note">The target is Rust's level. Because couqs is built on Rust, that level is reachable. It is a target, not a claim: version 0.16 compiles every program to machine code, and the target is not reached yet.</p>
+  <p class="note">The target is Rust's level. Because couqs is built on Rust, that is the level we work towards. It is a target, not a claim: version 0.16 compiles every program to machine code, and the target is not reached yet.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -616,10 +616,10 @@ ID_HOME = r"""
   <ul class="goals">
     <li><b>Aman</b><span>Nama lahir sekali, nilai tidak berubah, tipe tidak dicampur, loop selalu ada batasnya. Banyak jenis bug sama sekali tidak bisa ditulis. Dan dibangun di atas Rust.</span></li>
     <li><b>Cepat</b><span>Satu bentuk tetap untuk setiap perintah, dan tidak ada yang perlu ditebak saat program berjalan. Itulah yang memungkinkan kompiler mengubah program couqs menjadi kode mesin.</span></li>
-    <li><b>Ringan, hemat</b><span>Nilai tidak berubah dan nama tidak berulang, jadi kompiler bisa tahu berapa lama setiap nilai hidup. Tidak perlu garbage collector.</span></li>
+    <li><b>Ringan, hemat</b><span>Nilai tidak berubah dan setiap nama punya cakupan yang jelas, jadi kompiler bisa tahu berapa lama suatu nilai hidup. Tidak perlu garbage collector.</span></li>
     <li><b>Singkat</b><span><code>{ 5^ } { 3^ } /+\ /print\</code>. Satu bentuk, tanpa basa-basi.</span></li>
   </ul>
-  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itu bisa dicapai. Ini target, bukan klaim: versi 0.16 mengompilasi semua program menjadi kode mesin, dan target itu belum tercapai.</p>
+  <p class="note">Targetnya setara Rust. Karena couqs dibangun di atas Rust, level itulah yang kami kejar. Ini target, bukan klaim: versi 0.16 mengompilasi semua program menjadi kode mesin, dan target itu belum tercapai.</p>
 </div></section>
 
 <section><div class="wrap">
