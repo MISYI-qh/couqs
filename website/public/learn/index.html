@@ -82,7 +82,7 @@ text
 <li><code>{ 5^ } /`age&lt;-\</code> stores a value under a name. <code>{ `age }</code> reads it.</li>
 <li>A name starts with a backtick, then a lowercase letter, then lowercase letters, digits or <code>_</code>.</li>
 <li>Values never change. To "change" one, create a new name.</li>
-<li>A name can be created once, ever. <code>/drop\</code> removes it, but it stays locked.</li>
+<li>A top-level name can be created only once. <code>/drop\</code> removes it, but it stays locked.</li>
 <li>A name created inside a <code>( ... )</code> body exists only in that body. Names cannot be created inside a <code>{ }</code> block.</li>
 </ul>
 

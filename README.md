@@ -4,7 +4,7 @@ A strict programming language with a small syntax. The syntax is strange on purp
 
 Written in Rust, std only (no dependencies).
 
-> Status: early version (0.15). Every program is compiled to machine code before it runs; there is no interpreter. Tested on Linux (Rust 1.75).
+> Status: early version (0.16). Every program is compiled to machine code before it runs; there is no interpreter. Tested on Linux (Rust 1.75).
 
 ## Install
 
@@ -65,7 +65,7 @@ Types are never mixed and never converted automatically.
 ## Names
 
 - `{ 5^ } /`age<-\` stores a value. Names start with a backtick: `` `age ``.
-- Values never change. A name can be created once, ever.
+- Values never change. A top-level name can be created only once.
 - `{ `age } /drop\` removes a name; it stays locked and cannot be reused.
 - A name created inside a `( ... )` body exists only there. Names cannot be created inside a `{ }` block.
 
