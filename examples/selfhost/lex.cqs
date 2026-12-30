@@ -1,0 +1,199 @@
+';' (
+    { `raw "" }
+    /def:`scan_words\ (
+        { }
+        /quote\
+        /`q<-\
+        { }
+        /line\
+        /`nl<-\
+        { { `raw } { `nl } /+\ }
+        /`src<-\
+        { { 0^ } { { { `src } /len\ } { 1^ } /-\ } /range\ }
+        { `st 0^ }
+        { `start 0^ }
+        { `from "" }
+        { `row 1^ }
+        { `col 1^ }
+        { `toks [""] }
+        /carry:`i>`toks\ (
+            { { `src } { `i } { 1^ } /part\ }
+            /`c<-\
+            { { `c } { `q } /=\ }
+            /`isq<-\
+            { { "{}()[]" } { `c } /has\ }
+            /`punct<-\
+            { { `c } { `nl } /=\ }
+            /`isnl<-\
+            { { { `c } { " " } /=\ } { `isnl } /any\ }
+            /`blank<-\
+            { { `i } { { { `src } /len\ } { 1^ } /-\ } /<<\ }
+            /pick\ (
+                { { `src } { { `i } { 1^ } /+\ } { 1^ } /part\ }
+                /give\
+            )
+            /else\ (
+                { "" }
+                /give\
+            )
+            /`after<-\
+            { { { `c } { "'" } /=\ } { { `after } { "#" } /=\ } /both\ }
+            /`hash<-\
+            { { { { `isq } { `punct } /any\ } { `blank } /any\ } { `hash } /any\ }
+            /`delim<-\
+            { { { { `row } /as:text\ } { " " } /+\ } { { `col } /as:text\ } /+\ }
+            /`here<-\
+            { { `st } { 2^ } /<<\ }
+            /`normal<-\
+            { { `normal } { `isq } /both\ }
+            /`textopen<-\
+            { { `normal } { `hash } /both\ }
+            /`comopen<-\
+            { { { `st } { 2^ } /=\ } { `isq } /both\ }
+            /`textend<-\
+            { { { { `st } { 3^ } /=\ } { { `c } { "'" } /=\ } /both\ } { { { `i } { `start } /-\ } { 3^ } />>\ } /both\ }
+            /pick\ (
+                { { `src } { { `i } { 2^ } /-\ } { 2^ } /part\ }
+                /give\
+            )
+            /else\ (
+                { "" }
+                /give\
+            )
+            /`closing<-\
+            { { `closing } { "'#" } /=\ }
+            /`comend<-\
+            { { { `st } { 0^ } /=\ } { { `delim } /!\ } /both\ }
+            /`wordopen<-\
+            { { { `st } { 1^ } /=\ } { `delim } /both\ }
+            /`wordend<-\
+            { { `normal } { `punct } /both\ }
+            /`emitp<-\
+            { `textopen }
+            /pick\ (
+                { 2^ }
+                /give\
+            )
+            /else\ (
+                { `comopen }
+                /pick\ (
+                    { 3^ }
+                    /give\
+                )
+                /else\ (
+                    { { `textend } { `comend } /any\ }
+                    /pick\ (
+                        { 0^ }
+                        /give\
+                    )
+                    /else\ (
+                        { `wordopen }
+                        /pick\ (
+                            { 1^ }
+                            /give\
+                        )
+                        /else\ (
+                            { `wordend }
+                            /pick\ (
+                                { 0^ }
+                                /give\
+                            )
+                            /else\ (
+                                { `st }
+                                /give\
+                            )
+                            /give\
+                        )
+                        /give\
+                    )
+                    /give\
+                )
+                /give\
+            )
+            /`newst<-\
+            { { `textopen } { `wordopen } /any\ }
+            /`begin<-\
+            { { `begin } { `comopen } /any\ }
+            /pick\ (
+                { `i }
+                /give\
+            )
+            /else\ (
+                { `start }
+                /give\
+            )
+            /`newstart<-\
+            { `begin }
+            /pick\ (
+                { `here }
+                /give\
+            )
+            /else\ (
+                { `from }
+                /give\
+            )
+            /`newfrom<-\
+            { `textend }
+            /pick\ (
+                { 1^ }
+                /give\
+            )
+            /else\ (
+                { 0^ }
+                /give\
+            )
+            /`one<-\
+            { { `wordend } { `textend } /any\ }
+            /pick\ (
+                { { `toks } { { { `from } { " " } /+\ } { { `src } { `start } { { { `i } { `start } /-\ } { `one } /+\ } /part\ } /+\ } /add\ }
+                /give\
+            )
+            /else\ (
+                { `toks }
+                /give\
+            )
+            /`t1<-\
+            { `emitp }
+            /pick\ (
+                { { `t1 } { { { `here } { " " } /+\ } { `c } /+\ } /add\ }
+                /give\
+            )
+            /else\ (
+                { `t1 }
+                /give\
+            )
+            /`t2<-\
+            { `isnl }
+            /pick\ (
+                { { `row } { 1^ } /+\ }
+                /give\
+            )
+            /else\ (
+                { `row }
+                /give\
+            )
+            /`newrow<-\
+            { `isnl }
+            /pick\ (
+                { 1^ }
+                /give\
+            )
+            /else\ (
+                { { `col } { 1^ } /+\ }
+                /give\
+            )
+            /`newcol<-\
+            { `newst }
+            { `newstart }
+            { `newfrom }
+            { `newrow }
+            { `newcol }
+            { `t2 }
+            /next\
+        )
+        /`toks<-\
+        { `toks }
+        { [""] }
+        /out\
+    )
+)

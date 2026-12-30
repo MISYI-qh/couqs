@@ -1,0 +1,4 @@
+ERROR 12 12 unexpected }
+line 7: the name `age is created twice
+line 8: the name `nama does not exist here
+line 10: a whole number and a text cannot be mixed
