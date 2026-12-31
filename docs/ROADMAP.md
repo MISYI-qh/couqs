@@ -1,5 +1,9 @@
 # Roadmap
 
+Done in 0.16.1:
+- fix: names made inside /if and match branches are free again after them
+- a first small compiler written in couqs (x86-64 assembly, numbers and texts)
+
 Done in 0.16:
 - /join.file: programs in several files
 - names inside bodies; a parser written in couqs that builds the same tree as the Rust one
