@@ -103,6 +103,11 @@ fn a_name_made_in_a_body_ends_with_it() {
 }
 
 #[test]
+fn a_body_name_is_free_again_after_every_kind_of_body() {
+    clean("';' (\n    { ?1 } /if\\ (\n        { 1^ } /`a<-\\\n        { `a } /print\\\n    )\n    { 2^ } /`a<-\\\n    { `a } /print\\\n    { 2^ } /repeat:`i\\ (\n        { 1^ } /`b<-\\\n        { `b } /print\\\n    )\n    { 3^ } /`b<-\\\n    { `b } /print\\\n)\n");
+}
+
+#[test]
 fn conversions_work() {
     clean(include_str!("../examples/convert.cqs"));
 }

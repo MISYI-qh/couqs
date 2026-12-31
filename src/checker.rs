@@ -473,6 +473,7 @@ impl Checker {
             self.nested -= 1;
             for n in self.created.pop().unwrap_or_default() {
                 self.names.remove(&n);
+                self.ever.remove(&n);
             }
             self.names.remove(var);
             return Vec::new();
@@ -842,6 +843,7 @@ impl Checker {
         self.nested -= 1;
         for n in self.created.pop().unwrap_or_default() {
             self.names.remove(&n);
+            self.ever.remove(&n);
         }
         for n in &names {
             self.names.remove(n);
@@ -1867,6 +1869,7 @@ impl Checker {
                 let made = self.created.pop().unwrap_or_default();
                 for n in made {
                     self.names.remove(&n);
+                    self.ever.remove(&n);
                 }
                 Vec::new()
             }
