@@ -6,3 +6,4 @@ website/samples.json linguist-generated=true
 # Expected test output must keep LF endings on Windows too.
 tests/expected/** -text
 tests/expected/selfhost_input.cqs -text
+tests/expected/compile_input.cqs -text

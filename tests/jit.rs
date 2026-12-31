@@ -37,3 +37,26 @@ fn the_checker_written_in_couqs_finds_the_mistakes() {
     let expected = std::fs::read_to_string(format!("{}/tests/expected/selfhost.out", root)).unwrap();
     assert_eq!(String::from_utf8_lossy(&out.stdout), expected);
 }
+
+// The compiler written in couqs: its program must print what chyls prints.
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+#[test]
+fn the_compiler_written_in_couqs_makes_a_working_program() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let dir = std::env::temp_dir().join(format!("couqs-compile-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::copy(format!("{}/tests/expected/compile_input.cqs", root), dir.join("input.cqs")).unwrap();
+    let run = |cmd: &str, args: &[&str]| {
+        let out = Command::new(cmd).args(args).current_dir(&dir).output().expect("runs");
+        assert!(out.status.success(), "{} failed: {}", cmd, String::from_utf8_lossy(&out.stderr));
+        String::from_utf8_lossy(&out.stdout).to_string()
+    };
+    let chyls = env!("CARGO_BIN_EXE_chyls");
+    run(chyls, &[format!("{}/examples/selfhost/compile.cqs", root).as_str(), "--run"]);
+    run("as", &["out.s", "-o", "out.o"]);
+    run("ld", &["out.o", "-o", "program"]);
+    let native = run(dir.join("program").to_str().unwrap(), &[]);
+    let expected = run(chyls, &["input.cqs", "--run"]);
+    std::fs::remove_dir_all(&dir).ok();
+    assert_eq!(native, expected);
+}
