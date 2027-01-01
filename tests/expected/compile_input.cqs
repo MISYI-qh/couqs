@@ -1,41 +1,38 @@
 ';' (
-    { 0^ }
-    /`zero<-\
-    { 5^ }
-    /repeat:`i\ (
-        { { `i } { 2^ } />>\ }
-        /pick\ (
-            { "besar " }
-            /give\
-        )
-        /else\ (
-            { "kecil " }
-            /give\
-        )
-        /print\
-        { `i }
-        /print\
-        { { `i } { `i } /*\ }
-        /`sq<-\
-        { { `sq } { 9^ } /=\ }
-        /if\ (
-            { " sembilan" }
-            /print\
-        )
-        { }
-        /nl\
-        { 2^ }
-        /repeat:`j\ (
-            { { `i } { `j } /+\ }
-            /print\
-        )
-        { }
-        /nl\
+    { `x 0^ }
+    /def:`double\ (
+        { { `x } { 2^ } /*\ }
+        { 0^ }
+        /out\
     )
-    { { `zero } { 1^ } /<<\ }
+    { `x 0^ } { `y 0^ }
+    /def:`mix\ (
+        { { `x } /`double\ }
+        /`d<-\
+        { { `y } /`double\ }
+        /`e<-\
+        { { { `d } { `e } /+\ } { `x } /+\ }
+        { 0^ }
+        /out\
+    )
+    { `n 0^ }
+    /def:`even\ (
+        { { { { `n } { 2^ } /%\ } { 2^ } /*\ } { `n } /=\ }
+        { ?1 }
+        /out\
+    )
+    { 5^ } { 7^ }
+    /`mix\
     /print\
-    { ?0 }
-    /print\
+    { }
+    /nl\
+    { 3^ }
+    /repeat:`i\ (
+        { { `i } /`even\ }
+        /print\
+        { { { `i } /`double\ } /`double\ }
+        /print\
+    )
     { }
     /nl\
 )
