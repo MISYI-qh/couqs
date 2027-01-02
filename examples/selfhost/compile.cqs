@@ -283,6 +283,10 @@
         /`iscarry<-\
         { { `iscom } { { `cname } { "next" } /=\ } /both\ }
         /`isnext<-\
+        { { `iscom } { { `cname } { "part" } /=\ } /both\ }
+        /`ispart<-\
+        { { `iscom } { { `cname } { "as:text" } /=\ } /both\ }
+        /`isastext<-\
         { { `frames } /len\ }
         /`fdeep<-\
         { { `fdeep } { 0^ } />>\ }
@@ -701,6 +705,26 @@
         /`alike<-\
         { { `one1 } { { `top1 } { "l" } /=\ } /any\ }
         /`word1<-\
+        { { { `top1 } { "t" } /=\ } { { `top2 } { "t" } /=\ } /both\ }
+        /`texts<-\
+        { { { `iscom } { { `cname } { "+" } /=\ } /both\ } { `texts } /both\ }
+        /`tjoin<-\
+        { { { `iscom } { { `cname } { "=" } /=\ } /both\ } { `texts } /both\ }
+        /`tsame<-\
+        { { `islen } { { `top1 } { "t" } /=\ } /both\ }
+        /`tlen<-\
+        { { `deep } { 2^ } />>\ }
+        /pick\ (
+            { { `stack } { { `deep } { 3^ } /-\ } /at\ }
+            /give\
+        )
+        /else\ (
+            { "" }
+            /give\
+        )
+        /`top3<-\
+        { { { { `ispart } { { `top3 } { "t" } /=\ } /both\ } { { `top1 } { "i" } /=\ } /both\ } { { `top2 } { "i" } /=\ } /both\ }
+        /`tpart<-\
         { { { `top2 } { "l" } /=\ } { { `top1 } { "i" } /=\ } /both\ }
         /`listint<-\
         { { { `top1 } { "i" } /=\ } { { `top2 } { "i" } /=\ } /both\ }
@@ -885,67 +909,107 @@
                                                                                                                     /give\
                                                                                                                 )
                                                                                                                 /else\ (
-                                                                                                                    { `isdef }
+                                                                                                                    { `tjoin }
                                                                                                                     /pick\ (
-                                                                                                                        { { { { { { { "jmp after" } { `tag } /+\ } { "; " } /+\ } { `slots } /+\ } { "f_" } /+\ } { `dname } /+\ } { ":" } /+\ }
+                                                                                                                        { "call text_join" }
                                                                                                                         /give\
                                                                                                                     )
                                                                                                                     /else\ (
-                                                                                                                        { { `iscall } { { { `rtype } { "" } /=\ } /!\ } /both\ }
+                                                                                                                        { `tsame }
                                                                                                                         /pick\ (
-                                                                                                                            { { { { `takes } { "call f_" } /+\ } { `callee } /+\ } { "; push %rax" } /+\ }
+                                                                                                                            { "call text_same; push %rax" }
                                                                                                                             /give\
                                                                                                                         )
                                                                                                                         /else\ (
-                                                                                                                            { { `isout } { `one1 } /both\ }
+                                                                                                                            { `tlen }
                                                                                                                             /pick\ (
-                                                                                                                                { "add $8, %rsp; pop %rax; ret" }
+                                                                                                                                { "pop %rcx; pop %rsi; call text_len; push %rax" }
                                                                                                                                 /give\
                                                                                                                             )
                                                                                                                             /else\ (
-                                                                                                                                { { `isclose } { { `fkind } { "def" } /=\ } /both\ }
+                                                                                                                                { `tpart }
                                                                                                                                 /pick\ (
-                                                                                                                                    { { { "after" } { `flabel } /+\ } { ":" } /+\ }
+                                                                                                                                    { "call text_part" }
                                                                                                                                     /give\
                                                                                                                                 )
                                                                                                                                 /else\ (
-                                                                                                                                    { { { { { `isopen } { `isclose } /any\ } { `isyes } /any\ } { `isno } /any\ } { `isgive } /any\ }
+                                                                                                                                    { { `isastext } { { `top1 } { "i" } /=\ } /both\ }
                                                                                                                                     /pick\ (
-                                                                                                                                        { "" }
+                                                                                                                                        { "pop %rax; call int_text" }
                                                                                                                                         /give\
                                                                                                                                     )
                                                                                                                                     /else\ (
-                                                                                                                                        { `isnl }
+                                                                                                                                        { `isdef }
                                                                                                                                         /pick\ (
-                                                                                                                                            { "lea newline(%rip), %rsi; mov $1, %rdx; call write" }
+                                                                                                                                            { { { { { { { "jmp after" } { `tag } /+\ } { "; " } /+\ } { `slots } /+\ } { "f_" } /+\ } { `dname } /+\ } { ":" } /+\ }
                                                                                                                                             /give\
                                                                                                                                         )
                                                                                                                                         /else\ (
-                                                                                                                                            { { `isstore } { `word1 } /both\ }
+                                                                                                                                            { { `iscall } { { { `rtype } { "" } /=\ } /!\ } /both\ }
                                                                                                                                             /pick\ (
-                                                                                                                                                { { { { { ".comm n_" } { `target } /+\ } { ",8; pop %rax; mov %rax, n_" } /+\ } { `target } /+\ } { "(%rip)" } /+\ }
+                                                                                                                                                { { { { `takes } { "call f_" } /+\ } { `callee } /+\ } { "; push %rax" } /+\ }
                                                                                                                                                 /give\
                                                                                                                                             )
                                                                                                                                             /else\ (
-                                                                                                                                                { { `isstore } { { `top1 } { "t" } /=\ } /both\ }
+                                                                                                                                                { { `isout } { `one1 } /both\ }
                                                                                                                                                 /pick\ (
-                                                                                                                                                    { { { { { { { { { ".comm n_" } { `target } /+\ } { ",8; .comm l_" } /+\ } { `target } /+\ } { ",8; pop %rax; mov %rax, l_" } /+\ } { `target } /+\ } { "(%rip); pop %rax; mov %rax, n_" } /+\ } { `target } /+\ } { "(%rip)" } /+\ }
+                                                                                                                                                    { "add $8, %rsp; pop %rax; ret" }
                                                                                                                                                     /give\
                                                                                                                                                 )
                                                                                                                                                 /else\ (
-                                                                                                                                                    { { { `kind } { "D" } /=\ } { { `kind } { "E" } /=\ } /any\ }
+                                                                                                                                                    { { `isclose } { { `fkind } { "def" } /=\ } /both\ }
                                                                                                                                                     /pick\ (
-                                                                                                                                                        { "" }
+                                                                                                                                                        { { { "after" } { `flabel } /+\ } { ":" } /+\ }
                                                                                                                                                         /give\
                                                                                                                                                     )
                                                                                                                                                     /else\ (
-                                                                                                                                                        { { `kind } { "ERROR" } /=\ }
+                                                                                                                                                        { { { { { `isopen } { `isclose } /any\ } { `isyes } /any\ } { `isno } /any\ } { `isgive } /any\ }
                                                                                                                                                         /pick\ (
-                                                                                                                                                            { { "!" } { `node } /+\ }
+                                                                                                                                                            { "" }
                                                                                                                                                             /give\
                                                                                                                                                         )
                                                                                                                                                         /else\ (
-                                                                                                                                                            { { { { "!line " } { `row } /+\ } { ": not supported yet: " } /+\ } { `node } /+\ }
+                                                                                                                                                            { `isnl }
+                                                                                                                                                            /pick\ (
+                                                                                                                                                                { "lea newline(%rip), %rsi; mov $1, %rdx; call write" }
+                                                                                                                                                                /give\
+                                                                                                                                                            )
+                                                                                                                                                            /else\ (
+                                                                                                                                                                { { `isstore } { `word1 } /both\ }
+                                                                                                                                                                /pick\ (
+                                                                                                                                                                    { { { { { ".comm n_" } { `target } /+\ } { ",8; pop %rax; mov %rax, n_" } /+\ } { `target } /+\ } { "(%rip)" } /+\ }
+                                                                                                                                                                    /give\
+                                                                                                                                                                )
+                                                                                                                                                                /else\ (
+                                                                                                                                                                    { { `isstore } { { `top1 } { "t" } /=\ } /both\ }
+                                                                                                                                                                    /pick\ (
+                                                                                                                                                                        { { { { { { { { { ".comm n_" } { `target } /+\ } { ",8; .comm l_" } /+\ } { `target } /+\ } { ",8; pop %rax; mov %rax, l_" } /+\ } { `target } /+\ } { "(%rip); pop %rax; mov %rax, n_" } /+\ } { `target } /+\ } { "(%rip)" } /+\ }
+                                                                                                                                                                        /give\
+                                                                                                                                                                    )
+                                                                                                                                                                    /else\ (
+                                                                                                                                                                        { { { `kind } { "D" } /=\ } { { `kind } { "E" } /=\ } /any\ }
+                                                                                                                                                                        /pick\ (
+                                                                                                                                                                            { "" }
+                                                                                                                                                                            /give\
+                                                                                                                                                                        )
+                                                                                                                                                                        /else\ (
+                                                                                                                                                                            { { `kind } { "ERROR" } /=\ }
+                                                                                                                                                                            /pick\ (
+                                                                                                                                                                                { { "!" } { `node } /+\ }
+                                                                                                                                                                                /give\
+                                                                                                                                                                            )
+                                                                                                                                                                            /else\ (
+                                                                                                                                                                                { { { { "!line " } { `row } /+\ } { ": not supported yet: " } /+\ } { `node } /+\ }
+                                                                                                                                                                                /give\
+                                                                                                                                                                            )
+                                                                                                                                                                            /give\
+                                                                                                                                                                        )
+                                                                                                                                                                        /give\
+                                                                                                                                                                    )
+                                                                                                                                                                    /give\
+                                                                                                                                                                )
+                                                                                                                                                                /give\
+                                                                                                                                                            )
                                                                                                                                                             /give\
                                                                                                                                                         )
                                                                                                                                                         /give\
@@ -1059,97 +1123,137 @@
             /give\
         )
         /else\ (
-            { `isnext }
+            { `tjoin }
             /pick\ (
-                { { `stack } { 0^ } { { `deep } { `ncount } /-\ } /part\ }
+                { { `popped2 } { "t" } /add\ }
                 /give\
             )
             /else\ (
-                { { `isclose } { `fcarry } /both\ }
+                { `tsame }
                 /pick\ (
-                    { { `stack } { `ftype } /add\ }
+                    { { `popped2 } { "b" } /add\ }
                     /give\
                 )
                 /else\ (
-                    { { `isadd } { `isrange } /any\ }
+                    { `tlen }
                     /pick\ (
-                        { { `popped2 } { "l" } /add\ }
+                        { { `popped } { "i" } /add\ }
                         /give\
                     )
                     /else\ (
-                        { `isat }
+                        { `tpart }
                         /pick\ (
-                            { { `popped2 } { "i" } /add\ }
+                            { { { `stack } { 0^ } { { `deep } { 3^ } /-\ } /part\ } { "t" } /add\ }
                             /give\
                         )
                         /else\ (
-                            { `islen }
+                            { `isastext }
                             /pick\ (
-                                { { `popped } { "i" } /add\ }
+                                { { `popped } { "t" } /add\ }
                                 /give\
                             )
                             /else\ (
-                                { `isint }
+                                { `isnext }
                                 /pick\ (
-                                    { { `stack } { "i" } /add\ }
+                                    { { `stack } { 0^ } { { `deep } { `ncount } /-\ } /part\ }
                                     /give\
                                 )
                                 /else\ (
-                                    { `isbool }
+                                    { { `isclose } { `fcarry } /both\ }
                                     /pick\ (
-                                        { { `stack } { "b" } /add\ }
+                                        { { `stack } { `ftype } /add\ }
                                         /give\
                                     )
                                     /else\ (
-                                        { `iscmp }
+                                        { { `isadd } { `isrange } /any\ }
                                         /pick\ (
-                                            { { `popped2 } { "b" } /add\ }
+                                            { { `popped2 } { "l" } /add\ }
                                             /give\
                                         )
                                         /else\ (
-                                            { { `isblock } { `closeyes } /any\ }
+                                            { `isat }
                                             /pick\ (
-                                                { `popped }
+                                                { { `popped2 } { "i" } /add\ }
                                                 /give\
                                             )
                                             /else\ (
-                                                { `isout }
+                                                { `islen }
                                                 /pick\ (
-                                                    { `popped2 }
+                                                    { { `popped } { "i" } /add\ }
                                                     /give\
                                                 )
                                                 /else\ (
-                                                    { { `iscall } { { { `rtype } { "" } /=\ } /!\ } /both\ }
+                                                    { `isint }
                                                     /pick\ (
-                                                        { { { `stack } { 0^ } { { `deep } { { `nargs } { 0^ } /-\ } /-\ } /part\ } { `rtype } /add\ }
+                                                        { { `stack } { "i" } /add\ }
                                                         /give\
                                                     )
                                                     /else\ (
-                                                        { `istext }
+                                                        { `isbool }
                                                         /pick\ (
-                                                            { { `stack } { "t" } /add\ }
+                                                            { { `stack } { "b" } /add\ }
                                                             /give\
                                                         )
                                                         /else\ (
-                                                            { { `isname } { { { `stype } { "" } /=\ } /!\ } /both\ }
+                                                            { `iscmp }
                                                             /pick\ (
-                                                                { { `stack } { `stype } /add\ }
+                                                                { { `popped2 } { "b" } /add\ }
                                                                 /give\
                                                             )
                                                             /else\ (
-                                                                { `isarith }
+                                                                { { `isblock } { `closeyes } /any\ }
                                                                 /pick\ (
-                                                                    { { `popped2 } { "i" } /add\ }
+                                                                    { `popped }
                                                                     /give\
                                                                 )
                                                                 /else\ (
-                                                                    { { `isprint } { `isstore } /any\ }
+                                                                    { `isout }
                                                                     /pick\ (
-                                                                        { `popped }
+                                                                        { `popped2 }
                                                                         /give\
                                                                     )
                                                                     /else\ (
-                                                                        { `stack }
+                                                                        { { `iscall } { { { `rtype } { "" } /=\ } /!\ } /both\ }
+                                                                        /pick\ (
+                                                                            { { { `stack } { 0^ } { { `deep } { { `nargs } { 0^ } /-\ } /-\ } /part\ } { `rtype } /add\ }
+                                                                            /give\
+                                                                        )
+                                                                        /else\ (
+                                                                            { `istext }
+                                                                            /pick\ (
+                                                                                { { `stack } { "t" } /add\ }
+                                                                                /give\
+                                                                            )
+                                                                            /else\ (
+                                                                                { { `isname } { { { `stype } { "" } /=\ } /!\ } /both\ }
+                                                                                /pick\ (
+                                                                                    { { `stack } { `stype } /add\ }
+                                                                                    /give\
+                                                                                )
+                                                                                /else\ (
+                                                                                    { `isarith }
+                                                                                    /pick\ (
+                                                                                        { { `popped2 } { "i" } /add\ }
+                                                                                        /give\
+                                                                                    )
+                                                                                    /else\ (
+                                                                                        { { `isprint } { `isstore } /any\ }
+                                                                                        /pick\ (
+                                                                                            { `popped }
+                                                                                            /give\
+                                                                                        )
+                                                                                        /else\ (
+                                                                                            { `stack }
+                                                                                            /give\
+                                                                                        )
+                                                                                        /give\
+                                                                                    )
+                                                                                    /give\
+                                                                                )
+                                                                                /give\
+                                                                            )
+                                                                            /give\
+                                                                        )
                                                                         /give\
                                                                     )
                                                                     /give\
@@ -1486,20 +1590,24 @@
     /`start8<-\
     { { `start8 } { ".byte 10" } /add\ }
     /`start9<-\
-    { { `start9 } { "open_: .byte 91" } /add\ }
+    { { `start9 } { { { { { "badpart_text: .ascii " } { `q } /+\ } { "ERROR: /part is outside the text" } /+\ } { `q } /+\ } { "" } /+\ } /add\ }
     /`start10<-\
-    { { `start10 } { "close_: .byte 93" } /add\ }
+    { { `start10 } { ".byte 10" } /add\ }
     /`start11<-\
-    { { `start11 } { "space: .byte 32" } /add\ }
+    { { `start11 } { "open_: .byte 91" } /add\ }
     /`start12<-\
-    { { `start12 } { "heap_top: .quad heap" } /add\ }
+    { { `start12 } { "close_: .byte 93" } /add\ }
     /`start13<-\
-    { { `start13 } { ".comm heap,268435456,16" } /add\ }
+    { { `start13 } { "space: .byte 32" } /add\ }
     /`start14<-\
-    { { `start14 } { ".section .text" } /add\ }
+    { { `start14 } { "heap_top: .quad heap" } /add\ }
     /`start15<-\
-    { { `start15 } { "_start:" } /add\ }
+    { { `start15 } { ".comm heap,268435456,16" } /add\ }
     /`start16<-\
+    { { `start16 } { ".section .text" } /add\ }
+    /`start17<-\
+    { { `start17 } { "_start:" } /add\ }
+    /`start18<-\
     { { "mov $60, %rax; xor %rdi, %rdi; syscall" } /list\ }
     /`finish0<-\
     { { `finish0 } { "write: mov $1, %rax; mov $1, %rdi; syscall; ret" } /add\ }
@@ -1550,23 +1658,65 @@
     /`finish23<-\
     { { `finish23 } { "nomemory: mov $1, %rax; mov $2, %rdi; lea nomemory_text(%rip), %rsi; mov $20, %rdx; syscall; mov $60, %rax; mov $1, %rdi; syscall" } /add\ }
     /`finish24<-\
-    { { `finish24 } { "print_bool: sub $8, %rsp; movb $63, (%rsp); add $48, %al; mov %al, 1(%rsp); mov %rsp, %rsi; mov $2, %rdx; call write; add $8, %rsp; ret" } /add\ }
+    { { `finish24 } { "text_join: pop %r15; pop %r8; pop %r9; pop %r10; pop %r11; lea 7(%r10,%r8), %rcx; shr $3, %rcx; inc %rcx; call alloc" } /add\ }
     /`finish25<-\
-    { { `finish25 } { "print_int: sub $40, %rsp; lea 40(%rsp), %rsi; mov %rax, %r8; mov $10, %rcx; test %rax, %rax; jns digit; neg %rax" } /add\ }
+    { { `finish25 } { "mov %rax, %rdi; mov %r11, %rsi; mov %r10, %rcx; rep movsb; mov %r9, %rsi; mov %r8, %rcx; rep movsb; add %r8, %r10; push %rax; push %r10; jmp *%r15" } /add\ }
     /`finish26<-\
-    { { `finish26 } { "digit: xor %rdx, %rdx; div %rcx; add $48, %dl; dec %rsi; mov %dl, (%rsi); test %rax, %rax; jnz digit; test %r8, %r8; jns show; dec %rsi; movb $45, (%rsi)" } /add\ }
+    { { `finish26 } { "text_same: pop %r15; pop %r8; pop %r9; pop %r10; pop %r11; xor %rax, %rax; cmp %r8, %r10; jne differ; mov %r11, %rsi; mov %r9, %rdi; mov %r8, %rcx; test %rcx, %rcx; jz equal; repe cmpsb; jne differ" } /add\ }
     /`finish27<-\
-    { { `finish27 } { "show: lea 40(%rsp), %rdx; sub %rsi, %rdx; call write; add $40, %rsp; ret" } /add\ }
+    { { `finish27 } { "equal: mov $1, %rax" } /add\ }
     /`finish28<-\
-    { { `finish28 } { "" } /add\ }
+    { { `finish28 } { "differ: jmp *%r15" } /add\ }
     /`finish29<-\
+    { { `finish29 } { "text_len: xor %rax, %rax" } /add\ }
+    /`finish30<-\
+    { { `finish30 } { "lenstep: test %rcx, %rcx; jz lendone; movb (%rsi), %dl; and $192, %dl; cmp $128, %dl; je lencont; inc %rax" } /add\ }
+    /`finish31<-\
+    { { `finish31 } { "lencont: inc %rsi; dec %rcx; jmp lenstep" } /add\ }
+    /`finish32<-\
+    { { `finish32 } { "lendone: ret" } /add\ }
+    /`finish33<-\
+    { { `finish33 } { "text_part: pop %r15; pop %r8; pop %r9; pop %rcx; pop %rsi; test %r9, %r9; js badpart; test %r8, %r8; js badpart" } /add\ }
+    /`finish34<-\
+    { { `finish34 } { "skipc: test %r9, %r9; jz here; test %rcx, %rcx; jz badpart; call onechar; dec %r9; jmp skipc" } /add\ }
+    /`finish35<-\
+    { { `finish35 } { "here: mov %rsi, %r10" } /add\ }
+    /`finish36<-\
+    { { `finish36 } { "takec: test %r8, %r8; jz took; test %rcx, %rcx; jz badpart; call onechar; dec %r8; jmp takec" } /add\ }
+    /`finish37<-\
+    { { `finish37 } { "took: mov %rsi, %rax; sub %r10, %rax; push %r10; push %rax; jmp *%r15" } /add\ }
+    /`finish38<-\
+    { { `finish38 } { "onechar: inc %rsi; dec %rcx" } /add\ }
+    /`finish39<-\
+    { { `finish39 } { "contin: test %rcx, %rcx; jz charend; movb (%rsi), %dl; and $192, %dl; cmp $128, %dl; jne charend; inc %rsi; dec %rcx; jmp contin" } /add\ }
+    /`finish40<-\
+    { { `finish40 } { "charend: ret" } /add\ }
+    /`finish41<-\
+    { { `finish41 } { "int_text: pop %r15; mov %rax, %r14; mov $4, %rcx; call alloc; lea 32(%rax), %rsi; lea 32(%rax), %r9; mov %r14, %rax; mov $10, %rcx; test %rax, %rax; jns idigit; neg %rax" } /add\ }
+    /`finish42<-\
+    { { `finish42 } { "idigit: xor %rdx, %rdx; div %rcx; add $48, %dl; dec %rsi; mov %dl, (%rsi); test %rax, %rax; jnz idigit; test %r14, %r14; jns iready; dec %rsi; movb $45, (%rsi)" } /add\ }
+    /`finish43<-\
+    { { `finish43 } { "iready: sub %rsi, %r9; push %rsi; push %r9; jmp *%r15" } /add\ }
+    /`finish44<-\
+    { { `finish44 } { "badpart: mov $1, %rax; mov $2, %rdi; lea badpart_text(%rip), %rsi; mov $33, %rdx; syscall; mov $60, %rax; mov $1, %rdi; syscall" } /add\ }
+    /`finish45<-\
+    { { `finish45 } { "print_bool: sub $8, %rsp; movb $63, (%rsp); add $48, %al; mov %al, 1(%rsp); mov %rsp, %rsi; mov $2, %rdx; call write; add $8, %rsp; ret" } /add\ }
+    /`finish46<-\
+    { { `finish46 } { "print_int: sub $40, %rsp; lea 40(%rsp), %rsi; mov %rax, %r8; mov $10, %rcx; test %rax, %rax; jns digit; neg %rax" } /add\ }
+    /`finish47<-\
+    { { `finish47 } { "digit: xor %rdx, %rdx; div %rcx; add $48, %dl; dec %rsi; mov %dl, (%rsi); test %rax, %rax; jnz digit; test %r8, %r8; jns show; dec %rsi; movb $45, (%rsi)" } /add\ }
+    /`finish48<-\
+    { { `finish48 } { "show: lea 40(%rsp), %rdx; sub %rsi, %rdx; call write; add $40, %rsp; ret" } /add\ }
+    /`finish49<-\
+    { { `finish49 } { "" } /add\ }
+    /`finish50<-\
     { { `failed } { 0^ } /=\ }
     /if\ (
-        { { `start16 } { `nl } /join\ }
+        { { `start18 } { `nl } /join\ }
         /`whole<-\
         { { `body } { `nl } /join\ }
         /`middle<-\
-        { { `finish29 } { `nl } /join\ }
+        { { `finish50 } { `nl } /join\ }
         /`after<-\
         { "out.s" }
         { { { { { `whole } { `nl } /+\ } { `middle } /+\ } { `nl } /+\ } { `after } /+\ }

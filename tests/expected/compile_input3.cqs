@@ -1,0 +1,33 @@
+';' (
+    { "halo " }
+    /`a<-\
+    { { `a } { "dunia é€" } /+\ }
+    /`b<-\
+    { `b }
+    /print\
+    { }
+    /nl\
+    { { `b } /len\ }
+    /print\
+    { { `b } { 11^ } { 2^ } /part\ }
+    /print\
+    { { `b } { 0^ } { 4^ } /part\ }
+    /`c<-\
+    { { `c } { "halo" } /=\ }
+    /print\
+    { { `a } { "halo" } /=\ }
+    /print\
+    { { { -45^ } /as:text\ } { "!" } /+\ }
+    /print\
+    { { { 0^ } /as:text\ } /len\ }
+    /print\
+    { }
+    /nl\
+    { 3^ }
+    /repeat:`i\ (
+        { { "no " } { { `i } /as:text\ } /+\ }
+        /print\
+    )
+    { }
+    /nl\
+)
