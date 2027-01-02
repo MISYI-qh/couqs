@@ -1,38 +1,32 @@
 ';' (
-    { `x 0^ }
-    /def:`double\ (
-        { { `x } { 2^ } /*\ }
-        { 0^ }
-        /out\
-    )
-    { `x 0^ } { `y 0^ }
-    /def:`mix\ (
-        { { `x } /`double\ }
-        /`d<-\
-        { { `y } /`double\ }
-        /`e<-\
-        { { { `d } { `e } /+\ } { `x } /+\ }
-        { 0^ }
-        /out\
-    )
-    { `n 0^ }
-    /def:`even\ (
-        { { { { `n } { 2^ } /%\ } { 2^ } /*\ } { `n } /=\ }
-        { ?1 }
-        /out\
-    )
-    { 5^ } { 7^ }
-    /`mix\
+    { 3^ 1^ 4^ }
+    /list\
+    /`a<-\
+    { `a }
+    /print\
+    { { `a } { 9^ } /add\ }
+    /`b<-\
+    { `b }
+    /print\
+    { `a }
+    /print\
+    { { `b } { 3^ } /at\ }
+    /print\
+    { { `b } /len\ }
     /print\
     { }
     /nl\
-    { 3^ }
-    /repeat:`i\ (
-        { { `i } /`even\ }
+    { { 1^ } { 5^ } /range\ }
+    /each:`x\ (
+        { { `x } { `x } /*\ }
         /print\
-        { { { `i } /`double\ } /`double\ }
+        { `a }
         /print\
     )
+    { { 5^ } { 1^ } /range\ }
+    /print\
     { }
     /nl\
+    { { `a } { 2^ } /at\ }
+    /print\
 )
