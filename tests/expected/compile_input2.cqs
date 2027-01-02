@@ -1,0 +1,28 @@
+';' (
+    { { 1^ } { 3000^ } /range\ }
+    { `sum 0^ }
+    { `sq [0^] }
+    /carry:`x>`sq\ (
+        { { `sum } { `x } /+\ }
+        { { `sq } { `x } /add\ }
+        /next\
+    )
+    /`all<-\
+    { { `all } /len\ }
+    /print\
+    { }
+    /nl\
+    { { `all } { 2999^ } /at\ }
+    /print\
+    { }
+    /nl\
+    { { 1^ } { 5^ } /range\ }
+    { `total 0^ }
+    /carry:`y\ (
+        { { `total } { `y } /+\ }
+        /next\
+    )
+    /print\
+    { }
+    /nl\
+)
